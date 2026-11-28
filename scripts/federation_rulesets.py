@@ -1,8 +1,23 @@
 #!/usr/bin/env python3
-"""Audit and optionally reconcile AIFT repository-level required-check rulesets.
+"""Audit AIFT repository default-branch rulesets (READ-ONLY).
 
-Uses only Python stdlib. Never applies changes unless --apply is supplied.
-Requires GH_TOKEN with Administration:write on target repositories.
+This controller never creates, updates or deletes rulesets. It only issues GET
+requests and reports drift so the owner can decide what to change.
+
+What it checks per repository:
+  * at least one active branch ruleset targets the default branch and blocks
+    deletion and non-fast-forward updates, and requires pull requests;
+  * every expected required check is present in the union of the required
+    status checks of all active rulesets that target the default branch;
+  * no overlapping legacy managed rulesets (``aift-required-pr-check-*``) exist
+    next to the canonical ``Protect main`` ruleset, because stacked rulesets
+    silently remove the admin bypass of the canonical one;
+  * each expected check name was produced on a recent pull-request head
+    (PR-head evidence; main-branch runs are never used as evidence).
+
+``--apply`` is intentionally refused. Changing rulesets requires explicit owner
+approval and is done outside this script. Requires GH_TOKEN with read access to
+repository administration (rulesets).
 """
 import argparse
 import json
@@ -12,121 +27,160 @@ import urllib.error
 import urllib.request
 
 OWNER = "AIFreedomTrustFederation"
-GROUPS = {
-    "validate": ["www.aifreedomtrust.com", "AIFT-Runtime", "AIFT-Genesis", "TheMindofAll", "AI-Freedom-Trust", "mobox"],
-    "verify": ["BookSmith-Federation-OS", "AetherianGovernance", "aifreedomtrustfederation.github.io", "capital-city-provisions"],
-    "qa": ["AIFT-Forge", "biozone-harmony-boost"],
-    "test": ["AIFT-OS"],
-    "local-qa": ["VPS"],
-    "contracts": ["OpenMontage"],
-    "build": ["booksmith-ai"],
-    "Test": ["Aether_Coin"],
+CANONICAL_RULESET = "Protect main"
+LEGACY_PREFIX = "aift-required-pr-check"
+
+# Expected required checks per repository (exact job names seen on PR heads).
+EXPECTED = {
+    "AIFT-OS": ["bootstrap", "collector", "test"],
+    "VPS": ["local-qa"],
+    "www.aifreedomtrust.com": ["validate"],
+    "AIFT-Runtime": ["validate"],
+    "AI-Freedom-Trust": ["validate"],
+    "AIFT-Genesis": ["validate"],
+    "TheMindofAll": ["validate"],
+    "mobox": ["validate"],
+    "BookSmith-Federation-OS": ["verify"],
+    "AetherianGovernance": ["verify"],
+    "aifreedomtrustfederation.github.io": ["verify"],
+    "capital-city-provisions": ["verify"],
+    "AIFT-Forge": ["qa"],
+    "biozone-harmony-boost": ["qa"],
+    "OpenMontage": ["contracts"],
+    "booksmith-ai": ["build"],
+    "Aether_Coin_biozonecurrency": ["Test"],
 }
-RULE_PREFIX = "aift-required-pr-check"
+# Private repositories are excluded: rulesets are unavailable on the free plan.
 EXCLUDED = {"chktex", "c-848263", "tastycutz", "repo-brainstorm-backend-forge"}
 
-def api(method, path, payload=None):
+
+def api(path):
     token = os.environ.get("GH_TOKEN")
     if not token:
         raise RuntimeError("GH_TOKEN is required")
-    data = None if payload is None else json.dumps(payload).encode()
-    req = urllib.request.Request("https://api.github.com" + path, data=data, method=method,
-        headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
-                 "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "aift-ruleset-controller"})
+    req = urllib.request.Request(
+        "https://api.github.com" + path,
+        method="GET",
+        headers={
+            "Authorization": "Bearer " + token,
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "aift-ruleset-audit",
+        },
+    )
     try:
         with urllib.request.urlopen(req, timeout=25) as res:
             return json.load(res)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode(errors="replace")[:500]
-        raise RuntimeError(f"{method} {path}: HTTP {exc.code}: {detail}") from exc
+        raise RuntimeError(f"GET {path}: HTTP {exc.code}: {detail}") from exc
 
-def preflight(repo, check):
+
+def rule_types(ruleset):
+    return {rule["type"] for rule in ruleset.get("rules", [])}
+
+
+def required_contexts(ruleset):
+    contexts = set()
+    for rule in ruleset.get("rules", []):
+        if rule["type"] == "required_status_checks":
+            for item in rule.get("parameters", {}).get("required_status_checks", []):
+                contexts.add(item["context"])
+    return contexts
+
+
+def targets_default_branch(ruleset):
+    include = ruleset.get("conditions", {}).get("ref_name", {}).get("include", [])
+    return ruleset.get("target") == "branch" and ruleset.get("enforcement") == "active" and (
+        "~DEFAULT_BRANCH" in include or "~ALL" in include
+    )
+
+
+def evaluate(repo, expected_checks, rulesets):
+    """Pure function: return a list of problems for one repository."""
+    problems = []
+    active = [r for r in rulesets if targets_default_branch(r)]
+    if not active:
+        return ["no active ruleset targets the default branch"]
+    union_types = set().union(*(rule_types(r) for r in active))
+    for needed in ("deletion", "non_fast_forward", "pull_request"):
+        if needed not in union_types:
+            problems.append(f"default branch is missing rule: {needed}")
+    contexts = set().union(*(required_contexts(r) for r in active))
+    for check in expected_checks:
+        if check not in contexts:
+            problems.append(f"expected required check not enforced: {check!r}")
+    legacy = [r["name"] for r in rulesets if r.get("name", "").startswith(LEGACY_PREFIX)]
+    canonical = [r for r in rulesets if r.get("name") == CANONICAL_RULESET]
+    if legacy and canonical:
+        problems.append(
+            "overlapping legacy managed rulesets next to the canonical ruleset: " + ", ".join(sorted(legacy))
+        )
+    return problems
+
+
+def pr_head_evidence(base, branch, check):
+    """Return True if `check` was seen on a recent non-draft PR head (never main)."""
+    prs = api(base + "/pulls?state=all&per_page=100")
+    eligible = [p for p in prs if p.get("base", {}).get("ref") == branch and not p.get("draft")]
+    for pr in eligible[:30]:
+        sha = pr["head"]["sha"]
+        checks = api(base + f"/commits/{sha}/check-runs?per_page=100")
+        names = {c["name"] for c in checks.get("check_runs", [])}
+        statuses = api(base + f"/commits/{sha}/status")
+        names.update(s["context"] for s in statuses.get("statuses", []))
+        if check in names:
+            return True
+    return False
+
+
+def audit_repo(repo, expected_checks):
     base = f"/repos/{OWNER}/{repo}"
-    metadata = api("GET", base)
+    metadata = api(base)
     if metadata.get("private"):
         raise RuntimeError("Private repository excluded from this policy")
     if metadata.get("archived"):
         raise RuntimeError("Archived repository")
-    if metadata.get("allow_auto_merge") is not True:
-        raise RuntimeError("Enable Allow auto-merge in repository settings first")
-    if metadata.get("allow_squash_merge") is not True:
-        raise RuntimeError("Enable squash merging in repository settings first")
     branch = metadata["default_branch"]
-    prs = api("GET", base + "/pulls?state=all&per_page=100")
-    eligible = [p for p in prs if p.get("base", {}).get("ref") == branch and not p.get("draft")]
-    # PR-head evidence is mandatory. Never infer check availability from main branch.
-    found = False
-    for pr in eligible[:30]:
-        sha = pr["head"]["sha"]
-        checks = api("GET", base + f"/commits/{sha}/check-runs?per_page=100")
-        names = {c["name"] for c in checks.get("check_runs", [])}
-        statuses = api("GET", base + f"/commits/{sha}/status")
-        names.update(s["context"] for s in statuses.get("statuses", []))
-        if check in names:
-            found = True
-            break
-    if not found:
-        raise RuntimeError(f"No PR-head evidence for exact check {check!r}; manual validation required")
-    return branch, base
+    listing = api(base + "/rulesets?per_page=100&includes_parents=true")
+    rulesets = [api(base + f"/rulesets/{item['id']}") for item in listing]
+    problems = evaluate(repo, expected_checks, rulesets)
+    for check in expected_checks:
+        if not pr_head_evidence(base, branch, check):
+            problems.append(f"no PR-head evidence for check {check!r}; manual validation required")
+    return problems
 
-def reconcile(repo, check, apply):
-    branch, base = preflight(repo, check)
-    name = f"{RULE_PREFIX}-{check}"
-    rules = api("GET", base + "/rulesets?per_page=100")
-    matching = [r for r in rules if r.get("name") == name]
-    if len(matching) > 1:
-        raise RuntimeError("Duplicate managed rulesets: refusing to proceed")
-    payload = {
-        "name": name, "target": "branch", "enforcement": "active",
-        "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
-        "rules": [
-            {"type": "pull_request", "parameters": {
-                "dismiss_stale_reviews_on_push": False,
-                "require_code_owner_review": False,
-                "require_last_push_approval": False,
-                "required_approving_review_count": 0,
-                "required_review_thread_resolution": True}},
-            {"type": "required_status_checks", "parameters": {
-                "strict_required_status_checks_policy": True,
-                "do_not_enforce_on_create": False,
-                "required_status_checks": [{"context": check}]}}
-        ],
-        "bypass_actors": []
-    }
-    existing = matching[0] if matching else None
-    print(f"{repo}: default={branch}, check={check}, action={'update' if existing else 'create'}, apply={apply}")
-    if not apply:
-        return
-    if existing:
-        # Avoid accidental overwrite of human-edited policy: require manual review.
-        current = api("GET", base + f"/rulesets/{existing['id']}")
-        comparable = {k: current.get(k) for k in payload}
-        if comparable != payload:
-            raise RuntimeError("Managed ruleset already exists with different policy; review manually")
-        print("  already matches desired policy")
-    else:
-        api("POST", base + "/rulesets", payload)
-        print("  created")
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--apply", action="store_true", help="Explicitly create rulesets after preflight")
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--repo", help="Limit to one repository")
+    parser.add_argument("--apply", action="store_true", help="Refused: this tool is audit-only")
     args = parser.parse_args()
-    desired = [(repo, check) for check, repos in GROUPS.items() for repo in repos]
+    if args.apply:
+        print("REFUSED: --apply is disabled. This controller is read-only; ruleset changes need explicit owner approval.", file=sys.stderr)
+        return 2
+    desired = sorted(EXPECTED.items())
     if args.repo:
         desired = [(r, c) for r, c in desired if r == args.repo]
         if not desired:
             parser.error("Unknown or excluded repository")
     failures = 0
-    for repo, check in desired:
+    for repo, checks in desired:
         try:
-            reconcile(repo, check, args.apply)
-        except Exception as exc:
+            problems = audit_repo(repo, checks)
+        except Exception as exc:  # report and continue
             failures += 1
             print(f"BLOCKED {repo}: {exc}", file=sys.stderr)
-    print(f"Checked {len(desired)} repositories; blocked {failures}")
+            continue
+        if problems:
+            failures += 1
+            for problem in problems:
+                print(f"DRIFT {repo}: {problem}")
+        else:
+            print(f"OK    {repo}: checks {checks} enforced")
+    print(f"Audited {len(desired)} repositories; {failures} with drift or blocked")
     return 1 if failures else 0
+
 
 if __name__ == "__main__":
     sys.exit(main())
