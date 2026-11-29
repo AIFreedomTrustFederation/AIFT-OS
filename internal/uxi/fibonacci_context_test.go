@@ -68,7 +68,7 @@ func TestAssembleContextIsBoundedWholeTurnAndSourceLinked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	used := plan.Budget.System + plan.CurrentTokens + plan.RecentTokens + plan.RetrievedTokens
+	used := plan.Budget.System + plan.CurrentTokens + plan.RecentTokens + plan.RetrievedTokens + plan.SummaryTokens
 	if used+plan.MaxTokens > 512 {
 		t.Fatalf("request exceeds context: %d + %d output > 512", used, plan.MaxTokens)
 	}

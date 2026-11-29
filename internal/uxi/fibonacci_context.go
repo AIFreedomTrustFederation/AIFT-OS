@@ -159,8 +159,13 @@ type ContextError struct {
 
 func (e *ContextError) Error() string { return e.Message }
 
-// PlanBudget funds the actual system prompt and the output reserve first, then splits the rest.
+// PlanBudget funds the actual system prompt and the output reserve first, then splits the rest; the
+// summaries share is redistributed (used when no Branches digest exists).
 func PlanBudget(contextTokens, systemTokens int) (ContextBudget, error) {
+	return planBudget(contextTokens, systemTokens, false)
+}
+
+func planBudget(contextTokens, systemTokens int, withSummaries bool) (ContextBudget, error) {
 	if contextTokens < minContextTokens || contextTokens > maxContextTokens {
 		return ContextBudget{}, &ContextError{Kind: contextFailureExceeded,
 			Message: fmt.Sprintf("configured context of %d tokens is outside %d–%d", contextTokens, minContextTokens, maxContextTokens)}
@@ -178,7 +183,11 @@ func PlanBudget(contextTokens, systemTokens int) (ContextBudget, error) {
 	recent := rest * weightRecent / share
 	retrieved := rest * weightRetrieved / share
 	summaries := rest - recent - retrieved
-	// No summary tier exists yet: its share is redistributed proportionally and disclosed.
+	if withSummaries {
+		return ContextBudget{ContextTokens: contextTokens, System: systemTokens, Output: output,
+			Recent: recent, Retrieved: retrieved, Summaries: summaries}, nil
+	}
+	// No digest to place: the summaries share is redistributed proportionally and disclosed.
 	moveRecent := summaries * weightRecent / (weightRecent + weightRetrieved)
 	return ContextBudget{ContextTokens: contextTokens, System: systemTokens, Output: output,
 		Recent: recent + moveRecent, Retrieved: retrieved + summaries - moveRecent, Summaries: 0,
@@ -195,6 +204,8 @@ type ContextPlan struct {
 	CurrentTokens   int
 	RecentTokens    int
 	RetrievedTokens int
+	SummaryTokens   int
+	Digests         []Digest
 	RecentTurnIDs   []string
 	RetrievedIDs    []string
 	OmittedTurns    int
@@ -234,11 +245,20 @@ func contextEligible(turn Turn) bool {
 	return turn.Metadata == nil || turn.Metadata["mode"] != "deterministic-memory-recall"
 }
 
-// AssembleContext builds one bounded request from the authorized session's persisted turns.
+// AssembleContext builds one bounded request from the authorized session's persisted turns. When
+// older history exists, the summaries share carries Branches digests; otherwise it is redistributed.
 func AssembleContext(ctx context.Context, turns []Turn, current, system string, contextTokens int, counter TokenCounter) (ContextPlan, error) {
+	plan, err := assemble(ctx, turns, current, system, contextTokens, counter, true)
+	if err == nil && len(plan.Digests) == 0 {
+		return assemble(ctx, turns, current, system, contextTokens, counter, false)
+	}
+	return plan, err
+}
+
+func assemble(ctx context.Context, turns []Turn, current, system string, contextTokens int, counter TokenCounter, withSummaries bool) (ContextPlan, error) {
 	cs := &countingSession{preferred: counter}
 	systemTokens := cs.count(ctx, system) + messageOverheadTokens
-	budget, err := PlanBudget(contextTokens, systemTokens)
+	budget, err := planBudget(contextTokens, systemTokens, withSummaries)
 	if err != nil {
 		return ContextPlan{}, err
 	}
@@ -309,6 +329,52 @@ func AssembleContext(ctx context.Context, turns []Turn, current, system string, 
 		}
 	}
 
+	// Branches: extractive digests of history older than the recent window, newest block first,
+	// within the summaries share; lines already retrieved verbatim are not repeated.
+	var outline strings.Builder
+	if withSummaries && cut > 0 && budget.Summaries > 0 {
+		retrieved := map[string]bool{}
+		for _, id := range plan.RetrievedIDs {
+			retrieved[id] = true
+		}
+		used := cs.count(ctx, digestPreamble)
+		for _, d := range BuildDigests(turns[:cut]) {
+			kept := d.Lines[:0:0]
+			for _, l := range d.Lines {
+				if !retrieved[l.TurnID] {
+					kept = append(kept, l)
+				}
+			}
+			if len(kept) == 0 {
+				continue
+			}
+			// Fit as many of the block's lines as the share allows (whole quotes only).
+			placed := false
+			for k := len(kept); k > 0; k-- {
+				d.Lines = kept[:k]
+				line := d.render()
+				n := cs.count(ctx, line)
+				if used+n > budget.Summaries {
+					continue
+				}
+				if outline.Len() == 0 {
+					outline.WriteString(digestPreamble)
+				}
+				outline.WriteString(line)
+				used += n
+				plan.Digests = append(plan.Digests, d)
+				placed = true
+				break
+			}
+			if !placed {
+				break // older blocks are coarser and less recent; stop rather than skip ahead
+			}
+		}
+		if outline.Len() > 0 {
+			plan.SummaryTokens = used
+		}
+	}
+
 	eligible := 0
 	for _, turn := range turns {
 		if contextEligible(turn) {
@@ -316,7 +382,7 @@ func AssembleContext(ctx context.Context, turns []Turn, current, system string, 
 		}
 	}
 	plan.OmittedTurns = eligible - len(plan.RecentTurnIDs)
-	plan.System = system + block.String()
+	plan.System = system + block.String() + outline.String()
 	plan.Messages = append(recent, ChatMessage{Role: "user", Content: current})
 	plan.Basis = cs.basis()
 	return plan, nil
@@ -333,12 +399,28 @@ func (p ContextPlan) metadata() map[string]any {
 		"context_current_tokens":   p.CurrentTokens,
 		"context_recent_tokens":    p.RecentTokens,
 		"context_retrieved_tokens": p.RetrievedTokens,
+		"context_summary_tokens":   p.SummaryTokens,
+		"memory_digest_contract":   digestContract,
+		"memory_digests":           digestMeta(p.Digests),
 		"context_max_output":       p.MaxTokens,
 		"context_recent_turn_ids":  p.RecentTurnIDs,
 		"memory_source_turn_ids":   p.RetrievedIDs,
 		"context_omitted_turns":    p.OmittedTurns,
 		"memory_contract":          "aift.memory.fibonacci.v1",
 	}
+}
+
+func digestMeta(ds []Digest) []map[string]any {
+	out := make([]map[string]any, 0, len(ds))
+	for _, d := range ds {
+		ids := make([]string, 0, len(d.Lines))
+		for _, l := range d.Lines {
+			ids = append(ids, l.TurnID)
+		}
+		out = append(out, map[string]any{"first_turn_id": d.FirstTurnID, "last_turn_id": d.LastTurnID,
+			"block_size": d.BlockSize, "source_sha256": d.SourceHash, "quoted_turn_ids": ids})
+	}
+	return out
 }
 
 // BudgetedCompleter is implemented by completers that accept an explicit output limit.

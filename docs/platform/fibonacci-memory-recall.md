@@ -18,3 +18,28 @@ Every local-inference request is now assembled from the durable session under an
 - **Disclosure** on the assistant turn: `context_contract`, `context_tokens`, `context_budget`, per-tier token counts, `context_max_output`, `context_recent_turn_ids`, `memory_source_turn_ids`, `context_omitted_turns`.
 
 Not done here: model-written summaries with lineage (Branches), embeddings, cross-session memory, deletion propagation, encryption review, and the measured CONTEXT-01 / RETRIEVE-01 gates. A configured context larger than the model's real per-slot `n_ctx` is still the operator's error to avoid; measure it first.
+
+## Branches: extractive Fibonacci digests (`aift.memory.fibonacci.v1/branches-1`)
+
+When history older than the recent window exists, the summaries share of the budget (13 of the
+34:21:13 split) is no longer redistributed: it carries digests built by
+`internal/uxi/fibonacci_digest.go`.
+
+- **Recursive by age.** Older eligible turns are grouped newest-first into blocks of 8, 13, 21, 34,
+  55, … turns (coarser the older they are, at most 12 blocks). Each block contributes up to three
+  lines, chosen by distinct content words.
+- **Extractive and model-independent.** A line is the exact first sentence (at most 160 characters)
+  of one of the **user's own** messages. No model writes digests, so they cannot invent content, and
+  assistant replies are never quoted, so generated text is not turned into remembered fact.
+- **Provenance.** Each block records its first and last turn IDs, every source turn ID, and
+  `source_sha256`, a SHA-256 over those turns' IDs, roles and content. `VerifyDigest` re-derives it
+  from the store; an edited or deleted source turn makes the digest stale.
+- **Deletion propagation by construction.** Digests are derived from the durable store on every
+  request and never stored, so a deleted turn can never survive in a digest or index.
+- **Disclosure.** `memory_digest_contract`, `memory_digests` (spans, hashes, quoted turn IDs) and
+  `context_summary_tokens` are recorded on the assistant turn. Lines already retrieved verbatim are
+  not repeated. With no older history, the share is redistributed as before.
+
+Not yet: model-written abstractive summaries with lineage and quality scores, cross-session or
+project memory (still single-session only), user-facing inspection/export/deletion UI for derived
+data, encryption review, and the measured RETRIEVE-01 evaluation.
