@@ -10,22 +10,22 @@ import (
 // First bounded retrieval slice of aift.memory.fibonacci.v1. Durable turns
 // remain authoritative; there is no new store or model-generated summary.
 const (
-	recallMaxTurns = 4096
-	recallMaxRunes = 8192
+	recallMaxTurns      = 4096
+	recallMaxRunes      = 8192
 	recallMaxQueryRunes = 128
-	recallMaxHits = 5
-	recallExcerptRunes = 256
+	recallMaxHits       = 5
+	recallExcerptRunes  = 256
 )
 
 type recallHit struct {
 	id, role, excerpt string
-	age, band, score int
+	age, band, score  int
 }
 
 type recallResult struct {
-	hits []recallHit
+	hits                      []recallHit
 	scanned, omitted, limited int
-	invalidQuery bool
+	invalidQuery              bool
 }
 
 func recallCommand(content string) (string, bool) {
@@ -74,7 +74,7 @@ func recallSession(turns []Turn, query string) recallResult {
 		start = 0
 	}
 	res.omitted = start
-	for i := len(turns)-1; i >= start; i-- {
+	for i := len(turns) - 1; i >= start; i-- {
 		turn := turns[i]
 		res.scanned++
 		if turn.ID == "" || (turn.Role != "user" && turn.Role != "assistant") {
@@ -99,7 +99,7 @@ func recallSession(turns []Turn, query string) recallResult {
 				j++
 				continue
 			}
-			k := j+1
+			k := j + 1
 			for k < len(runes) && (unicode.IsLetter(runes[k]) || unicode.IsNumber(runes[k])) {
 				k++
 			}
@@ -115,11 +115,11 @@ func recallSession(turns []Turn, query string) recallResult {
 		if first < 0 {
 			continue
 		}
-		left := first-64
+		left := first - 64
 		if left < 0 {
 			left = 0
 		}
-		right := left+recallExcerptRunes
+		right := left + recallExcerptRunes
 		if right > len(runes) {
 			right = len(runes)
 		}
@@ -130,11 +130,11 @@ func recallSession(turns []Turn, query string) recallResult {
 		if right < len(runes) || len([]rune(turn.Content)) > len(runes) {
 			excerpt += "…"
 		}
-		age := len(turns)-i
+		age := len(turns) - i
 		res.hits = append(res.hits, recallHit{id: turn.ID, role: turn.Role, excerpt: excerpt,
 			age: age, band: fibonacciAgeBand(age), score: len(found)})
 	}
-	sort.SliceStable(res.hits, func(i,j int) bool {
+	sort.SliceStable(res.hits, func(i, j int) bool {
 		if res.hits[i].score != res.hits[j].score {
 			return res.hits[i].score > res.hits[j].score
 		}
