@@ -63,14 +63,14 @@ func TestFibonacciRecallDurableSession(t *testing.T) {
 }
 
 func TestRecallBoundsAndFibonacciBands(t *testing.T) {
-	for age, want := range map[int]int{1:1, 2:2, 3:3, 4:5, 5:5, 6:8, 100:144} {
+	for age, want := range map[int]int{1: 1, 2: 2, 3: 3, 4: 5, 5: 5, 6: 8, 100: 144} {
 		if got := fibonacciAgeBand(age); got != want {
 			t.Fatalf("age %d: band %d want %d", age, got, want)
 		}
 	}
 	turns := make([]Turn, recallMaxTurns+1)
 	for i := range turns {
-		turns[i] = Turn{ID:fmt.Sprintf("turn_%d", i), Role: "user", Content: "alpha "+strings.Repeat("界", 400)}
+		turns[i] = Turn{ID: fmt.Sprintf("turn_%d", i), Role: "user", Content: "alpha " + strings.Repeat("界", 400)}
 	}
 	r := recallSession(turns, "alpha")
 	if r.scanned != recallMaxTurns || r.omitted != 1 || len(r.hits) != recallMaxHits ||
