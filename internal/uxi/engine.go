@@ -17,6 +17,10 @@ type Engine struct {
 	AIFTRoot  string
 	Completer Completer
 	Adapters  *AdapterRegistry
+	// ContextTokens is the model's usable per-request context (0 = F3 default, 1024).
+	ContextTokens int
+	// Tokens counts tokens for budgeting (nil = conservative estimate, disclosed as such).
+	Tokens TokenCounter
 
 	locksMu      sync.Mutex
 	sessionLocks map[string]*sync.Mutex
@@ -92,11 +96,30 @@ func (e *Engine) HandleMessageForJob(ctx context.Context, sessionID, content, jo
 		metadata["mode"] = "forge-inspection"
 	} else {
 		system := systemPrompt(repos)
-		messages := conversationMessages(session.Turns, content, 24)
-		if e.Completer != nil {
-			answer, err = e.Completer.Complete(ctx, system, messages)
+		plan, planErr := AssembleContext(ctx, session.Turns, content, system, e.contextTokens(), e.Tokens)
+		var contextErr *ContextError
+		if errors.As(planErr, &contextErr) {
+			// Impossible budget: say so plainly; the message is still stored in full.
+			answer = "Aetherion did not send this to the model: " + contextErr.Message + ". Nothing was truncated; your message is saved in this session."
+			metadata["mode"] = "degraded"
+			metadata["inference_failure_kind"] = contextErr.Kind
+			metadata["context_contract"] = contextContract
+			metadata["context_tokens"] = e.contextTokens()
+		} else if planErr != nil {
+			return Session{}, planErr
+		} else {
+			for k, v := range plan.metadata() {
+				metadata[k] = v
+			}
+			if e.Completer != nil {
+				if budgeted, ok := e.Completer.(BudgetedCompleter); ok {
+					answer, err = budgeted.CompleteBudgeted(ctx, plan.System, plan.Messages, plan.MaxTokens)
+				} else {
+					answer, err = e.Completer.Complete(ctx, plan.System, plan.Messages)
+				}
+			}
 		}
-		if e.Completer == nil || err != nil {
+		if planErr == nil && (e.Completer == nil || err != nil) {
 			answer = degradedAnswer(repos, e.Completer == nil, err)
 			metadata["mode"] = "degraded"
 			if e.Completer == nil {
@@ -120,6 +143,13 @@ func (e *Engine) HandleMessageForJob(ctx context.Context, sessionID, content, jo
 		Turn{Role: "user", Content: content, CreatedAt: now},
 		Turn{Role: "assistant", Content: answer, Evidence: evidence, Metadata: metadata, CreatedAt: now},
 	)
+}
+
+func (e *Engine) contextTokens() int {
+	if e.ContextTokens > 0 {
+		return e.ContextTokens
+	}
+	return defaultContextTokens
 }
 
 func (e *Engine) sessionLock(sessionID string) *sync.Mutex {

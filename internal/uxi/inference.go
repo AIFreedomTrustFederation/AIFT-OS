@@ -59,6 +59,18 @@ func normalizeInferenceConfig(endpoint, model string) (string, string) {
 
 // Complete requests a non-streaming local completion with a bounded response body.
 func (c *OpenAICompatibleClient) Complete(ctx context.Context, system string, messages []ChatMessage) (string, error) {
+	return c.complete(ctx, system, messages, 0)
+}
+
+// CompleteBudgeted is Complete with an explicit max_tokens (the context plan's output reserve).
+func (c *OpenAICompatibleClient) CompleteBudgeted(ctx context.Context, system string, messages []ChatMessage, maxTokens int) (string, error) {
+	if maxTokens <= 0 {
+		return "", errors.New("maxTokens must be positive")
+	}
+	return c.complete(ctx, system, messages, maxTokens)
+}
+
+func (c *OpenAICompatibleClient) complete(ctx context.Context, system string, messages []ChatMessage, maxTokens int) (string, error) {
 	if c == nil {
 		return "", errors.New("inference client is nil")
 	}
@@ -76,7 +88,11 @@ func (c *OpenAICompatibleClient) Complete(ctx context.Context, system string, me
 	all := make([]ChatMessage, 0, len(messages)+1)
 	all = append(all, ChatMessage{Role: "system", Content: system})
 	all = append(all, messages...)
-	data, err := json.Marshal(map[string]any{"model": model, "messages": all, "stream": false, "temperature": 0.2})
+	body := map[string]any{"model": model, "messages": all, "stream": false, "temperature": 0.2}
+	if maxTokens > 0 {
+		body["max_tokens"] = maxTokens
+	}
+	data, err := json.Marshal(body)
 	if err != nil {
 		return "", err
 	}
