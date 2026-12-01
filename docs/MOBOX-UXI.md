@@ -132,7 +132,7 @@ Governance records:
 - `POST /v1/sessions/{id}/actions/{actionID}/decision`
 - `POST /v1/sessions/{id}/actions/{actionID}/invoke` (registered non-mutating adapters only; recorded approval required for actions marked `approval_required`)
 
-The invocation endpoint runs a read-only adapter job and records its result; it does not authorize mutating adapters. The loopback HTTP service does not authenticate individual callers. There is intentionally no GPS-persistence endpoint.
+The invocation endpoint runs a read-only adapter job and records its result; it does not authorize mutating adapters. The production daemon rejects mismatched Host ports, non-loopback hosts and cross-origin browser requests. Set a unique high-entropy `AIFT_UXI_TOKEN` in the protected service environment to require owner authentication for every route except GET/HEAD `/health`: browser sign-in uses username `owner` and the token as password; automation uses `Authorization: Bearer <token>`. Keep the listener on loopback, do not proxy it publicly, and never log or commit the token. Existing clients must supply credentials when enabled. Without the token the daemon intentionally retains trusted-local compatibility mode; this is not individual authentication. The shared owner credential does not prove a particular person's approval. There is intentionally no GPS-persistence endpoint.
 
 ## Persistence and recovery
 
