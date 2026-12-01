@@ -1,0 +1,3 @@
+# Core API authentication
+
+The core Go API (internal/api) is distinct from the MoBox UXI daemon. Configure AIFT_API_TOKEN through a protected service environment before starting the core API. Use a high-entropy, unique value; never commit it, paste it into chat, or print it in logs. Without a configured token, /health remains available, but protected endpoints return HTTP 503. Clients must send exactly one Authorization header using the Bearer scheme. Missing or malformed credentials return 401; incorrect credentials return 403. Rotate the configured token and restart the service to invalidate the previous token. Keep the API on loopback; remote use requires a separately reviewed authenticated TLS boundary.
