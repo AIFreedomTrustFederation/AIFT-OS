@@ -9,7 +9,7 @@ import (
 func TestLocalAccessHandler(t *testing.T) {
 	for _, tc := range []struct {
 		name, host, origin, fetchSite, auth, path string
-		want int
+		want                                      int
 	}{
 		{"health", "127.0.0.1:8787", "", "", "", "/health", 204},
 		{"missing", "127.0.0.1:8787", "", "", "", "/v1/sessions", 401},
@@ -26,14 +26,24 @@ func TestLocalAccessHandler(t *testing.T) {
 			h, err := LocalAccessHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(http.StatusNoContent)
 			}), "127.0.0.1:8787", "test-token")
-			if err != nil { t.Fatal(err) }
+			if err != nil {
+				t.Fatal(err)
+			}
 			req := httptest.NewRequest(http.MethodGet, "http://"+tc.host+tc.path, nil)
-			if tc.origin != "" { req.Header.Set("Origin", tc.origin) }
-			if tc.fetchSite != "" { req.Header.Set("Sec-Fetch-Site", tc.fetchSite) }
-			if tc.auth != "" { req.Header.Set("Authorization", tc.auth) }
+			if tc.origin != "" {
+				req.Header.Set("Origin", tc.origin)
+			}
+			if tc.fetchSite != "" {
+				req.Header.Set("Sec-Fetch-Site", tc.fetchSite)
+			}
+			if tc.auth != "" {
+				req.Header.Set("Authorization", tc.auth)
+			}
 			rr := httptest.NewRecorder()
 			h.ServeHTTP(rr, req)
-			if rr.Code != tc.want { t.Fatalf("got %d, want %d", rr.Code, tc.want) }
+			if rr.Code != tc.want {
+				t.Fatalf("got %d, want %d", rr.Code, tc.want)
+			}
 		})
 	}
 }
@@ -42,10 +52,14 @@ func TestLocalCompatibilityStillRejectsCrossOrigin(t *testing.T) {
 	h, err := LocalAccessHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}), "127.0.0.1:8787", "")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8787/v1/sessions", nil)
 	req.Header.Set("Origin", "https://evil.test")
 	rr := httptest.NewRecorder()
 	h.ServeHTTP(rr, req)
-	if rr.Code != http.StatusForbidden { t.Fatalf("got %d", rr.Code) }
+	if rr.Code != http.StatusForbidden {
+		t.Fatalf("got %d", rr.Code)
+	}
 }
