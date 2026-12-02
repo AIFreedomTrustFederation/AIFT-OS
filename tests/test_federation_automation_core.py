@@ -61,6 +61,43 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertEqual(recovered["id"], "job")
         self.assertEqual(recovered["attempts"], 1)
 
+    def test_crash_recovery_exhausts_after_four_attempts(self):
+        self.q.set("paused", "0")
+        self.job()
+        for attempt in range(4):
+            restarted = Queue(self.path, clock=lambda: self.now[0])
+            self.assertEqual(restarted.claim()["attempts"], attempt)
+            restarted.db.close()
+            self.now[0] += 241
+        self.assertIsNone(self.q.claim())
+        row = self.q.db.execute("SELECT state,result FROM jobs WHERE id='job'").fetchone()
+        self.assertEqual(row["state"], "dead")
+        self.assertEqual(json.loads(row["result"])["error_type"], "LeaseExpired")
+
+    def test_stale_worker_cannot_overwrite_recovered_attempt(self):
+        self.q.set("paused", "0")
+        self.job()
+        stale = self.q.claim()
+        self.now[0] += 241
+        other = Queue(self.path, clock=lambda: self.now[0])
+        self.addCleanup(other.db.close)
+        current = other.claim()
+        with self.assertRaises(Blocked):
+            self.q.finish(stale, result={"stale": True})
+        self.assertEqual(other.finish(current, result={"current": True}), "done")
+        with self.assertRaises(Blocked):
+            self.q.finish(stale, result={"stale": True})
+        self.assertEqual(self.q.recent()[0]["result"], {"current": True})
+
+    def test_expired_worker_cannot_finish_before_reclaim(self):
+        self.q.set("paused", "0")
+        self.job()
+        job = self.q.claim()
+        self.now[0] += 240
+        with self.assertRaises(Blocked):
+            self.q.finish(job, result={})
+        self.assertEqual(self.q.claim()["attempts"], 1)
+
     def test_retry_backoff_and_dead_letter(self):
         self.q.set("paused", "0")
         self.job()
