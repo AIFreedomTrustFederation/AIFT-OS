@@ -1,0 +1,370 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AIFreedomTrustFederation/AIFT-OS/schemas/execution-receipt.v1.schema.json",
+  "title": "AIFT execution receipt v1",
+  "description": "One engineering operation, claimed by an engine and independently verified by federation_automation.receipts. digest = SHA-256 of the canonical JSON (sorted keys, no whitespace, UTF-8) of every field except digest. Structural validity is not truth: verification also checks consistency, replay and GitHub evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "execution_id",
+    "workflow_id",
+    "engine",
+    "provider",
+    "worker",
+    "scheduled_window",
+    "started_at",
+    "completed_at",
+    "repository",
+    "source_sha",
+    "operation",
+    "exit_code",
+    "tests",
+    "changed_files",
+    "result_sha",
+    "ci",
+    "artifacts",
+    "attestations",
+    "coordination",
+    "permission_policy",
+    "recovery",
+    "classification",
+    "claims_completion",
+    "prev_digest",
+    "digest"
+  ],
+  "properties": {
+    "schema": {
+      "const": "aift.execution-receipt/v1"
+    },
+    "execution_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._/@+-]{0,199}$"
+    },
+    "workflow_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._/@+-]{0,199}$"
+    },
+    "engine": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._/@+-]{0,199}$"
+    },
+    "provider": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9:._/@+-]{0,199}$"
+        }
+      ]
+    },
+    "worker": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._/@+-]{0,199}$"
+    },
+    "scheduled_window": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "end"
+          ],
+          "properties": {
+            "start": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+            }
+          }
+        }
+      ]
+    },
+    "started_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "completed_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^AIFreedomTrustFederation/[A-Za-z0-9_.-]+$"
+    },
+    "source_sha": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      ]
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "action"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "proposal",
+            "tool_invocation",
+            "api_read",
+            "command",
+            "repo_modification",
+            "test",
+            "artifact",
+            "acceptance"
+          ],
+          "description": "proposal, tool_invocation and api_read never earn completion credit"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "exit_code": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "integer",
+          "minimum": -255,
+          "maximum": 255
+        }
+      ]
+    },
+    "tests": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "total",
+            "passed",
+            "failed",
+            "skipped"
+          ],
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "passed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "skipped": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "changed_files": {
+      "type": "array",
+      "maxItems": 3000,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 400
+      }
+    },
+    "result_sha": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      ]
+    },
+    "ci": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "run_id",
+            "attempt"
+          ],
+          "properties": {
+            "run_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "attempt": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        }
+      ]
+    },
+    "artifacts": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "digest GitHub reports for the uploaded artifact"
+          }
+        }
+      }
+    },
+    "attestations": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$",
+        "description": "attested subject digest; must be a listed artifact"
+      }
+    },
+    "coordination": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "repository",
+            "comment_id"
+          ],
+          "properties": {
+            "repository": {
+              "type": "string",
+              "pattern": "^AIFreedomTrustFederation/[A-Za-z0-9_.-]+$"
+            },
+            "comment_id": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    },
+    "permission_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision",
+        "policy"
+      ],
+      "properties": {
+        "decision": {
+          "enum": [
+            "allow",
+            "deny",
+            "approval_required",
+            "approved"
+          ]
+        },
+        "policy": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9:._/@+-]{0,199}$"
+        }
+      }
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "attempts"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "none",
+            "retried",
+            "recovered",
+            "exhausted",
+            "escalated"
+          ]
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "classification": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "BLOCKED",
+        "SKIPPED",
+        "UNAVAILABLE",
+        "NO_ELIGIBLE_WORK"
+      ]
+    },
+    "claims_completion": {
+      "type": "boolean"
+    },
+    "prev_digest": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      ]
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}
