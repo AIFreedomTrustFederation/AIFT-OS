@@ -354,8 +354,13 @@ def external_refs(r):
 class Ledger:
     """Append-only, hash-chained record of verified receipts; survives restarts."""
 
-    def __init__(self, path, clock=time.time):
+    def __init__(self, path, clock=time.time, *, connection=None):
         self.clock = clock
+        if connection is not None:
+            if not connection.in_transaction:
+                raise ValueError("Receipt transaction must already be active")
+            self.db = connection
+            return
         self.db = sqlite3.connect(path, timeout=30)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript("""
@@ -385,12 +390,21 @@ class Ledger:
             errors.append("receipt does not extend this worker's ledger chain")
         return errors
 
+    def record_in_transaction(self, r, verdict):
+        """Append without committing the caller's job-state transaction."""
+        if not self.db.in_transaction:
+            raise ValueError("Receipt transaction must already be active")
+        self.db.execute("INSERT INTO receipts VALUES(?,?,?,?,?,?,?,?,?)",
+                        (r["execution_id"], r["digest"], r["worker"], r["prev_digest"],
+                         verdict["verdict"], int(verdict["credit"]), r["classification"],
+                         self.clock(), json.dumps(r, sort_keys=True)))
+
     def record(self, r, verdict):
         with self.db:
-            self.db.execute("INSERT INTO receipts VALUES(?,?,?,?,?,?,?,?,?)",
-                            (r["execution_id"], r["digest"], r["worker"], r["prev_digest"],
-                             verdict["verdict"], int(verdict["credit"]), r["classification"],
-                             self.clock(), json.dumps(r, sort_keys=True)))
+            self.db.execute("BEGIN IMMEDIATE")
+            if self.replay_errors(r):
+                raise ValueError("Receipt replay or chain conflict")
+            self.record_in_transaction(r, verdict)
 
     def verify_chain(self):
         """Recompute every stored digest and every per-worker link."""

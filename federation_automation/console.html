@@ -97,7 +97,7 @@ function render() {
       evidence.replaceChildren();const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Draft PR evidence";evidence.appendChild(link);
     } else if (Array.isArray(result.open_pr_sample)) {
       evidence.textContent=result.open_pr_sample.length+" observed PRs · merge unverified";
-    } else if (result.outcome) {evidence.textContent=result.outcome;}
+    } else if (result.error_type) {evidence.textContent="Attempt failure: "+result.error_type;} else if (result.outcome) {evidence.textContent=result.outcome;}
     body.appendChild(row);
   }
   if (!items.length) {const tr=document.createElement("tr");cell(tr,"No recorded jobs match the filter").colSpan=5;body.appendChild(tr);}

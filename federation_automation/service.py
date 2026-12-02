@@ -12,6 +12,7 @@ import time
 from .core import (App, Blocked, OWNER, Queue, READ, doc_ok, read_private,
                    receive, repo_ok, signature_ok, work)
 from .receipts import Ledger, job_receipt, verify
+from .supervisor import supervised_work
 
 
 def worker_id():
@@ -21,24 +22,31 @@ def worker_id():
     return "worker-" + hashlib.sha256(socket.gethostname().encode()).hexdigest()[:12]
 
 
-def run_job(queue, ledger, job, auth, write_repos, worker, clock=time.time):
+def run_job(queue, ledger, job, auth, write_repos, worker, clock=time.time, executor=None):
     """Execute one claimed job and record a self-verified execution receipt."""
     started, outcome, error = clock(), None, None
     try:
-        outcome = work(job, auth, write_repos)
+        outcome = (executor or work)(job, auth, write_repos)
     except Exception as caught:  # recorded as FAIL/BLOCKED/UNAVAILABLE, never as success
         error = caught
-    state = queue.finish(job, result=outcome) if error is None else queue.finish(job, error=error)
-    try:
-        receipt = job_receipt(job, state, outcome, error, worker, ledger.head(worker),
+    recorded = []
+
+    def persist_receipt(connection, state):
+        # The queue and receipt ledger share the same SQLite database.
+        # Neither terminal job state nor receipt may survive alone.
+        tx_ledger = Ledger(None, clock=ledger.clock, connection=connection)
+        receipt = job_receipt(job, state, outcome, error, worker, tx_ledger.head(worker),
                               started, clock())
-        verdict = verify(receipt, None, ledger, now=clock())
-        if verdict["verdict"] != "ACCEPTED":
-            queue.log("receipt_rejected", job["id"], ";".join(verdict["errors"] + verdict["pending"]))
-        return state, receipt, verdict
-    except Exception as caught:
-        queue.log("receipt_error", job["id"], type(caught).__name__)
-        return state, None, None
+        verdict = verify(receipt, None, tx_ledger, now=clock(), record=False)
+        if verdict["verdict"] != "ACCEPTED" or verdict["credit"]:
+            raise Blocked("Local execution receipt not accepted without credit")
+        tx_ledger.record_in_transaction(receipt, verdict)
+        recorded.extend((receipt, verdict))
+
+    # An exception rolls back the status, audit entry and receipt together.
+    # The existing lease recovery mechanism will retry the unfinished job.
+    state = queue.finish(job, result=outcome, error=error, on_finish=persist_receipt)
+    return state, recorded[0], recorded[1]
 
 
 def make_handler(db_path, secret):
@@ -133,13 +141,22 @@ def daemon(args):
     thread.start()
     print(json.dumps({"event": "worker_started", "paused": queue.paused(),
                       "listen": "127.0.0.1", "port": args.port}), flush=True)
+    next_schedule_attempt = 0
     try:
         while True:
             try:
-                schedule(queue, auth, max(900, args.audit_interval))
+                if time.monotonic() >= next_schedule_attempt:
+                    try:
+                        schedule(queue, auth, max(900, args.audit_interval))
+                    except Exception as error:
+                        # Discovery failure must never starve already durable work.
+                        queue.log("schedule_error", "discovery", type(error).__name__)
+                        next_schedule_attempt = time.monotonic() + 60
                 job = queue.claim()
                 if job:
-                    run_job(queue, ledger, job, auth, write_repos, worker)
+                    run_job(queue, ledger, job, auth, write_repos, worker,
+                            executor=lambda j, a, r: supervised_work(
+                                queue, j, a, r, timeout=args.job_timeout))
                 else:
                     time.sleep(3)
             except Exception:
@@ -155,6 +172,8 @@ def main(argv=None):
     parser.add_argument("--db", default="aift-worker.sqlite3")
     parser.add_argument("--port", type=int, default=8787)
     parser.add_argument("--audit-interval", type=int, default=3600)
+    parser.add_argument("--job-timeout", type=int, choices=range(30, 1801), default=300,
+                        metavar="30..1800", help="hard per-attempt deadline in seconds")
     sub = parser.add_subparsers(dest="action", required=True)
     for cmd in ("run", "status", "pause", "resume", "check-auth", "receipts"):
         sub.add_parser(cmd)
