@@ -8,6 +8,7 @@ on:
       - 'federation_automation/**'
       - 'tests/test_federation_automation_core.py'
       - 'tests/test_federation_automation_supervisor.py'
+      - 'tests/test_federation_automation_v101.py'
       - 'tests/test_execution_receipts.py'
       - 'schemas/execution-receipt.v1.schema.json'
       - 'tests/test_bootstrap_local_app_key.py'
@@ -22,6 +23,7 @@ on:
       - 'federation_automation/**'
       - 'tests/test_federation_automation_core.py'
       - 'tests/test_federation_automation_supervisor.py'
+      - 'tests/test_federation_automation_v101.py'
       - 'tests/test_execution_receipts.py'
       - 'schemas/execution-receipt.v1.schema.json'
 permissions:
@@ -48,6 +50,7 @@ jobs:
           printf 'Verified source SHA: %s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
       - run: python -B -m unittest discover -s tests -p test_federation_automation_core.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_supervisor.py -v
+      - run: python -B -m unittest discover -s tests -p test_federation_automation_v101.py -v
       - run: python -B -m unittest discover -s tests -p test_execution_receipts.py -v
       - run: python -B -m unittest discover -s tests -p test_bootstrap_local_app_key.py -v
       - run: PYTHONPYCACHEPREFIX="$RUNNER_TEMP/aift-pyc" python -m compileall -q federation_automation

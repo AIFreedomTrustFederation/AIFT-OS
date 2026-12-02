@@ -467,8 +467,18 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
     payload = json.loads(job["payload"])
     head = payload.get("head")
     attempt = int(job["attempts"]) + 1  # Queue.claim returns the row before incrementing
+    provider = "deterministic"
     if job["kind"] == "audit":
         kind, action = "api_read", "GET pulls + check-runs (read-only audit)"
+    elif job["kind"] == "inference":
+        provider = str(payload.get("provider", "aetherion-local"))
+        executed = isinstance(outcome, dict) and outcome.get("executed") is True
+        # A dispatched engine handoff is a proposal; local inference is a tool call.
+        kind = "tool_invocation" if provider == "aetherion-local" else "proposal"
+        action = ("local Aetherion chat completion" if kind == "tool_invocation"
+                  else "engine handoff dispatch (not executed)")
+        if error is None and kind == "tool_invocation" and not executed:
+            error = Blocked("Local inference did not report execution")
     else:
         kind, action = "proposal", "doc_format draft PR"
     if error is not None:
@@ -486,7 +496,7 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
         cls = "FAIL"
     return seal({
         "schema": SCHEMA, "execution_id": f"{job['id']}:attempt-{attempt}"[-200:].lstrip(":/.@+-"),
-        "workflow_id": "worker:" + job["kind"], "engine": engine, "provider": "deterministic",
+        "workflow_id": "worker:" + job["kind"], "engine": engine, "provider": provider,
         "worker": worker, "scheduled_window": None, "started_at": stamp(started),
         "completed_at": stamp(max(started, finished)), "repository": payload["repo"],
         "source_sha": head if isinstance(head, str) and SHA.fullmatch(head) else None,
