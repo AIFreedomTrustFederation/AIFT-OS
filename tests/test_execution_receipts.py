@@ -410,6 +410,42 @@ class WorkerReceiptTests(unittest.TestCase):
         self.assertTrue(reopened.verify_chain())
         self.assertEqual(reopened.db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0], 2)
 
+    def test_receipt_write_failure_preserves_unfinished_job_for_recovery(self):
+        self.ledger.db.execute(
+            "CREATE TRIGGER fail_receipt BEFORE INSERT ON receipts "
+            "BEGIN SELECT RAISE(ABORT, 'fault'); END")
+        self.ledger.db.commit()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.run_one(outcome={"repo": REPO})
+        self.assertEqual(self.q.status()["jobs"], {"running": 1})
+        self.assertEqual(self.ledger.db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0], 0)
+        self.assertEqual(self.q.db.execute(
+            "SELECT COUNT(*) FROM audit WHERE event='done'").fetchone()[0], 0)
+        self.ledger.db.execute("DROP TRIGGER fail_receipt")
+        self.ledger.db.commit()
+        self.now[0] += 241
+        restarted = Queue(self.path, clock=lambda: self.now[0])
+        self.addCleanup(restarted.db.close)
+        job = restarted.claim()
+        self.assertIsNotNone(job)
+        state, receipt, verdict = run_job(
+            restarted, self.ledger, job, None, frozenset(), "vps-1",
+            clock=lambda: self.now[0], executor=lambda *args: {"repo": REPO})
+        self.assertEqual(state, "done")
+        self.assertEqual(receipt["recovery"]["state"], "recovered")
+        self.assertFalse(verdict["credit"])
+        self.assertTrue(self.ledger.verify_chain())
+        self.assertEqual(self.ledger.db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0], 1)
+
+    def test_rejected_receipt_cannot_mark_job_done(self):
+        from unittest.mock import patch
+        with patch("federation_automation.service.verify",
+                   return_value={"verdict": "REJECTED", "credit": False}):
+            with self.assertRaises(Blocked):
+                self.run_one(outcome={})
+        self.assertEqual(self.q.status()["jobs"], {"running": 1})
+        self.assertEqual(self.ledger.db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0], 0)
+
     def test_retried_job_gets_distinct_execution_ids(self):
         _, first, _ = self.run_one(error=RuntimeError("x"))
         self.now[0] += 100

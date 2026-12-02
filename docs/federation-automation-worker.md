@@ -18,6 +18,7 @@ This branch implements a **phone-independent worker foundation** for the already
 - A failed attempt is preserved and retried; a hung child cannot indefinitely renew its own lease. Periodic audits for the same repository are coalesced until the earlier audit completes. The 300-job ceiling remains; this is not a distributed cross-host queue or an exactly-once remote write guarantee.
 - Scheduler discovery errors are logged and temporarily backed off without preventing already queued jobs from running.
 - Native GitHub Actions runs the offline worker regression suite on PRs, applicable main pushes, manual dispatch and an hourly schedule after merge to the default branch. The exact checkout SHA is checked and published in the run summary. This is independent regression execution, not proof that an external AI agent executed a repair.
+- A worker's attempt result, queue transition, audit entry and accepted non-credit receipt are committed in one SQLite transaction. Receipt validation or persistence failure leaves the attempt recoverable after its lease expires. This is local transactional durability, not independent completion authentication or exactly-once external writes.
 - Execution receipts remain shadow-mode: completion credit is disabled until authenticated, operation-bound evidence is independently verified. Worker audits and proposals do not receive engineering completion credit. No new credentials or permissions are introduced.
 
 ## Not yet implemented or verified

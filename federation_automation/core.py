@@ -284,7 +284,7 @@ class Queue:
                 (now + 240, now, job["id"], job["attempts"] + 1, now))
         return changed.rowcount == 1
 
-    def finish(self, job, result=None, error=None):
+    def finish(self, job, result=None, error=None, on_finish=None):
         attempt = job["attempts"] + 1
         state = "done" if error is None else "retry"
         delay = 0 if error is None else min(3600, 10 * 2 ** min(9, attempt - 1))
@@ -300,6 +300,8 @@ class Queue:
                 raise Blocked("Execution lease expired or superseded")
             self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
                             (now, state, job["id"], type(error).__name__ if error else "complete"))
+            if on_finish is not None:
+                on_finish(self.db, state)
         return state
 
     def status(self):

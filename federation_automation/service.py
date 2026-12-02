@@ -29,17 +29,24 @@ def run_job(queue, ledger, job, auth, write_repos, worker, clock=time.time, exec
         outcome = (executor or work)(job, auth, write_repos)
     except Exception as caught:  # recorded as FAIL/BLOCKED/UNAVAILABLE, never as success
         error = caught
-    state = queue.finish(job, result=outcome) if error is None else queue.finish(job, error=error)
-    try:
-        receipt = job_receipt(job, state, outcome, error, worker, ledger.head(worker),
+    recorded = []
+
+    def persist_receipt(connection, state):
+        # The queue and receipt ledger share the same SQLite database.
+        # Neither terminal job state nor receipt may survive alone.
+        tx_ledger = Ledger(None, clock=ledger.clock, connection=connection)
+        receipt = job_receipt(job, state, outcome, error, worker, tx_ledger.head(worker),
                               started, clock())
-        verdict = verify(receipt, None, ledger, now=clock())
-        if verdict["verdict"] != "ACCEPTED":
-            queue.log("receipt_rejected", job["id"], ";".join(verdict["errors"] + verdict["pending"]))
-        return state, receipt, verdict
-    except Exception as caught:
-        queue.log("receipt_error", job["id"], type(caught).__name__)
-        return state, None, None
+        verdict = verify(receipt, None, tx_ledger, now=clock(), record=False)
+        if verdict["verdict"] != "ACCEPTED" or verdict["credit"]:
+            raise Blocked("Local execution receipt not accepted without credit")
+        tx_ledger.record_in_transaction(receipt, verdict)
+        recorded.extend((receipt, verdict))
+
+    # An exception rolls back the status, audit entry and receipt together.
+    # The existing lease recovery mechanism will retry the unfinished job.
+    state = queue.finish(job, result=outcome, error=error, on_finish=persist_receipt)
+    return state, recorded[0], recorded[1]
 
 
 def make_handler(db_path, secret):
