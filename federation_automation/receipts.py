@@ -432,6 +432,10 @@ def verify(receipt, source=None, ledger=None, now=None, max_age=72 * 3600, recor
         out["errors"], out["pending"] = errors, pending
         if errors:
             return out
+    # V10 shadow mode: v1 has no authenticated worker/operation binding.
+    # Even a green GitHub run cannot prove the claimed command or test counts.
+    if receipt["claims_completion"]:
+        out["pending"].append("completion credit disabled: authenticated execution evidence required")
     if out["pending"]:
         out["verdict"] = "PENDING"
         return out
