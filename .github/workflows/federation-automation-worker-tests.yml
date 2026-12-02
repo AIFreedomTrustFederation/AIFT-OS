@@ -12,6 +12,7 @@ on:
       - 'tests/test_execution_receipts.py'
       - 'schemas/execution-receipt.v1.schema.json'
       - 'tests/test_bootstrap_local_app_key.py'
+      - 'config/trusted-evidence-keys/**'
       - 'scripts/bootstrap_local_app_key.py'
       - 'scripts/setup_federation_evidence.py'
       - 'docs/federation-automation-worker.md'

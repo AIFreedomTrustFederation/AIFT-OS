@@ -207,7 +207,7 @@ def main(argv=None):
     sub.add_parser("checkpoint-export").add_argument("--out", required=True)
     imp = sub.add_parser("checkpoint-import")
     imp.add_argument("--file", required=True)
-    imp.add_argument("--trusted-key", action="append", required=True)
+    imp.add_argument("--trusted-keys-dir", default="config/trusted-evidence-keys")
     audit = sub.add_parser("enqueue-audit")
     audit.add_argument("--repo", required=True)
     docs = sub.add_parser("enqueue-doc-format")
@@ -258,7 +258,7 @@ def main(argv=None):
         with open(args.file, encoding="utf-8") as handle:
             envelope = json.loads(handle.read(4 * 1024 * 1024))
         print(json.dumps(import_checkpoint(
-            queue, envelope, evidence.TrustedKeys.from_files(args.trusted_key))))
+            queue, envelope, evidence.TrustedKeys.from_dir(args.trusted_keys_dir))))
         return
     if args.action == "pause":
         queue.set("paused", "1")

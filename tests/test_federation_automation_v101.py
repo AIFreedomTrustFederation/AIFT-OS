@@ -19,8 +19,13 @@ from federation_automation.acceptance import accept
 from federation_automation.checkpoint import export_checkpoint, import_checkpoint
 from federation_automation.core import Blocked, Queue, READ, WRITE, inference_ok, work
 from federation_automation.providers import (
-    AetherionLocal, ProviderUnavailable, Registry, endpoint_ok,
+    AetherionLocal, ExternalAPI, ProviderUnavailable, Registry, endpoint_ok,
 )
+from federation_automation import hostkey
+from federation_automation.receipts import verify
+from test_execution_receipts import NOW as RNOW, FakeEvidence, receipt as engine_receipt
+from urllib.error import HTTPError
+import io
 from federation_automation.receipts import Ledger
 from federation_automation.service import run_job
 from federation_automation.supervisor import supervised_work
@@ -170,16 +175,19 @@ class EndpointAndProviderTests(Base):
     def test_registry_is_local_first_and_engine_dispatch_is_opt_in(self):
         with patch.dict(os.environ, {"OPENAI_API_KEY": "sk-" + "x" * 30,
                                      "ANTHROPIC_API_KEY": "y" * 30}, clear=False):
-            empty = Registry.from_env({})
+            empty = Registry.from_env({})  # keys in the environment alone enable nothing
             self.assertEqual(empty.status()["providers"], [])
-            self.assertFalse(empty.status()["external_ai_keys_read"])
+            self.assertEqual(empty.status()["external_api"], [])
+            with self.assertRaises(Blocked):
+                empty.get("openai", REPO)
             with self.assertRaises(Blocked):
                 empty.get("aetherion-local")
             with self.assertRaises(Blocked):
                 empty.get("engine:gpt")
         reg = Registry.from_env({"AIFT_AETHERION_API_KEY_FILE": str(self.key_file),
                                  "AIFT_ENGINE_DISPATCH": "gpt,claude"})
-        self.assertEqual(reg.status()["external_dispatch"], ["engine:claude", "engine:gpt"])
+        self.assertEqual(reg.status()["engine_handoff"], ["engine:claude", "engine:gpt"])
+        self.assertEqual(reg.status()["external_api"], [])
         handoff = reg.get("engine:claude").complete("review this")
         self.assertFalse(handoff["executed"])
         self.assertIsNone(handoff["content"])
@@ -208,7 +216,7 @@ class EndpointAndProviderTests(Base):
             q.enqueue("j", "inference", {"repo": "other/repo", "prompt": "x"})
 
 
-class EvidenceAndRecoveryTests(Base):
+class EvidenceBase(Base):
     def setUp(self):
         super().setUp()
         self.db = str(self.dir / "jobs.db")
@@ -232,6 +240,9 @@ class EvidenceAndRecoveryTests(Base):
                        clock=lambda: self.now[0], executor=executor,
                        signer=self.signer if signer == "default" else signer)
 
+
+
+class EvidenceAndRecoveryTests(EvidenceBase):
     def test_local_inference_receipt_and_signed_evidence(self):
         fake = self.server()
         job = self.inference_job()
@@ -491,6 +502,260 @@ class ProposalRecoveryTests(Base):
                 self.q.db.commit()
                 with self.assertRaises(Blocked):
                     self.run_case("e" * 40, compare=compare, branch_content=content)
+
+
+OPENAI_KEY = "sk-test-" + "o" * 32
+ANTHROPIC_KEY = "anthropic-test-" + "a" * 32
+
+
+class FakeResponse(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+class FakeOpener:
+    """Scripted HTTPS responses; records requests without network access."""
+
+    def __init__(self, *script):
+        self.script, self.requests = list(script), []
+
+    def open(self, request, timeout=None):
+        self.requests.append((request.full_url, dict(request.header_items()), request.data, timeout))
+        step = self.script.pop(0)
+        if isinstance(step, int):
+            raise HTTPError(request.full_url, step, "err", {}, None)
+        if isinstance(step, Exception):
+            raise step
+        return FakeResponse(json.dumps(step).encode() if not isinstance(step, bytes) else step)
+
+
+def ext_env(**over):
+    env = {"AIFT_EXTERNAL_PROVIDERS": "openai,anthropic", "AIFT_EXTERNAL_REPOS": REPO,
+           "OPENAI_API_KEY": OPENAI_KEY, "ANTHROPIC_API_KEY": ANTHROPIC_KEY,
+           "AIFT_OPENAI_MODEL": "gpt-test-model", "AIFT_ANTHROPIC_MODEL": "claude-test-model"}
+    env.update(over)
+    return env
+
+
+OPENAI_OK = {"model": "gpt-test-model", "choices": [{"message": {"content": "openai says hi"}}]}
+ANTHROPIC_OK = {"model": "claude-test-model", "content": [
+    {"type": "text", "text": "claude "}, {"type": "text", "text": "says hi"}]}
+
+
+class ExternalDispatchTests(Base):
+    def test_openai_and_anthropic_requests_are_exact_and_keys_never_leak(self):
+        opener = FakeOpener(OPENAI_OK)
+        out = ExternalAPI("openai", ext_env(), opener=opener).complete("hello", 64)
+        url, headers, body, timeout = opener.requests[0]
+        self.assertEqual(url, "https://api.openai.com/v1/chat/completions")
+        self.assertEqual(headers["Authorization"], "Bearer " + OPENAI_KEY)
+        self.assertEqual(json.loads(body)["max_completion_tokens"], 64)
+        self.assertEqual((out["content"], out["executed"]), ("openai says hi", True))
+        self.assertLessEqual(timeout, 300)
+        self.assertNotIn(OPENAI_KEY, json.dumps(out))
+        opener = FakeOpener(ANTHROPIC_OK)
+        out = ExternalAPI("anthropic", ext_env(), opener=opener).complete("hello")
+        url, headers, body, _ = opener.requests[0]
+        self.assertEqual(url, "https://api.anthropic.com/v1/messages")
+        self.assertEqual(headers["X-api-key"], ANTHROPIC_KEY)
+        self.assertEqual(headers["Anthropic-version"], "2023-06-01")
+        self.assertEqual(out["content"], "claude says hi")
+        self.assertNotIn(ANTHROPIC_KEY, json.dumps(out))
+
+    def test_bounded_retries_then_unavailable(self):
+        sleeps = []
+        opener = FakeOpener(429, 503, OPENAI_OK)
+        out = ExternalAPI("openai", ext_env(), opener=opener, sleep=sleeps.append).complete("x")
+        self.assertEqual((out["content"], len(opener.requests), sleeps), ("openai says hi", 3, [2, 4]))
+        opener = FakeOpener(500, OSError("down"), 502)
+        with self.assertRaises(ProviderUnavailable) as caught:
+            ExternalAPI("openai", ext_env(), opener=opener, sleep=lambda _: None).complete("x")
+        self.assertEqual(len(opener.requests), 3)
+        self.assertIn("network", str(caught.exception))
+        self.assertNotIn(OPENAI_KEY, str(caught.exception))
+
+    def test_auth_client_errors_and_redirects_are_not_retried(self):
+        for code in (401, 403, 400, 404, 302):
+            opener = FakeOpener(code, OPENAI_OK)
+            with self.subTest(code=code), self.assertRaises(Blocked) as caught:
+                ExternalAPI("openai", ext_env(), opener=opener, sleep=lambda _: None).complete("x")
+            self.assertNotIsInstance(caught.exception, ProviderUnavailable)
+            self.assertEqual(len(opener.requests), 1)
+        with self.assertRaises(ProviderUnavailable):
+            ExternalAPI("anthropic", ext_env(), opener=FakeOpener({"content": "bad"})).complete("x")
+
+    def test_configuration_scope_and_prompt_guards(self):
+        with self.assertRaises(Blocked):
+            ExternalAPI("openai", ext_env(AIFT_OPENAI_MODEL=""))
+        with self.assertRaises(Blocked):
+            ExternalAPI("anthropic", ext_env(ANTHROPIC_API_KEY=""))
+        with self.assertRaises(Blocked):
+            ExternalAPI("gemini", ext_env())
+        opener = FakeOpener(OPENAI_OK)
+        with self.assertRaises(Blocked):
+            ExternalAPI("openai", ext_env(), opener=opener).complete("token ghp_" + "x" * 30)
+        self.assertEqual(opener.requests, [])
+        reg = Registry.from_env(ext_env())
+        self.assertEqual(reg.status()["external_api"], ["anthropic", "openai"])
+        self.assertNotIn(OPENAI_KEY, json.dumps(reg.status()))
+        with self.assertRaises(Blocked):
+            reg.get("openai", "AIFreedomTrustFederation/VPS")  # outside external scope
+        with self.assertRaises(Blocked):
+            Registry.from_env(ext_env(AIFT_EXTERNAL_PROVIDERS="openai")).get("anthropic", REPO)
+        key_file = self.dir / "openai.key"
+        key_file.write_text(OPENAI_KEY)
+        os.chmod(key_file, 0o644)
+        api = ExternalAPI("openai", ext_env(OPENAI_API_KEY="", OPENAI_API_KEY_FILE=str(key_file)),
+                          opener=FakeOpener(OPENAI_OK))
+        with self.assertRaises(Blocked):
+            api.complete("x")
+        os.chmod(key_file, 0o600)
+        self.assertEqual(api.complete("x")["content"], "openai says hi")
+
+
+class ExternalJobTests(EvidenceBase):
+    def test_external_job_runs_with_signed_evidence(self):
+        opener = FakeOpener(OPENAI_OK)
+        self.q.enqueue("ext", "inference", {"repo": REPO, "prompt": "summarize", "provider": "openai"})
+        job = self.q.claim()
+        with patch.dict(os.environ, ext_env()), \
+                patch("federation_automation.providers.build_opener", return_value=opener):
+            state, receipt, verdict = self.execute(job, work)
+        self.assertEqual((state, receipt["provider"], receipt["operation"]["kind"]),
+                         ("done", "openai", "tool_invocation"))
+        self.assertFalse(verdict["credit"])
+        stmt = json.loads(self.q.db.execute("SELECT statement FROM operation_evidence").fetchone()[0])
+        self.assertEqual(stmt["provider"]["name"], "openai")
+        self.assertTrue(stmt["provider"]["executed"])
+        body = self.q.db.execute("SELECT body FROM receipts").fetchone()[0]
+        self.assertNotIn(OPENAI_KEY, body)
+
+    def test_local_default_never_falls_back_to_external(self):
+        fake = self.server()
+        url = fake.url
+        fake.close()
+        job = self.inference_job()  # names no provider beyond the local default
+        with patch.dict(os.environ, {**ext_env(), "AIFT_AETHERION_API_KEY_FILE": str(self.key_file),
+                                     "AIFT_AETHERION_URL": url}), \
+                patch.object(ExternalAPI, "complete") as external:
+            state, receipt, _ = self.execute(job, work)
+        self.assertEqual((state, receipt["classification"]), ("retry", "UNAVAILABLE"))
+        external.assert_not_called()
+
+    def test_external_job_out_of_scope_is_blocked(self):
+        self.q.enqueue("ext", "inference", {"repo": REPO, "prompt": "x", "provider": "anthropic"})
+        job = self.q.claim()
+        with patch.dict(os.environ, ext_env(AIFT_EXTERNAL_REPOS="AIFreedomTrustFederation/VPS")):
+            state, receipt, _ = self.execute(job, work)
+        self.assertEqual((state, receipt["classification"]), ("retry", "BLOCKED"))
+
+
+class HostKeyAndCreditTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.registry = self.dir / "trusted"
+        self.key = self.dir / "hosts" / "vps-1.pem"
+        self.info = hostkey.generate(str(self.key), "vps-1")
+        hostkey.enroll(str(self.key), "vps-1", str(self.registry))
+        self.trusted = evidence.TrustedKeys.from_dir(self.registry)
+
+    def test_generate_is_private_atomic_and_never_overwrites(self):
+        self.assertEqual(os.stat(self.key).st_mode & 0o777, 0o600)
+        self.assertNotIn("PRIVATE", self.info["public_pem"])
+        with self.assertRaises(Blocked):
+            hostkey.generate(str(self.key), "vps-1")
+        for bad in ("", "../x", "a b", "-x"):
+            with self.subTest(bad=bad), self.assertRaises(Blocked):
+                hostkey.generate(str(self.dir / "n.pem"), bad)
+        self.assertEqual(hostkey.main(["generate", "--out", str(self.key), "--host-id", "vps-1"]), 2)
+
+    def test_enroll_writes_public_key_only_and_is_idempotent(self):
+        entry = self.registry / "vps-1.pem"
+        self.assertNotIn(b"PRIVATE", entry.read_bytes())
+        self.assertEqual(hostkey.enroll(str(self.key), "vps-1", str(self.registry))["status"],
+                         "already_enrolled")
+        other = self.dir / "other.pem"
+        hostkey.generate(str(other), "vps-2")
+        with self.assertRaises(Blocked):
+            hostkey.enroll(str(other), "vps-1", str(self.registry))
+        self.assertEqual(self.trusted.host_of(self.info["key_id"]), "vps-1")
+        (self.registry / "leak.pem").write_bytes(self.key.read_bytes())
+        with self.assertRaises(Blocked):
+            evidence.TrustedKeys.from_dir(self.registry)
+
+    def credit(self, r, envelope, trusted=None, verifier="ci-verifier"):
+        return verify(r, FakeEvidence(), None, now=RNOW, evidence=envelope,
+                      trusted=self.trusted if trusted is None else trusted, verifier_id=verifier)
+
+    def test_credit_granted_only_for_enrolled_independently_verified_evidence(self):
+        r = engine_receipt()  # worker vps-1, verified repo_modification claiming completion
+        envelope = hostkey.sign_receipt(str(self.key), r)
+        out = self.credit(r, envelope)
+        self.assertEqual((out["verdict"], out["credit"]), ("ACCEPTED", True), out)
+
+    def test_no_credit_without_valid_trusted_independent_evidence(self):
+        r = engine_receipt()
+        envelope = hostkey.sign_receipt(str(self.key), r)
+        unenrolled = evidence.TrustedKeys([evidence.Signer(str(self.key)).public_pem])
+        other_key = self.dir / "vps-2.pem"
+        hostkey.generate(str(other_key), "vps-2")
+        hostkey.enroll(str(other_key), "vps-2", str(self.registry))
+        wrong_host = hostkey.sign_receipt(str(other_key), r)
+        forged = {"statement": dict(envelope["statement"], classification="FAIL"),
+                  "signature": envelope["signature"]}
+        handoff = dict(envelope["statement"], provider={"name": "engine:gpt", "executed": False,
+                                                        "request_sha256": "a" * 64,
+                                                        "response_sha256": None})
+        handoff_env = {"statement": handoff, "signature": evidence.Signer(str(self.key)).sign(
+            evidence.canonical(handoff))}
+        cases = {"unsigned": (None, None, "ci"), "self_check": (envelope, None, "vps-1"),
+                 "no_verifier": (envelope, None, ""), "unenrolled": (envelope, unenrolled, "ci"),
+                 "wrong_host": (wrong_host, evidence.TrustedKeys.from_dir(self.registry), "ci"),
+                 "forged": (forged, None, "ci"), "handoff": (handoff_env, None, "ci"),
+                 "other_receipt": (hostkey.sign_receipt(str(self.key), engine_receipt(
+                     execution_id="eng:19:run-2")), None, "ci"),
+                 "malformed": ({"statement": {}}, None, "ci")}
+        for name, (env, trusted, verifier) in cases.items():
+            with self.subTest(name=name):
+                out = self.credit(r, env, trusted, verifier)
+                self.assertEqual((out["verdict"], out["credit"]), ("PENDING", False), out)
+        pending = self.credit(engine_receipt(), envelope, verifier="ci")
+        self.assertEqual(pending["verdict"], "ACCEPTED")
+        offline = verify(r, None, None, now=RNOW, evidence=envelope, trusted=self.trusted,
+                         verifier_id="ci")
+        self.assertEqual((offline["verdict"], offline["credit"]), ("PENDING", False))
+
+    def test_non_credit_kinds_never_earn_credit_even_when_signed(self):
+        r = engine_receipt(operation={"kind": "api_read", "action": "GET"}, claims_completion=False,
+                           changed_files=[], result_sha=None, ci=None)
+        out = self.credit(r, hostkey.sign_receipt(str(self.key), r))
+        self.assertFalse(out["credit"])
+
+
+class EnrolledAcceptanceTests(EvidenceBase):
+    def test_completed_only_for_enrolled_independent_execution(self):
+        registry = self.dir / "registry"
+        registry.mkdir()
+        (registry / "host-a.pem").write_bytes(self.signer.public_pem)
+        trusted = evidence.TrustedKeys.from_dir(registry)
+        fake = self.server()
+        with self.env(fake.url):
+            self.execute(self.inference_job(), work)
+        with patch.dict(os.environ, {"AIFT_ENGINE_DISPATCH": "gpt"}):
+            self.execute(self.inference_job("h", provider="engine:gpt"), work)
+        result = accept(self.db, trusted, "host-b")
+        entries = {a["execution_id"]: a for a in result["authenticated"]}
+        self.assertEqual(result["verdict"], "PASS")
+        self.assertTrue(entries["inf:attempt-1"]["completed"])
+        self.assertFalse(entries["h:attempt-1"]["completed"])  # handoff never completes
+        self.assertFalse(any(a["credit"] for a in result["authenticated"]))  # no claim made
+        self_check = accept(self.db, trusted, "host-a")
+        self.assertFalse(any(a["completed"] for a in self_check["authenticated"]))
+        unenrolled = accept(self.db, self.trusted, "host-b")
+        self.assertFalse(any(a["completed"] for a in unenrolled["authenticated"]))
 
 
 if __name__ == "__main__":

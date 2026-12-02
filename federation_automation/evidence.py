@@ -1,4 +1,4 @@
-"""Authenticated, operation-bound execution evidence (V10.1, shadow mode).
+"""Authenticated, operation-bound execution evidence (V10.1).
 
 Each finished worker attempt can be bound to an Ed25519 signature made with an
 owner-private host key. The signed statement binds the exact queue operation
@@ -6,11 +6,13 @@ owner-private host key. The signed statement binds the exact queue operation
 execution receipt digest, and, for inference, the provider request/response
 digests. Any host holding only the *public* key can verify it independently.
 
-This does not lift the #166 completion-credit quarantine: receipts still never
-receive completion credit until the operator approves enabling it. Signing uses
-the OpenSSL CLI already required by the worker; key material never enters
-arguments, logs or receipts.
+Completion credit (operator-approved 2026-12-02, t50u) is granted by
+`receipts.verify` only when such a statement verifies against a key enrolled
+for the producing worker in the trusted-keys registry and the verifier is not
+that worker. Signing uses the OpenSSL CLI already required by the worker; key
+material never enters arguments, logs or receipts.
 """
+from pathlib import Path
 import base64
 import hashlib
 import json
@@ -24,6 +26,7 @@ from .core import Blocked, read_private
 SCHEMA = "aift.operation-evidence/v1"
 ED25519_SPKI_PREFIX = bytes.fromhex("302a300506032b6570032100")
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
+HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,119}\Z")
 
 
 def canonical(value):
@@ -71,10 +74,30 @@ class Signer:
 class TrustedKeys:
     """Public keys only. Verification needs no private material."""
 
-    def __init__(self, pems=()):
-        self.keys = {}
-        for pem in pems:
-            self.keys[key_id(pem)] = pem
+    def __init__(self, pems=(), hosts=None):
+        self.keys, self.hosts = {}, {}
+        for index, pem in enumerate(pems):
+            kid = key_id(pem)
+            self.keys[kid] = pem
+            if hosts is not None:
+                self.hosts[kid] = hosts[index]
+
+    @classmethod
+    def from_dir(cls, folder):
+        """Enrolled registry: one `<host-id>.pem` public key per worker host."""
+        pems, hosts = [], []
+        for path in sorted(Path(folder).glob("*.pem")):
+            if path.is_symlink() or not HOST.fullmatch(path.stem):
+                raise Blocked("Invalid trusted-key registry entry: " + path.name[:60])
+            data = path.read_bytes()[:4096]
+            if b"PRIVATE KEY" in data:
+                raise Blocked("Private key material found in trusted-key registry")
+            pems.append(data)
+            hosts.append(path.stem)
+        return cls(pems, hosts)
+
+    def host_of(self, kid):
+        return self.hosts.get(kid)
 
     @classmethod
     def from_files(cls, paths):
@@ -133,6 +156,18 @@ def statement(receipt, job, outcome, signer_key_id):
             "key_id": signer_key_id}
 
 
+def statement_for_receipt(receipt, signer_key_id):
+    """Evidence for an engine-produced receipt that did not come from the worker queue."""
+    return {"schema": SCHEMA, "execution_id": receipt["execution_id"],
+            "receipt_digest": receipt["digest"], "worker": receipt["worker"],
+            "classification": receipt["classification"],
+            "operation": {"job_id": receipt["execution_id"], "attempt": None,
+                          "kind": receipt["operation"]["kind"],
+                          "repository": receipt["repository"], "payload_sha256": None,
+                          "source_sha": receipt["source_sha"]},
+            "provider": None, "key_id": signer_key_id}
+
+
 def ensure_table(db):
     db.executescript("""
       CREATE TABLE IF NOT EXISTS operation_evidence(
@@ -177,6 +212,31 @@ def verify_statement(stmt, signature, trusted, receipt=None):
             errors.append("evidence repository differs from receipt")
         if op.get("source_sha") != receipt.get("source_sha"):
             errors.append("evidence source SHA differs from receipt")
-        if receipt.get("execution_id") != f"{op.get('job_id')}:attempt-{op.get('attempt')}"[-200:].lstrip(":/.@+-"):
+        bound = (op.get("job_id") if op.get("attempt") is None else
+                 f"{op.get('job_id')}:attempt-{op.get('attempt')}"[-200:].lstrip(":/.@+-"))
+        if receipt.get("execution_id") != bound:
             errors.append("evidence operation does not match the receipt execution id")
+    return errors
+
+
+def credit_errors(receipt, envelope, trusted, verifier_id):
+    """Every reason signed evidence does not (yet) authenticate a completion claim."""
+    if not envelope or trusted is None:
+        return ["no signed operation evidence supplied"]
+    if not isinstance(envelope, dict) or set(envelope) != {"statement", "signature"}:
+        return ["malformed evidence envelope"]
+    stmt = envelope["statement"]
+    errors = verify_statement(stmt, envelope["signature"], trusted, receipt)
+    if errors:
+        return errors
+    host = trusted.host_of(stmt["key_id"])
+    if host is None:
+        errors.append("evidence key is not enrolled in the trusted-key registry")
+    elif host != receipt["worker"]:
+        errors.append("evidence key is enrolled for a different host")
+    if not isinstance(verifier_id, str) or not verifier_id or verifier_id == receipt["worker"]:
+        errors.append("verifier is not independent of the producing worker")
+    provider = stmt.get("provider")
+    if isinstance(provider, dict) and provider.get("executed") is not True:
+        errors.append("handoff-only record was not executed")
     return errors

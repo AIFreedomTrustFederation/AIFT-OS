@@ -6,12 +6,19 @@ by an owner-private API key file. It never contacts the legacy services on
 8080/8794 or the paired browser gateway on 8796, and it never follows redirects,
 so the key cannot be forwarded to another origin.
 
-GPT and Claude dispatch is optional and off by default. It does not call any
-external AI API and reads no external AI key: an enabled engine adapter only
-produces a bounded, operation-bound handoff record for that engine to pick up
-through the existing coordination process. Core operation never requires it,
-and the worker never falls back from local inference to an external engine.
+External dispatch (operator-approved 2026-12-02, t50u) is off by default and
+needs three explicit opt-ins: the provider listed in AIFT_EXTERNAL_PROVIDERS,
+the repository listed in AIFT_EXTERNAL_REPOS, and the job naming the provider.
+The OpenAI and Anthropic adapters call only their fixed HTTPS API origins,
+read keys only from the environment (OPENAI_API_KEY / ANTHROPIC_API_KEY) or an
+owner-private *_FILE, never follow redirects, refuse prompts that contain
+credential-like material, and use bounded timeouts and retries. Keys never
+enter results, receipts, logs or exceptions. The engine:gpt / engine:claude
+handoff adapters remain available and make no network call. The worker never
+falls back from local inference to an external provider: a job runs only on
+the provider it names.
 """
+import time
 import hashlib
 import ipaddress
 import json
@@ -21,6 +28,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .core import Blocked, read_private
+from .receipts import SECRET
 
 DEFAULT_ENDPOINT = "http://127.0.0.1:18080"
 LEGACY_PORTS = frozenset((8080, 8794))  # preserved; never addressed by this worker
@@ -168,11 +176,117 @@ class EngineHandoff:
                 "content": None, "source": self.name + " (handoff, not executed)"}
 
 
+EXTERNAL = {
+    # name: (fixed origin, path, key env var, model env var)
+    "openai": ("https://api.openai.com", "/v1/chat/completions", "OPENAI_API_KEY", "AIFT_OPENAI_MODEL"),
+    "anthropic": ("https://api.anthropic.com", "/v1/messages", "ANTHROPIC_API_KEY", "AIFT_ANTHROPIC_MODEL"),
+}
+RETRYABLE = frozenset((408, 409, 425, 429, 500, 502, 503, 504, 529))
+
+
+class ExternalAPI:
+    """Real OpenAI / Anthropic dispatch behind explicit config and per-job opt-in."""
+
+    executes = True
+
+    def __init__(self, name, env, opener=None, sleep=time.sleep, timeout=60, retries=2):
+        if name not in EXTERNAL:
+            raise Blocked("Unknown external provider")
+        self.name = name
+        self.origin, self.path, key_var, model_var = EXTERNAL[name]
+        self.model = env.get(model_var, "")
+        if not isinstance(self.model, str) or not 0 < len(self.model) <= 120 or SECRET.search(self.model):
+            raise Blocked(f"{model_var} must name the model explicitly")
+        self._key_env, self._key_file = env.get(key_var, ""), env.get(key_var + "_FILE", "")
+        if not (self._key_env or self._key_file):
+            raise Blocked(f"{key_var} not configured")
+        self.opener = opener or build_opener(NoRedirects)
+        self.sleep, self.timeout = sleep, max(5, min(int(timeout), 300))
+        self.retries = max(0, min(int(retries), 4))
+
+    def _key(self):
+        if self._key_file:
+            key = read_private(self._key_file).strip()
+        else:
+            key = self._key_env.strip().encode()
+        if not 16 <= len(key) <= 4096 or any(c < 0x21 or c > 0x7e for c in key):
+            raise Blocked("External API key is malformed")
+        return key.decode("ascii")
+
+    def _request(self, prompt, max_tokens):
+        if self.name == "openai":
+            body = {"model": self.model, "messages": [{"role": "user", "content": prompt}],
+                    "max_completion_tokens": max_tokens}
+            headers = {"Authorization": "Bearer " + self._key()}
+        else:
+            body = {"model": self.model, "max_tokens": max_tokens,
+                    "messages": [{"role": "user", "content": prompt}]}
+            headers = {"x-api-key": self._key(), "anthropic-version": "2023-06-01"}
+        headers.update({"Content-Type": "application/json", "Accept": "application/json",
+                        "User-Agent": "aift-federation-automation/0.1"})
+        return json.dumps(body, allow_nan=False).encode(), headers
+
+    @staticmethod
+    def _content(name, reply):
+        if name == "openai":
+            content = reply["choices"][0]["message"]["content"]
+        else:
+            blocks = reply["content"]
+            if not isinstance(blocks, list) or not blocks:
+                raise TypeError
+            content = "".join(b.get("text", "") for b in blocks
+                              if isinstance(b, dict) and b.get("type") == "text")
+        if not isinstance(content, str):
+            raise TypeError
+        return content
+
+    def complete(self, prompt, max_tokens=512):
+        if not isinstance(prompt, str) or not 0 < len(prompt) <= MAX_PROMPT:
+            raise Blocked("Prompt must be non-empty bounded text")
+        if SECRET.search(prompt):
+            raise Blocked("Prompt contains credential-like material; refusing external dispatch")
+        if not isinstance(max_tokens, int) or isinstance(max_tokens, bool) or not 1 <= max_tokens <= 4096:
+            raise Blocked("max_tokens outside 1..4096")
+        data, headers = self._request(prompt, max_tokens)
+        last = "network"
+        for attempt in range(self.retries + 1):
+            if attempt:
+                self.sleep(min(30, 2 ** attempt))
+            request = Request(self.origin + self.path, data=data, headers=headers, method="POST")
+            try:
+                with self.opener.open(request, timeout=self.timeout) as response:
+                    raw = response.read(MAX_RESPONSE + 1)
+            except HTTPError as error:
+                if error.code in (401, 403):
+                    raise Blocked(f"{self.name} rejected the API key") from None
+                if error.code not in RETRYABLE:
+                    raise Blocked(f"{self.name} refused the request (HTTP {error.code})") from None
+                last = f"HTTP {error.code}"
+                continue
+            except (URLError, OSError, TimeoutError):
+                last = "network"
+                continue
+            if len(raw) > MAX_RESPONSE:
+                raise ProviderUnavailable(f"{self.name} response too large")
+            try:
+                reply = json.loads(raw)
+                content = self._content(self.name, reply)
+            except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+                raise ProviderUnavailable(f"{self.name} returned a malformed response") from None
+            model = reply.get("model") if isinstance(reply.get("model"), str) else self.model
+            return {"provider": self.name, "endpoint": self.origin, "model": model[:120],
+                    "executed": True, "request_sha256": sha256(data),
+                    "response_sha256": sha256(raw), "content": content,
+                    "source": f"{self.name}@{self.origin} model={model[:120]}"}
+        raise ProviderUnavailable(f"{self.name} unavailable after bounded retries ({last})")
+
+
 class Registry:
     """Allow-listed providers. Unknown names fail closed; there is no silent fallback."""
 
-    def __init__(self, providers):
+    def __init__(self, providers, external_repos=()):
         self.providers = {p.name: p for p in providers}
+        self.external_repos = frozenset(external_repos)
 
     @classmethod
     def from_env(cls, env=None):
@@ -184,15 +298,21 @@ class Registry:
                                             env.get("AIFT_AETHERION_MODEL", "aetherion")))
         for engine in filter(None, (e.strip() for e in env.get("AIFT_ENGINE_DISPATCH", "").split(","))):
             providers.append(EngineHandoff(engine))  # unknown engine names raise Blocked
-        return cls(providers)
+        for name in filter(None, (e.strip() for e in env.get("AIFT_EXTERNAL_PROVIDERS", "").split(","))):
+            providers.append(ExternalAPI(name, env))  # unknown names or missing config raise
+        repos = {r.strip() for r in env.get("AIFT_EXTERNAL_REPOS", "").split(",") if r.strip()}
+        return cls(providers, repos)
 
-    def get(self, name="aetherion-local"):
+    def get(self, name="aetherion-local", repo=None):
         if name not in self.providers:
             raise Blocked("Provider not enabled: " + str(name)[:40])
+        if name in EXTERNAL and repo not in self.external_repos:
+            raise Blocked("Repository not in external dispatch scope")
         return self.providers[name]
 
     def status(self):
         return {"providers": sorted(self.providers),
                 "local_inference": "aetherion-local" in self.providers,
-                "external_dispatch": sorted(n for n, p in self.providers.items() if not p.executes),
-                "external_ai_keys_read": False}
+                "engine_handoff": sorted(n for n, p in self.providers.items() if not p.executes),
+                "external_api": sorted(n for n in self.providers if n in EXTERNAL),
+                "external_repos": sorted(self.external_repos)}

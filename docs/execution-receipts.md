@@ -1,8 +1,10 @@
 # Execution receipts (AIFT V10, work package V10-RECEIPT-01)
 
-**Status:** code and offline regression tests on a review branch. Not deployed. No engine
-earns completion credit from this yet. Federation Engineering owns the shared contract and
-may change or reject the schema in review.
+**Status:** code and offline regression tests. Not deployed. Since V10.1 (operator approval
+2026-12-02), a completion claim earns credit only with signed, operation-bound evidence from a
+host key enrolled in `config/trusted-evidence-keys/`, checked by a verifier that is not the
+producing worker (`--evidence`, `--trusted-keys-dir`, `--verifier-id`). No host is enrolled
+yet, so no receipt earns credit until one is. Federation Engineering owns the shared contract.
 
 ## Why
 
@@ -100,6 +102,6 @@ Set `AIFT_WORKER_ID` on each host. Otherwise the ID is a hash of the hostname.
   include it, and this branch does not widen App permissions. Without it, attestation
   checks stay PENDING or are rejected as not found.
 - Compare lists at most 300 files. Larger changes stay PENDING.
-- Nothing here signs receipts with a worker key yet. The digest chain detects edits,
-  not a forger who rewrites the whole chain. Signing receipts with a key per worker is
-  the next step.
+- Per-host Ed25519 signatures (`federation_automation/evidence.py`, `hostkey.py`) bind a
+  receipt to its operation and host. Unsigned, self-checked, unenrolled, forged or
+  handoff-only evidence stays PENDING without credit.

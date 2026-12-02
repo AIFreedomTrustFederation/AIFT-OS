@@ -4,7 +4,7 @@ Run on a *different* host from the worker, against a copy of the worker's
 SQLite database and only the worker's public evidence key(s):
 
     python3 -B -m federation_automation.acceptance --db copy.sqlite3 \
-        --trusted-key worker-evidence.pub.pem --verifier-id <this host>
+        --trusted-keys-dir config/trusted-evidence-keys --verifier-id <this host>
 
 Verdicts:
   PASS        ledger chain intact, every receipt structurally valid, every
@@ -16,9 +16,11 @@ Verdicts:
   FAIL        any tampering, broken chain, invalid signature or mismatch.
 
 Scope: offline evidence acceptance of recorded executions only. It is not a
-live-host, deployment, physical-device or completion-credit acceptance, and
-reports list only executions with authenticated evidence (execution before
-reporting); everything else is listed as unverified, never as done.
+live-host, deployment or physical-device acceptance. Reports list only
+executions with authenticated evidence (execution before reporting); an entry
+is `completed` only when signed by a key enrolled for its worker and verified
+here independently, and earns `credit` only if it also claims completion of a
+credit-eligible kind. Everything else is listed as unverified, never as done.
 """
 import argparse
 import json
@@ -26,13 +28,13 @@ import sqlite3
 import sys
 
 from .evidence import TrustedKeys, verify_statement
-from .receipts import seal, structure
+from .receipts import CREDIT_KINDS, seal, structure
 
 
 def accept(db_path, trusted, verifier_id):
     db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-    out = {"verdict": "FAIL", "scope": "offline evidence acceptance; not live host, deployment, "
-           "physical or completion-credit acceptance", "verifier": verifier_id,
+    out = {"verdict": "FAIL", "scope": "offline evidence acceptance; not live host, deployment "
+           "or physical acceptance", "verifier": verifier_id,
            "errors": [], "authenticated": [], "unverified": [], "producers": []}
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     if "receipts" not in tables:
@@ -74,11 +76,23 @@ def accept(db_path, trusted, verifier_id):
                 out["errors"] += [f"{execution_id[:60]}: {e}" for e in errors]
                 continue
             evidenced.add(execution_id)
+            provider = stmt.get("provider")
+            executed = not isinstance(provider, dict) or provider.get("executed") is True
+            enrolled = trusted.host_of(kid) == receipt["worker"]
+            independent = verifier_id != receipt["worker"]
             out["authenticated"].append({
                 "execution_id": execution_id, "classification": receipt["classification"],
                 "operation": receipt["operation"]["kind"], "provider": receipt["provider"],
                 "repository": receipt["repository"], "receipt_digest": receipt["digest"],
-                "key_id": kid, "credit": False})
+                "key_id": kid, "enrolled_for_worker": enrolled,
+                # An executed result (local or external) counts as completed only when
+                # signed, enrolled and independently verified; handoffs never do.
+                "completed": receipt["classification"] == "PASS" and executed
+                             and enrolled and independent,
+                # Engineering credit additionally needs a completion claim of a credit kind.
+                "credit": receipt["classification"] == "PASS" and executed and enrolled
+                          and independent and receipt["claims_completion"] is True
+                          and receipt["operation"]["kind"] in CREDIT_KINDS})
     out["unverified"] = sorted(e for e in receipts if e not in evidenced)
     if out["errors"]:
         return out
@@ -94,11 +108,11 @@ def accept(db_path, trusted, verifier_id):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--db", required=True)
-    parser.add_argument("--trusted-key", action="append", required=True,
-                        help="public Ed25519 evidence key PEM (repeatable)")
+    parser.add_argument("--trusted-keys-dir", required=True,
+                        help="enrolled registry of <host-id>.pem public keys")
     parser.add_argument("--verifier-id", required=True)
     args = parser.parse_args(argv)
-    result = accept(args.db, TrustedKeys.from_files(args.trusted_key), args.verifier_id[:120])
+    result = accept(args.db, TrustedKeys.from_dir(args.trusted_keys_dir), args.verifier_id[:120])
     print(json.dumps(result, sort_keys=True))
     return {"PASS": 0, "SELF_CHECK": 4, "PENDING": 3}.get(result["verdict"], 1)
 

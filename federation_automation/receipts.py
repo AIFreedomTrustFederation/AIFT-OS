@@ -15,7 +15,9 @@ Verdicts:
 
 Completion credit is granted only to an ACCEPTED receipt whose classification
 is PASS, whose operation kind can complete engineering work, and which claims
-completion. A proposal, a tool call, or an API read never earns credit.
+completion, and whose signed operation evidence verifies against the key
+enrolled for its worker, checked by a different verifier (V10.1 credit gate).
+A proposal, a tool call, or an API read never earns credit.
 
 Standard library only, so it runs on the VPS worker, in GitHub Actions and on
 Termux without extra packages.
@@ -418,8 +420,14 @@ class Ledger:
         return True
 
 
-def verify(receipt, source=None, ledger=None, now=None, max_age=72 * 3600, record=True):
-    """Validate one receipt. `source=None` means offline: external refs stay PENDING."""
+def verify(receipt, source=None, ledger=None, now=None, max_age=72 * 3600, record=True,
+           evidence=None, trusted=None, verifier_id=None):
+    """Validate one receipt. `source=None` means offline: external refs stay PENDING.
+
+    A completion claim earns credit only with a signed, operation-bound evidence
+    envelope that verifies against a key enrolled for the producing worker,
+    checked by a verifier that is not that worker.
+    """
     now = time.time() if now is None else now
     out = {"verdict": "REJECTED", "credit": False, "errors": [], "pending": []}
     out["errors"] = structure(receipt)
@@ -446,10 +454,14 @@ def verify(receipt, source=None, ledger=None, now=None, max_age=72 * 3600, recor
         out["errors"], out["pending"] = errors, pending
         if errors:
             return out
-    # V10 shadow mode: v1 has no authenticated worker/operation binding.
-    # Even a green GitHub run cannot prove the claimed command or test counts.
+    # V10.1 credit gate (replaces the #166 hard block): a green GitHub run alone
+    # cannot prove the claimed command or test counts; signed evidence can.
     if receipt["claims_completion"]:
-        out["pending"].append("completion credit disabled: authenticated execution evidence required")
+        from .evidence import credit_errors
+        reasons = credit_errors(receipt, evidence, trusted, verifier_id)
+        if reasons:
+            out["pending"].append("completion credit requires independently verified signed "
+                                  "operation evidence: " + "; ".join(reasons))
     if out["pending"]:
         out["verdict"] = "PENDING"
         return out
@@ -474,9 +486,11 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
         provider = str(payload.get("provider", "aetherion-local"))
         executed = isinstance(outcome, dict) and outcome.get("executed") is True
         # A dispatched engine handoff is a proposal; local inference is a tool call.
-        kind = "tool_invocation" if provider == "aetherion-local" else "proposal"
-        action = ("local Aetherion chat completion" if kind == "tool_invocation"
-                  else "engine handoff dispatch (not executed)")
+        kind = "proposal" if provider.startswith("engine:") else "tool_invocation"
+        action = {"aetherion-local": "local Aetherion chat completion",
+                  "openai": "OpenAI API chat completion (explicit opt-in)",
+                  "anthropic": "Anthropic API message (explicit opt-in)"}.get(
+                      provider, "engine handoff dispatch (not executed)")
         if error is None and kind == "tool_invocation" and not executed:
             error = Blocked("Local inference did not report execution")
     else:
@@ -514,6 +528,9 @@ def main(argv=None):
     parser.add_argument("receipt", help="receipt JSON file ('-' for stdin)")
     parser.add_argument("--ledger", help="SQLite ledger for replay protection and recording")
     parser.add_argument("--max-age-hours", type=float, default=72)
+    parser.add_argument("--evidence", help="signed operation evidence envelope JSON")
+    parser.add_argument("--trusted-keys-dir", help="enrolled public keys (<host-id>.pem)")
+    parser.add_argument("--verifier-id", help="this verifier's host id (must differ from the worker)")
     parser.add_argument("--github-token-env", metavar="VAR",
                         help="read a read-only GitHub token (e.g. Actions GITHUB_TOKEN) from VAR; "
                              "omit for offline structural verification")
@@ -536,7 +553,15 @@ def main(argv=None):
             return 3
         source = GitHubEvidence(GitHub(token))
     ledger = Ledger(args.ledger) if args.ledger else None
-    result = verify(receipt, source, ledger, max_age=args.max_age_hours * 3600)
+    envelope = trusted = None
+    if args.evidence:
+        with open(args.evidence, encoding="utf-8") as handle:
+            envelope = json.loads(handle.read(MAX_BYTES))
+    if args.trusted_keys_dir:
+        from .evidence import TrustedKeys
+        trusted = TrustedKeys.from_dir(args.trusted_keys_dir)
+    result = verify(receipt, source, ledger, max_age=args.max_age_hours * 3600,
+                    evidence=envelope, trusted=trusted, verifier_id=args.verifier_id)
     print(json.dumps(result, sort_keys=True))
     return {"ACCEPTED": 0, "PENDING": 3}.get(result["verdict"], 1)
 

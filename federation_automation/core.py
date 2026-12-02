@@ -24,7 +24,7 @@ SENSITIVE = re.compile(r"governan|doctrin|constitut|trust|identit|secur|policy|c
 
 
 JOB_KINDS = ("audit", "doc_format", "inference")
-PROVIDER = re.compile(r"aetherion-local|engine:(?:gpt|claude)\Z")
+PROVIDER = re.compile(r"aetherion-local|openai|anthropic|engine:(?:gpt|claude)\Z")
 
 
 class Blocked(Exception):
@@ -417,7 +417,8 @@ def work(job, auth, write_repos=frozenset()):
     if job["kind"] == "inference":
         from .providers import Registry  # local import: providers depends on core
         request = inference_ok(data)
-        provider = Registry.from_env().get(request.get("provider", "aetherion-local"))
+        # No fallback: the job runs only on the provider it names (default local).
+        provider = Registry.from_env().get(request.get("provider", "aetherion-local"), name)
         result = provider.complete(request["prompt"], request.get("max_tokens", 512))
         if isinstance(result.get("content"), str):
             result["content"] = result["content"][:8192]  # bounded durable evidence
