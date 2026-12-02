@@ -3,8 +3,10 @@
 **Status:** code and offline regression tests. Not deployed. Since V10.1 (operator approval
 2026-12-02), a completion claim earns credit only with signed, operation-bound evidence from a
 host key enrolled in `config/trusted-evidence-keys/`, checked by a verifier that is not the
-producing worker (`--evidence`, `--trusted-keys-dir`, `--verifier-id`). No host is enrolled
-yet, so no receipt earns credit until one is. Federation Engineering owns the shared contract.
+producing worker (`--evidence`, `--trusted-keys-dir`, `--verifier-id`), and only with live
+GitHub evidence including a CI run attempt on the exact SHA and no existence-only
+attestation. No host is enrolled yet; credit stays impossible until the operator enrolls one.
+Engines never generate, hold or enroll keys. Federation Engineering owns the shared contract.
 
 ## Why
 

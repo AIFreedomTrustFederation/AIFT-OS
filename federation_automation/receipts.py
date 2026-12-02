@@ -458,7 +458,16 @@ def verify(receipt, source=None, ledger=None, now=None, max_age=72 * 3600, recor
     # cannot prove the claimed command or test counts; signed evidence can.
     if receipt["claims_completion"]:
         from .evidence import credit_errors
-        reasons = credit_errors(receipt, evidence, trusted, verifier_id)
+        reasons = []
+        # GPT Release finding 7334268451: a self-asserted offline PASS, a green run
+        # on another commit, or an existence-only attestation must never earn credit.
+        if source is None:
+            reasons.append("offline: credit requires independently checked GitHub evidence")
+        if not receipt["ci"]:
+            reasons.append("credit requires a CI run attempt on the exact SHA")
+        if receipt["attestations"]:
+            reasons.append("attestations are existence-checked only, not credit evidence")
+        reasons += credit_errors(receipt, evidence, trusted, verifier_id)
         if reasons:
             out["pending"].append("completion credit requires independently verified signed "
                                   "operation evidence: " + "; ".join(reasons))
@@ -487,10 +496,8 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
         executed = isinstance(outcome, dict) and outcome.get("executed") is True
         # A dispatched engine handoff is a proposal; local inference is a tool call.
         kind = "proposal" if provider.startswith("engine:") else "tool_invocation"
-        action = {"aetherion-local": "local Aetherion chat completion",
-                  "openai": "OpenAI API chat completion (explicit opt-in)",
-                  "anthropic": "Anthropic API message (explicit opt-in)"}.get(
-                      provider, "engine handoff dispatch (not executed)")
+        action = {"aetherion-local": "local Aetherion chat completion"}.get(
+            provider, "engine handoff dispatch (not executed)")
         if error is None and kind == "tool_invocation" and not executed:
             error = Blocked("Local inference did not report execution")
     else:

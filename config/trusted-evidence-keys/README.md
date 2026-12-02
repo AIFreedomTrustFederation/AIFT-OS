@@ -6,7 +6,8 @@ Automation worker host. The file name is the host id the worker reports as
 evidence verifies against the key enrolled for the producing worker and an
 independent verifier (a different host id) checks it.
 
-- Add a host: generate the private key on that host with
+- Add a host (operator only; engines never generate, hold or enroll keys):
+  generate the private key on that host with
   `python3 -B -m federation_automation.hostkey generate`, then
   `... hostkey enroll`, and open a PR that adds only the public file.
 - Revoke: remove the file through a PR. Rotate: replace it through a PR.
