@@ -9,8 +9,11 @@ digests. Any host holding only the *public* key can verify it independently.
 Completion credit (operator-approved 2026-12-02, t50u) is granted by
 `receipts.verify` only when such a statement verifies against a key enrolled
 for the producing worker in the trusted-keys registry and the verifier is not
-that worker. Signing uses the OpenSSL CLI already required by the worker; key
-material never enters arguments, logs or receipts.
+that worker. Signing uses the OpenSSL CLI already required by the worker, reading the
+private key from its existing host path and the message from an in-memory
+anonymous file (no key material is copied to disk). Verification is done
+in-process with the cryptography library so public keys are never written
+to a temporary file. Key material never enters arguments, logs or receipts.
 """
 from pathlib import Path
 import base64
@@ -19,7 +22,10 @@ import json
 import os
 import re
 import subprocess
-import tempfile
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
 from .core import Blocked, read_private
 
@@ -34,10 +40,11 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 
-def _openssl(args, data=None, timeout=10):
+def _openssl(args, data=None, timeout=10, pass_fds=()):
     try:
         return subprocess.run(["openssl"] + args, input=data, stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, check=True, timeout=timeout).stdout
+                              stderr=subprocess.DEVNULL, check=True, timeout=timeout,
+                              pass_fds=pass_fds).stdout
     except (OSError, subprocess.SubprocessError):
         raise Blocked("OpenSSL evidence operation failed") from None
 
@@ -62,11 +69,20 @@ class Signer:
         self.key_id = key_id(self.public_pem)
 
     def sign(self, data):
-        with tempfile.TemporaryDirectory() as folder:
-            message = os.path.join(folder, "m")
-            with open(message, "wb") as handle:
-                handle.write(data)
-            raw = _openssl(["pkeyutl", "-sign", "-inkey", self.key_path, "-rawin", "-in", message])
+        # Message goes through an anonymous in-memory fd so openssl can seek it;
+        # the private key is read from its existing host path, not copied.
+        try:
+            fd = os.memfd_create("aift-evidence-msg", 0)
+        except (AttributeError, OSError):
+            raise Blocked("In-memory message fd is required for evidence signing") from None
+        try:
+            os.write(fd, data)
+            os.lseek(fd, 0, os.SEEK_SET)
+            os.set_inheritable(fd, True)
+            raw = _openssl(["pkeyutl", "-sign", "-inkey", self.key_path, "-rawin",
+                            "-in", f"/dev/fd/{fd}"], pass_fds=(fd,))
+        finally:
+            os.close(fd)
         if len(raw) != 64:
             raise Blocked("Unexpected Ed25519 signature length")
         return base64.b64encode(raw).decode()
@@ -109,6 +125,7 @@ class TrustedKeys:
         return cls(pems)
 
     def verify(self, data, signature, kid):
+        """Verify an Ed25519 signature in-process. The public key never touches disk."""
         pem = self.keys.get(kid)
         if pem is None:
             return False
@@ -118,17 +135,17 @@ class TrustedKeys:
             return False
         if len(raw) != 64:
             return False
-        with tempfile.TemporaryDirectory() as folder:
-            paths = {}
-            for name, content in (("m", data), ("s", raw), ("k", pem)):
-                paths[name] = os.path.join(folder, name)
-                with open(paths[name], "wb") as handle:
-                    handle.write(content)
-            result = subprocess.run(
-                ["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", paths["k"], "-rawin",
-                 "-in", paths["m"], "-sigfile", paths["s"]],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False)
-        return result.returncode == 0
+        try:
+            key = load_pem_public_key(pem)
+        except ValueError:
+            return False
+        if not isinstance(key, Ed25519PublicKey):
+            return False
+        try:
+            key.verify(raw, data)
+        except InvalidSignature:
+            return False
+        return True
 
 
 def operation_binding(job):
