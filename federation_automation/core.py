@@ -203,6 +203,17 @@ class Queue:
             raise Blocked("Unknown job")
         repo_ok(payload["repo"])
         with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            if self.db.execute("SELECT 1 FROM jobs WHERE id=?", (ident,)).fetchone():
+                return False
+            # Coalesce recurring audits while the previous window is still unresolved.
+            # Exact-head webhook and manual assignments retain their own identities.
+            if kind == "audit" and ident.startswith("periodic:"):
+                pending = self.db.execute(
+                    "SELECT payload FROM jobs WHERE kind='audit' AND id LIKE 'periodic:%'"
+                    " AND state IN ('queued','retry','running')").fetchall()
+                if any(json.loads(row["payload"])["repo"] == payload["repo"] for row in pending):
+                    return False
             active = self.db.execute(
                 "SELECT COUNT(*) FROM jobs WHERE state IN ('queued','retry','running')").fetchone()[0]
             if active >= 300:

@@ -51,6 +51,22 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertTrue(self.q.delivery(delivery_id))
         self.assertFalse(self.q.delivery(delivery_id))
 
+    def test_periodic_audits_coalesce_without_losing_manual_or_head_jobs(self):
+        self.q.set("paused", "0")
+        self.assertTrue(self.q.enqueue("periodic:1:" + self.repo, "audit", {"repo": self.repo}))
+        self.assertFalse(self.q.enqueue("periodic:2:" + self.repo, "audit", {"repo": self.repo}))
+        self.assertTrue(self.q.enqueue("manual:audit:one", "audit", {"repo": self.repo}))
+        self.assertTrue(self.q.enqueue("audit:head", "audit", {"repo": self.repo, "head": "a" * 40}))
+        periodic = self.q.db.execute("SELECT id FROM jobs WHERE id LIKE 'periodic:%'").fetchall()
+        self.assertEqual(len(periodic), 1)
+
+    def test_full_queue_duplicate_remains_idempotent(self):
+        for index in range(300):
+            self.assertTrue(self.q.enqueue(str(index), "audit", {"repo": self.repo}))
+        self.assertFalse(self.q.enqueue("0", "audit", {"repo": self.repo}))
+        with self.assertRaises(Blocked):
+            self.q.enqueue("new", "audit", {"repo": self.repo})
+
     def test_worker_restart_lease_recovery(self):
         self.q.set("paused", "0")
         self.job()

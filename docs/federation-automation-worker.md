@@ -7,10 +7,18 @@ This branch implements a **phone-independent worker foundation** for the already
 - 8-minute RS256 JWTs signed from an owner-private PEM using OpenSSL (key contents never enter arguments or logs); authenticated `/app` identity must equal 5861093 and the installed account must equal AIFreedomTrustFederation.
 - Short-lived installation tokens restricted to a single repository and exactly requested read or write scopes, with token response readback. No personal GitHub CLI token is used.
 - Signature-verified HMAC-SHA256 webhook endpoint on **127.0.0.1 only**; deduplicated delivery and exact-head events; bot and non-default push filtering.
-- SQLite WAL-backed durable jobs, bounded queue (300 active), four-attempt exponential retries, expired lease recovery, structured no-secret audit records, initial paused state, local pause/resume/status CLI, systemd example for independent hosting.
+- SQLite WAL-backed durable jobs, bounded queue (300 active), continuous exponential retries capped at one hour, serialized job admission and ownership, coalesced periodic audits, expired lease recovery, structured no-secret audit records, initial paused state, local pause/resume/status CLI, systemd example for independent hosting.
 - Read-only operator console and evidence JSON at `http://127.0.0.1:8787/` and `/api/jobs` on an approved running host; live job records are displayed without inferred merge readiness. Remote administrative controls are intentionally absent. Commands can be copied for authorized host-shell execution.
 - Read-only, bounded open-PR and exact-head check-run sampling. **Merge readiness is always unverified**: branch rules, review requirements, and conflicts are not independently evaluated.
 - Opt-in deterministic whitespace-only formatting of narrowly allowed files under `docs/`, after reading applicable root and nested `AGENTS.md` instructions and pinning their blob SHAs in the draft PR, into isolated branches and **draft PRs only**. Requires both `AIFT_ENABLE_DOC_PROPOSALS=1` and membership in `AIFT_WRITE_REPOS`; never auto-merges.
+
+## V10 execution supervision
+
+- Each claimed job is executed by a fixed Python child module under the existing App identity. The supervisor uses a monotonic hard deadline (default 300 seconds, configurable with `--job-timeout 30..1800` before the `run` subcommand), renews the 240-second lease every 30 seconds, and kills the isolated POSIX child process group on timeout or lost ownership.
+- A failed attempt is preserved and retried; a hung child cannot indefinitely renew its own lease. Periodic audits for the same repository are coalesced until the earlier audit completes. The 300-job ceiling remains; this is not a distributed cross-host queue or an exactly-once remote write guarantee.
+- Scheduler discovery errors are logged and temporarily backed off without preventing already queued jobs from running.
+- Native GitHub Actions runs the offline worker regression suite on PRs, applicable main pushes, manual dispatch and an hourly schedule after merge to the default branch. The exact checkout SHA is checked and published in the run summary. This is independent regression execution, not proof that an external AI agent executed a repair.
+- Execution receipts remain shadow-mode: completion credit is disabled until authenticated, operation-bound evidence is independently verified. Worker audits and proposals do not receive engineering completion credit. No new credentials or permissions are introduced.
 
 ## Not yet implemented or verified
 
