@@ -511,11 +511,25 @@ class HostKeyBase(Base):
         self.key = self.dir / "hosts" / "vps-1.pem"
         self.info = hostkey.generate(str(self.key), "vps-1")
         hostkey.enroll(str(self.key), "vps-1", str(self.registry))
+        # Test-only independent verifier host key (temporary directory, never production).
+        self.vkey = self.dir / "hosts" / "ci-verifier.pem"
+        hostkey.generate(str(self.vkey), "ci-verifier")
+        hostkey.enroll(str(self.vkey), "ci-verifier", str(self.registry))
         self.trusted = evidence.TrustedKeys.from_dir(self.registry)
 
-    def credit(self, r, envelope, trusted=None, verifier="ci-verifier"):
+    def attest(self, r, envelope, key=None, **changes):
+        """Verifier attestation signed with `key` (default: the enrolled independent verifier)."""
+        signer = evidence.Signer(str(key or self.vkey))
+        stmt = dict(evidence.verifier_statement(r, envelope, signer.key_id), **changes)
+        return {"statement": stmt, "signature": signer.sign(evidence.canonical(stmt))}
+
+    def credit(self, r, envelope, trusted=None, verifier="ci-verifier", attestation="auto"):
+        if attestation == "auto":  # only the enrolled verifier id yields a real attestation
+            attestation = (self.attest(r, envelope) if verifier in ("ci-verifier", None)
+                           and isinstance(envelope, dict) and "signature" in envelope else None)
         return verify(r, FakeEvidence(), None, now=RNOW, evidence=envelope,
-                      trusted=self.trusted if trusted is None else trusted, verifier_id=verifier)
+                      trusted=self.trusted if trusted is None else trusted, verifier_id=verifier,
+                      verifier_attestation=attestation)
 
 
 class HostKeyAndCreditTests(HostKeyBase):
@@ -565,21 +579,23 @@ class HostKeyAndCreditTests(HostKeyBase):
                                                         "response_sha256": None})
         handoff_env = {"statement": handoff, "signature": evidence.Signer(str(self.key)).sign(
             evidence.canonical(handoff))}
-        cases = {"unsigned": (None, None, "ci"), "self_check": (envelope, None, "vps-1"),
-                 "no_verifier": (envelope, None, ""), "unenrolled": (envelope, unenrolled, "ci"),
-                 "wrong_host": (wrong_host, evidence.TrustedKeys.from_dir(self.registry), "ci"),
-                 "forged": (forged, None, "ci"), "handoff": (handoff_env, None, "ci"),
+        cases = {"unsigned": (None, None, "ci-verifier"), "self_check": (envelope, None, "vps-1"),
+                 "no_verifier": (envelope, None, ""),
+                 "unenrolled": (envelope, unenrolled, "ci-verifier"),
+                 "wrong_host": (wrong_host, evidence.TrustedKeys.from_dir(self.registry),
+                                "ci-verifier"),
+                 "forged": (forged, None, "ci-verifier"), "handoff": (handoff_env, None, "ci-verifier"),
                  "other_receipt": (hostkey.sign_receipt(str(self.key), engine_receipt(
-                     execution_id="eng:19:run-2")), None, "ci"),
-                 "malformed": ({"statement": {}}, None, "ci")}
+                     execution_id="eng:19:run-2")), None, "ci-verifier"),
+                 "malformed": ({"statement": {}}, None, "ci-verifier")}
         for name, (env, trusted, verifier) in cases.items():
             with self.subTest(name=name):
                 out = self.credit(r, env, trusted, verifier)
                 self.assertEqual((out["verdict"], out["credit"]), ("PENDING", False), out)
-        pending = self.credit(engine_receipt(), envelope, verifier="ci")
-        self.assertEqual(pending["verdict"], "ACCEPTED")
+        accepted = self.credit(engine_receipt(), envelope)
+        self.assertEqual(accepted["verdict"], "ACCEPTED")
         offline = verify(r, None, None, now=RNOW, evidence=envelope, trusted=self.trusted,
-                         verifier_id="ci")
+                         verifier_id="ci-verifier", verifier_attestation=self.attest(r, envelope))
         self.assertEqual((offline["verdict"], offline["credit"]), ("PENDING", False))
 
     def test_non_credit_kinds_never_earn_credit_even_when_signed(self):
@@ -611,16 +627,18 @@ class CreditGateMustFailRegressions(HostKeyBase):
                            attestations=[], coordination=None)
         envelope = self.signed(r)  # even validly signed by the enrolled host
         self.assertNoCredit(verify(r, None, None, now=RNOW, evidence=envelope,
-                                   trusted=self.trusted, verifier_id="ci-verifier"))
+                                   trusted=self.trusted, verifier_id="ci-verifier",
+                                   verifier_attestation=self.attest(r, envelope)))
         self.assertNoCredit(self.credit(r, envelope))
 
     def test_must_fail_credit_unrelated_green_ci(self):
         r = engine_receipt()
+        envelope = self.signed(r)
         out = verify(r, FakeEvidence(run={"repository": REPO, "head_sha": "c" * 40,
                                           "run_attempt": 1, "status": "completed",
                                           "conclusion": "success"}),
-                     None, now=RNOW, evidence=self.signed(r), trusted=self.trusted,
-                     verifier_id="ci-verifier")
+                     None, now=RNOW, evidence=envelope, trusted=self.trusted,
+                     verifier_id="ci-verifier", verifier_attestation=self.attest(r, envelope))
         self.assertNoCredit(out)
 
     def test_must_fail_credit_existence_only_attestation(self):
@@ -628,11 +646,12 @@ class CreditGateMustFailRegressions(HostKeyBase):
         r = engine_receipt(operation={"kind": "artifact", "action": "build apk"},
                            changed_files=[], result_sha=None,
                            artifacts=[{"name": "apk", "sha256": digest}], attestations=[digest])
+        envelope = self.signed(r)
         out = verify(r, FakeEvidence(run={"repository": REPO, "head_sha": "a" * 40,
                                           "run_attempt": 1, "status": "completed",
                                           "conclusion": "success"}, attest=1),
-                     None, now=RNOW, evidence=self.signed(r), trusted=self.trusted,
-                     verifier_id="ci-verifier")
+                     None, now=RNOW, evidence=envelope, trusted=self.trusted,
+                     verifier_id="ci-verifier", verifier_attestation=self.attest(r, envelope))
         self.assertNoCredit(out)
 
     def test_must_fail_credit_unenrolled_key(self):
@@ -665,13 +684,133 @@ class CreditGateMustFailRegressions(HostKeyBase):
         ledger = Ledger(str(self.dir / "ledger.db"), clock=lambda: RNOW)
         r = engine_receipt()
         envelope = self.signed(r)
+        att = self.attest(r, envelope)
         first = verify(r, FakeEvidence(), ledger, now=RNOW, evidence=envelope,
-                       trusted=self.trusted, verifier_id="ci-verifier")
+                       trusted=self.trusted, verifier_id="ci-verifier", verifier_attestation=att)
         self.assertEqual((first["verdict"], first["credit"]), ("ACCEPTED", True), first)
         again = verify(r, FakeEvidence(), ledger, now=RNOW, evidence=envelope,
-                       trusted=self.trusted, verifier_id="ci-verifier")
+                       trusted=self.trusted, verifier_id="ci-verifier", verifier_attestation=att)
         self.assertNoCredit(again)
         self.assertTrue(any("replayed" in e for e in again["errors"]), again)
+
+
+class VerifierSignatureMustFailRegressions(HostKeyBase):
+    """GPT Release finding 7361555148: a bare verifier id must never authenticate a verifier."""
+
+    def assertNoCredit(self, out):
+        self.assertFalse(out["credit"], out)
+        self.assertNotEqual(out["verdict"], "ACCEPTED", out)
+
+    def reasons(self, out):
+        return " | ".join(out["pending"] + out["errors"])
+
+    def setUp(self):
+        super().setUp()
+        self.r = engine_receipt()
+        self.env = hostkey.sign_receipt(str(self.key), self.r)
+
+    def test_positive_control_enrolled_independent_verifier(self):
+        out = self.credit(self.r, self.env)
+        self.assertEqual((out["verdict"], out["credit"]), ("ACCEPTED", True), out)
+        self.assertEqual(self.credit(self.r, self.env, verifier=None)["credit"], True)
+
+    def test_must_fail_invented_verifier_id_without_signature(self):
+        for invented in ("ci-verifier", "made-up-host", "x"):
+            with self.subTest(invented=invented):
+                out = self.credit(self.r, self.env, verifier=invented, attestation=None)
+                self.assertNoCredit(out)
+                self.assertIn("no signed verifier attestation", self.reasons(out))
+
+    def test_must_fail_verification_signed_with_producer_key(self):
+        out = self.credit(self.r, self.env, attestation=self.attest(self.r, self.env, self.key))
+        self.assertNoCredit(out)
+        self.assertIn("producing worker", self.reasons(out))
+        self.assertIn("producer's key", self.reasons(out))
+
+    def test_must_fail_producer_host_second_key_as_verifier(self):
+        # A different key file registered under the producer's own host is still the producer.
+        second = self.dir / "hosts" / "vps-1-b.pem"
+        hostkey.generate(str(second), "vps-1-b")
+        hostkey.enroll(str(second), "vps-1-b", str(self.registry))
+        trusted = evidence.TrustedKeys.from_dir(self.registry)
+        trusted.hosts[evidence.Signer(str(second)).key_id] = "vps-1"
+        out = self.credit(self.r, self.env, trusted,
+                          attestation=self.attest(self.r, self.env, second), verifier=None)
+        self.assertNoCredit(out)
+
+    def test_must_fail_unenrolled_verifier_key(self):
+        rogue = self.dir / "hosts" / "rogue.pem"
+        hostkey.generate(str(rogue), "rogue")  # generated, never enrolled
+        out = self.credit(self.r, self.env, verifier=None,
+                          attestation=self.attest(self.r, self.env, rogue))
+        self.assertNoCredit(out)
+        self.assertIn("verifier signature not valid", self.reasons(out))
+        # Present in memory only, with no enrolled host: still no credit.
+        loose = evidence.TrustedKeys(list(self.trusted.keys.values())
+                                     + [evidence.Signer(str(rogue)).public_pem])
+        loose.hosts.update(self.trusted.hosts)
+        out = self.credit(self.r, self.env, loose, verifier=None,
+                          attestation=self.attest(self.r, self.env, rogue))
+        self.assertNoCredit(out)
+        self.assertIn("not enrolled", self.reasons(out))
+
+    def test_must_fail_verifier_signature_replayed_across_operations(self):
+        other = engine_receipt(execution_id="eng:19:run-2",
+                               operation={"kind": "test", "action": "pytest"})
+        other_env = hostkey.sign_receipt(str(self.key), other)
+        stolen = self.attest(self.r, self.env)
+        out = self.credit(other, other_env, attestation=stolen)
+        self.assertNoCredit(out)
+        self.assertIn("different receipt", self.reasons(out))
+        # Same receipt digest but a re-labelled operation: signature breaks or binding differs.
+        for field, value in (("execution_id", "eng:19:run-2"), ("operation_kind", "test"),
+                             ("repository", "AIFreedomTrustFederation/other")):
+            with self.subTest(field=field):
+                forged = {"statement": dict(stolen["statement"], **{field: value}),
+                          "signature": stolen["signature"]}
+                self.assertNoCredit(self.credit(self.r, self.env, attestation=forged))
+                resigned = self.attest(self.r, self.env, **{field: value})
+                out = self.credit(self.r, self.env, attestation=resigned)
+                self.assertNoCredit(out)
+                self.assertIn("different operation", self.reasons(out))
+
+    def test_must_fail_verifier_signature_replayed_onto_other_sha_or_outcome(self):
+        stolen = self.attest(self.r, self.env)
+        for field, value in (("source_sha", "f" * 40), ("result_sha", "e" * 40)):
+            with self.subTest(field=field):
+                out = self.credit(self.r, self.env,
+                                  attestation=self.attest(self.r, self.env, **{field: value}))
+                self.assertNoCredit(out)
+                self.assertIn("different SHA", self.reasons(out))
+                tampered = {"statement": dict(stolen["statement"], **{field: value}),
+                            "signature": stolen["signature"]}
+                self.assertNoCredit(self.credit(self.r, self.env, attestation=tampered))
+        failed = self.attest(self.r, self.env, outcome="FAIL")
+        out = self.credit(self.r, self.env, attestation=failed)
+        self.assertNoCredit(out)
+        self.assertIn("outcome is not PASS", self.reasons(out))
+        flipped = {"statement": dict(failed["statement"], outcome="PASS"),
+                   "signature": failed["signature"]}
+        self.assertNoCredit(self.credit(self.r, self.env, attestation=flipped))
+        other_producer = hostkey.sign_receipt(str(self.vkey), self.r)  # other evidence signature
+        out = self.credit(self.r, self.env, attestation=self.attest(self.r, other_producer))
+        self.assertNoCredit(out)
+        self.assertIn("different producer evidence", self.reasons(out))
+
+    def test_claimed_verifier_id_must_match_enrolled_host(self):
+        out = self.credit(self.r, self.env, verifier="someone-else",
+                          attestation=self.attest(self.r, self.env))
+        self.assertNoCredit(out)
+        self.assertIn("claimed verifier id", self.reasons(out))
+
+    def test_attest_receipt_tool_refuses_unverified_producer_evidence_and_roundtrips(self):
+        att = hostkey.attest_receipt(str(self.vkey), self.r, self.env, str(self.registry))
+        out = self.credit(self.r, self.env, attestation=att)
+        self.assertEqual((out["verdict"], out["credit"]), ("ACCEPTED", True), out)
+        bad = {"statement": dict(self.env["statement"], classification="FAIL"),
+               "signature": self.env["signature"]}
+        with self.assertRaises(Blocked):
+            hostkey.attest_receipt(str(self.vkey), self.r, bad, str(self.registry))
 
 
 class EnrolledAcceptanceTests(EvidenceBase):
