@@ -161,6 +161,44 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertEqual(receive(self.q, "push", payload, d1), "duplicate_delivery")
         self.assertEqual(receive(self.q, "push", payload, d2), "duplicate_head")
 
+    def test_full_queue_webhook_can_be_redelivered_after_capacity_recovers(self):
+        for index in range(300):
+            self.q.enqueue(str(index), "audit", {"repo": self.repo})
+        sha = "b" * 40
+        payload = {"repository": {"full_name": self.repo, "default_branch": "main"},
+                   "sender": {"type": "User"}, "ref": "refs/heads/main", "after": sha}
+        delivery = "11223344-5566-7788-9900-aabbccddeeff"
+        with self.assertRaises(Blocked):
+            receive(self.q, "push", payload, delivery)
+        self.assertIsNone(self.q.db.execute(
+            "SELECT id FROM deliveries WHERE id=?", (delivery,)).fetchone())
+        self.q.set("paused", "0")
+        self.q.finish(self.q.claim(), result={})
+        restarted = Queue(self.path, clock=lambda: self.now[0])
+        self.addCleanup(restarted.db.close)
+        self.assertEqual(receive(restarted, "push", payload, delivery), "queued")
+        self.assertEqual(receive(self.q, "push", payload, delivery), "duplicate_delivery")
+        row = self.q.db.execute("SELECT payload FROM jobs WHERE id=?",
+                                ("audit:" + self.repo + ":" + sha,)).fetchone()
+        self.assertEqual(json.loads(row["payload"])["head"], sha)
+
+    def test_webhook_admission_rolls_back_job_and_delivery_on_audit_failure(self):
+        self.q.db.execute("CREATE TRIGGER fail_enqueue BEFORE INSERT ON audit "
+                          "WHEN NEW.event='enqueued' BEGIN SELECT RAISE(ABORT, 'fault'); END")
+        self.q.db.commit()
+        sha = "c" * 40
+        delivery = "aabbccdd-5566-7788-9900-aabbccddeeff"
+        payload = {"repository": {"full_name": self.repo, "default_branch": "main"},
+                   "sender": {"type": "User"}, "ref": "refs/heads/main", "after": sha}
+        import sqlite3
+        with self.assertRaises(sqlite3.IntegrityError):
+            receive(self.q, "push", payload, delivery)
+        self.assertEqual(self.q.db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 0)
+        self.assertEqual(self.q.db.execute("SELECT COUNT(*) FROM deliveries").fetchone()[0], 0)
+        self.q.db.execute("DROP TRIGGER fail_enqueue")
+        self.q.db.commit()
+        self.assertEqual(receive(self.q, "push", payload, delivery), "queued")
+
     def test_bot_and_nondefault_events_do_not_queue(self):
         payload = {"repository": {"full_name": self.repo, "default_branch": "main"},
                    "sender": {"type": "Bot"}, "ref": "refs/heads/main", "after": "a" * 40}

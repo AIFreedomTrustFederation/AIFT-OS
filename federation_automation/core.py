@@ -199,40 +199,56 @@ class Queue:
         return self.get("paused", "1") != "0"
 
     def enqueue(self, ident, kind, payload):
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            return self._enqueue(ident, kind, payload)
+
+    def _enqueue(self, ident, kind, payload):
+        """Admit a job inside the caller's serialized transaction."""
         if kind not in ("audit", "doc_format") or not isinstance(ident, str) or len(ident) > 180:
             raise Blocked("Unknown job")
         repo_ok(payload["repo"])
-        with self.db:
-            self.db.execute("BEGIN IMMEDIATE")
-            if self.db.execute("SELECT 1 FROM jobs WHERE id=?", (ident,)).fetchone():
+        if self.db.execute("SELECT 1 FROM jobs WHERE id=?", (ident,)).fetchone():
+            return False
+        # Coalesce recurring audits while the previous window is still unresolved.
+        if kind == "audit" and ident.startswith("periodic:"):
+            pending = self.db.execute(
+                "SELECT payload FROM jobs WHERE kind='audit' AND id LIKE 'periodic:%'"
+                " AND state IN ('queued','retry','running')").fetchall()
+            if any(json.loads(row["payload"])["repo"] == payload["repo"] for row in pending):
                 return False
-            # Coalesce recurring audits while the previous window is still unresolved.
-            # Exact-head webhook and manual assignments retain their own identities.
-            if kind == "audit" and ident.startswith("periodic:"):
-                pending = self.db.execute(
-                    "SELECT payload FROM jobs WHERE kind='audit' AND id LIKE 'periodic:%'"
-                    " AND state IN ('queued','retry','running')").fetchall()
-                if any(json.loads(row["payload"])["repo"] == payload["repo"] for row in pending):
-                    return False
-            active = self.db.execute(
-                "SELECT COUNT(*) FROM jobs WHERE state IN ('queued','retry','running')").fetchone()[0]
-            if active >= 300:
-                raise Blocked("Queue limit reached")
-            inserted = self.db.execute(
-                "INSERT OR IGNORE INTO jobs(id,kind,payload,state,due,updated)"
-                " VALUES(?,?,?,'queued',?,?)",
-                (ident, kind, json.dumps(payload, sort_keys=True), self.clock(), self.clock()))
-        if inserted.rowcount:
-            self.log("enqueued", ident, kind)
+        active = self.db.execute(
+            "SELECT COUNT(*) FROM jobs WHERE state IN ('queued','retry','running')").fetchone()[0]
+        if active >= 300:
+            raise Blocked("Queue limit reached")
+        now = self.clock()
+        self.db.execute(
+            "INSERT INTO jobs(id,kind,payload,state,due,updated)"
+            " VALUES(?,?,?,'queued',?,?)",
+            (ident, kind, json.dumps(payload, sort_keys=True), now, now))
+        self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                        (now, "enqueued", ident, kind))
+        return True
+
+    def _delivery(self, ident):
+        if not re.fullmatch(r"[0-9a-fA-F-]{16,64}", ident or ""):
+            raise Blocked("Invalid GitHub delivery ID")
+        inserted = self.db.execute("INSERT OR IGNORE INTO deliveries VALUES(?,?)",
+                                   (ident, self.clock()))
         return bool(inserted.rowcount)
 
     def delivery(self, ident):
-        if not re.fullmatch(r"[0-9a-fA-F-]{16,64}", ident or ""):
-            raise Blocked("Invalid GitHub delivery ID")
         with self.db:
-            inserted = self.db.execute("INSERT OR IGNORE INTO deliveries VALUES(?,?)",
-                                       (ident, self.clock()))
-        return bool(inserted.rowcount)
+            return self._delivery(ident)
+
+    def enqueue_delivery(self, delivery_id, ident, payload):
+        """Never consume an eligible webhook unless its job is durably admitted."""
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            if not self._delivery(delivery_id):
+                return "duplicate_delivery"
+            return ("queued" if self._enqueue(ident, "audit", payload)
+                    else "duplicate_head")
 
     def claim(self):
         now = self.clock()
@@ -306,26 +322,27 @@ class Queue:
 
 
 def receive(queue, event, payload, delivery_id):
-    if not queue.delivery(delivery_id):
-        return "duplicate_delivery"
+    def ignored(reason):
+        return reason if queue.delivery(delivery_id) else "duplicate_delivery"
+
     sender = payload.get("sender") or {}
     if sender.get("type") == "Bot" or str(sender.get("login", "")).endswith("[bot]"):
-        return "bot_ignored"
+        return ignored("bot_ignored")
     name = repo_ok((payload.get("repository") or {}).get("full_name"))
     if event == "push":
         if payload.get("ref") != "refs/heads/" + payload["repository"].get("default_branch", ""):
-            return "non_default_push"
+            return ignored("non_default_push")
         sha = payload.get("after", "")
     elif event == "pull_request":
         if payload.get("action") not in ("opened", "reopened", "synchronize", "ready_for_review"):
-            return "ignored_action"
+            return ignored("ignored_action")
         sha = (payload.get("pull_request") or {}).get("head", {}).get("sha", "")
     else:
-        return "ignored_event"
+        return ignored("ignored_event")
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise Blocked("Invalid exact-head commit")
-    return ("queued" if queue.enqueue("audit:" + name + ":" + sha, "audit",
-                                      {"repo": name, "head": sha}) else "duplicate_head")
+    return queue.enqueue_delivery(delivery_id, "audit:" + name + ":" + sha,
+                                  {"repo": name, "head": sha})
 
 
 def instruction_sources(api, repo, path, base):
