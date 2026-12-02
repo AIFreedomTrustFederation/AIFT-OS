@@ -12,6 +12,7 @@ import time
 from .core import (App, Blocked, OWNER, Queue, READ, doc_ok, read_private,
                    receive, repo_ok, signature_ok, work)
 from .receipts import Ledger, job_receipt, verify
+from .supervisor import supervised_work
 
 
 def worker_id():
@@ -21,11 +22,11 @@ def worker_id():
     return "worker-" + hashlib.sha256(socket.gethostname().encode()).hexdigest()[:12]
 
 
-def run_job(queue, ledger, job, auth, write_repos, worker, clock=time.time):
+def run_job(queue, ledger, job, auth, write_repos, worker, clock=time.time, executor=None):
     """Execute one claimed job and record a self-verified execution receipt."""
     started, outcome, error = clock(), None, None
     try:
-        outcome = work(job, auth, write_repos)
+        outcome = (executor or work)(job, auth, write_repos)
     except Exception as caught:  # recorded as FAIL/BLOCKED/UNAVAILABLE, never as success
         error = caught
     state = queue.finish(job, result=outcome) if error is None else queue.finish(job, error=error)
@@ -133,30 +134,22 @@ def daemon(args):
     thread.start()
     print(json.dumps({"event": "worker_started", "paused": queue.paused(),
                       "listen": "127.0.0.1", "port": args.port}), flush=True)
+    next_schedule_attempt = 0
     try:
         while True:
             try:
-                schedule(queue, auth, max(900, args.audit_interval))
+                if time.monotonic() >= next_schedule_attempt:
+                    try:
+                        schedule(queue, auth, max(900, args.audit_interval))
+                    except Exception as error:
+                        # Discovery failure must never starve already durable work.
+                        queue.log("schedule_error", "discovery", type(error).__name__)
+                        next_schedule_attempt = time.monotonic() + 60
                 job = queue.claim()
                 if job:
-                    stop = threading.Event()
-
-                    def heartbeat():
-                        owner = Queue(args.db)
-                        try:
-                            while not stop.wait(30):
-                                if not owner.renew(job):
-                                    return
-                        finally:
-                            owner.db.close()
-
-                    pulse = threading.Thread(target=heartbeat, daemon=True)
-                    pulse.start()
-                    try:
-                        run_job(queue, ledger, job, auth, write_repos, worker)
-                    finally:
-                        stop.set()
-                        pulse.join()
+                    run_job(queue, ledger, job, auth, write_repos, worker,
+                            executor=lambda j, a, r: supervised_work(
+                                queue, j, a, r, timeout=args.job_timeout))
                 else:
                     time.sleep(3)
             except Exception:
@@ -172,6 +165,8 @@ def main(argv=None):
     parser.add_argument("--db", default="aift-worker.sqlite3")
     parser.add_argument("--port", type=int, default=8787)
     parser.add_argument("--audit-interval", type=int, default=3600)
+    parser.add_argument("--job-timeout", type=int, choices=range(30, 1801), default=300,
+                        metavar="30..1800", help="hard per-attempt deadline in seconds")
     sub = parser.add_subparsers(dest="action", required=True)
     for cmd in ("run", "status", "pause", "resume", "check-auth", "receipts"):
         sub.add_parser(cmd)
