@@ -139,7 +139,24 @@ def daemon(args):
                 schedule(queue, auth, max(900, args.audit_interval))
                 job = queue.claim()
                 if job:
-                    run_job(queue, ledger, job, auth, write_repos, worker)
+                    stop = threading.Event()
+
+                    def heartbeat():
+                        owner = Queue(args.db)
+                        try:
+                            while not stop.wait(30):
+                                if not owner.renew(job):
+                                    return
+                        finally:
+                            owner.db.close()
+
+                    pulse = threading.Thread(target=heartbeat, daemon=True)
+                    pulse.start()
+                    try:
+                        run_job(queue, ledger, job, auth, write_repos, worker)
+                    finally:
+                        stop.set()
+                        pulse.join()
                 else:
                     time.sleep(3)
             except Exception:
