@@ -94,9 +94,9 @@ class ReceiptTests(unittest.TestCase):
         self.assertTrue(any(needle in e for e in out["errors"]), out["errors"])
 
     # --- genuine work is accepted and credited ----------------------------
-    def test_verified_change_earns_credit(self):
+    def test_verified_change_stays_pending_without_authentication(self):
         out = self.check(receipt(), ledger=self.ledger)
-        self.assertEqual((out["verdict"], out["credit"]), ("ACCEPTED", True), out)
+        self.assertEqual((out["verdict"], out["credit"]), ("PENDING", False), out)
 
     def test_schema_file_matches_validator(self):
         schema = json.loads(Path("schemas/execution-receipt.v1.schema.json").read_text())
@@ -105,6 +105,21 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual(props["classification"]["enum"], list(R.CLASSIFICATIONS))
         self.assertEqual(props["operation"]["properties"]["kind"]["enum"], list(R.KINDS))
         self.assertEqual(props["schema"]["const"], R.SCHEMA)
+
+    def test_fabricated_offline_test_cannot_earn_credit(self):
+        r = receipt(operation={"kind": "test", "action": "pytest"},
+                    result_sha=None, changed_files=[], ci=None, coordination=None)
+        out = verify(r, None, now=NOW)
+        self.assertEqual((out["verdict"], out["credit"]), ("PENDING", False), out)
+
+    def test_unrelated_green_ci_cannot_earn_credit(self):
+        r = receipt(operation={"kind": "test", "action": "pytest"},
+                    result_sha=None, changed_files=[], coordination=None)
+        src = FakeEvidence()
+        src.run["head_sha"] = SRC
+        out = self.check(r, src=src, ledger=self.ledger)
+        self.assertEqual((out["verdict"], out["credit"]), ("PENDING", False), out)
+        self.assertIsNone(self.ledger.head("vps-1"))
 
     # --- missing receipts / termination without execution -----------------
     def test_missing_or_empty_receipt_rejected(self):
@@ -213,23 +228,23 @@ class ReceiptTests(unittest.TestCase):
         self.rejected(r, "altered after sealing")
 
     def test_replay_rejected(self):
-        r = receipt()
+        r = receipt(claims_completion=False)
         self.assertEqual(self.check(r, ledger=self.ledger)["verdict"], "ACCEPTED")
         self.rejected(r, "replayed", ledger=self.ledger)
 
     def test_same_execution_id_different_content_rejected(self):
-        first = receipt()
+        first = receipt(claims_completion=False)
         self.check(first, ledger=self.ledger)
-        second = receipt(prev_digest=first["digest"], exit_code=0,
+        second = receipt(claims_completion=False, prev_digest=first["digest"], exit_code=0,
                          operation={"kind": "repo_modification", "action": "other"})
         self.rejected(second, "already recorded", ledger=self.ledger)
 
     def test_broken_chain_rejected(self):
-        self.check(receipt(), ledger=self.ledger)
-        self.rejected(receipt(execution_id="eng:19:run-2"), "ledger chain", ledger=self.ledger)
+        self.check(receipt(claims_completion=False), ledger=self.ledger)
+        self.rejected(receipt(claims_completion=False, execution_id="eng:19:run-2"), "ledger chain", ledger=self.ledger)
 
     def test_replay_protection_persists_across_restart(self):
-        r = receipt()
+        r = receipt(claims_completion=False)
         self.check(r, ledger=self.ledger)
         self.ledger.db.close()
         reopened = Ledger(self.db, clock=lambda: NOW)
@@ -237,7 +252,7 @@ class ReceiptTests(unittest.TestCase):
         self.assertTrue(reopened.verify_chain())
 
     def test_ledger_is_append_only(self):
-        self.check(receipt(), ledger=self.ledger)
+        self.check(receipt(claims_completion=False), ledger=self.ledger)
         with self.assertRaises(sqlite3.DatabaseError):
             with self.ledger.db:
                 self.ledger.db.execute("UPDATE receipts SET verdict='ACCEPTED'")
@@ -254,7 +269,7 @@ class ReceiptTests(unittest.TestCase):
 
     def test_verified_artifact_accepted(self):
         out = self.check(self.artifact_receipt())
-        self.assertEqual((out["verdict"], out["credit"]), ("ACCEPTED", True), out)
+        self.assertEqual((out["verdict"], out["credit"]), ("PENDING", False), out)
 
     def test_artifact_corruption_rejected(self):
         self.rejected(self.artifact_receipt(), "artifact digest",
@@ -269,7 +284,7 @@ class ReceiptTests(unittest.TestCase):
     def test_irrelevant_evidence_not_required(self):
         # A documentation commit produces no artifact and no attestation; none are demanded.
         out = self.check(receipt(exit_code=None, tests=None, ci=None, coordination=None))
-        self.assertEqual((out["verdict"], out["credit"]), ("ACCEPTED", True), out)
+        self.assertEqual((out["verdict"], out["credit"]), ("PENDING", False), out)
 
     # --- pending CI, network and provider outages -------------------------
     def test_pending_ci_is_not_success(self):
