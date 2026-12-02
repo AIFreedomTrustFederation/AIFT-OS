@@ -232,24 +232,35 @@ class Queue:
             expired = self.db.execute(
                 "SELECT id,attempts FROM jobs WHERE state='running' AND lease<=?", (now,)).fetchall()
             for item in expired:
-                state = "dead" if item["attempts"] >= 4 else "retry"
+                state = "retry"
                 self.db.execute(
                     "UPDATE jobs SET state=?,due=?,lease=0,updated=?,result=? WHERE id=?",
-                    (state, now, now, json.dumps({"error_type": "LeaseExpired"}), item["id"]))
+                    (state, now + (0 if item["attempts"] == 1 else min(3600, 10 * 2 ** min(9, item["attempts"] - 1))), now,
+                     json.dumps({"error_type": "WorkerInterrupted"}), item["id"]))
                 self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
-                                (now, state, item["id"], "LeaseExpired"))
+                                (now, state, item["id"], "WorkerInterrupted"))
             row = self.db.execute(
-                "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=? AND attempts<4"
+                "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?"
                 " ORDER BY due,id LIMIT 1", (now,)).fetchone()
             if row:
                 self.db.execute("UPDATE jobs SET state='running',attempts=attempts+1,"
                                 " lease=?,updated=? WHERE id=?", (now + 240, now, row["id"]))
         return dict(row) if row else None
 
+    def renew(self, job):
+        """Renew only the current attempt; never revive superseded ownership."""
+        now = self.clock()
+        with self.db:
+            changed = self.db.execute(
+                "UPDATE jobs SET lease=?,updated=? WHERE id=? AND state='running'"
+                " AND attempts=? AND lease>?",
+                (now + 240, now, job["id"], job["attempts"] + 1, now))
+        return changed.rowcount == 1
+
     def finish(self, job, result=None, error=None):
         attempt = job["attempts"] + 1
-        state = "done" if error is None else ("dead" if attempt >= 4 else "retry")
-        delay = 0 if error is None else min(3600, 10 * 2 ** (attempt - 1))
+        state = "done" if error is None else "retry"
+        delay = 0 if error is None else min(3600, 10 * 2 ** min(9, attempt - 1))
         safe = result if error is None else {"error_type": type(error).__name__,
                                               "http_status": getattr(error, "status", None)}
         now = self.clock()
