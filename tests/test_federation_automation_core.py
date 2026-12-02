@@ -61,18 +61,31 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertEqual(recovered["id"], "job")
         self.assertEqual(recovered["attempts"], 1)
 
-    def test_crash_recovery_exhausts_after_four_attempts(self):
+    def test_crash_recovery_never_abandons_work(self):
         self.q.set("paused", "0")
         self.job()
-        for attempt in range(4):
-            restarted = Queue(self.path, clock=lambda: self.now[0])
-            self.assertEqual(restarted.claim()["attempts"], attempt)
-            restarted.db.close()
+        job = self.q.claim()
+        for attempt in range(8):
+            self.assertEqual(job["attempts"], attempt)
             self.now[0] += 241
-        self.assertIsNone(self.q.claim())
-        row = self.q.db.execute("SELECT state,result FROM jobs WHERE id='job'").fetchone()
-        self.assertEqual(row["state"], "dead")
-        self.assertEqual(json.loads(row["result"])["error_type"], "LeaseExpired")
+            restarted = Queue(self.path, clock=lambda: self.now[0])
+            job = restarted.claim()
+            if job is None:
+                self.now[0] += 3601
+                job = restarted.claim()
+            restarted.db.close()
+        self.assertEqual(job["attempts"], 8)
+        self.assertEqual(self.q.finish(job, result={}), "done")
+
+    def test_heartbeat_keeps_long_running_worker_current(self):
+        self.q.set("paused", "0")
+        self.job()
+        job = self.q.claim()
+        for _ in range(20):
+            self.now[0] += 30
+            self.assertTrue(self.q.renew(job))
+            self.assertIsNone(self.q.claim())
+        self.assertEqual(self.q.finish(job, result={}), "done")
 
     def test_stale_worker_cannot_overwrite_recovered_attempt(self):
         self.q.set("paused", "0")
@@ -98,15 +111,15 @@ class WorkerSafetyTests(unittest.TestCase):
             self.q.finish(job, result={})
         self.assertEqual(self.q.claim()["attempts"], 1)
 
-    def test_retry_backoff_and_dead_letter(self):
+    def test_retry_backoff_without_abandonment(self):
         self.q.set("paused", "0")
         self.job()
         for attempt in range(4):
             job = self.q.claim()
             self.assertEqual(self.q.finish(job, error=Blocked("secret must not leak")),
-                             "dead" if attempt == 3 else "retry")
+                             "retry")
             self.now[0] += 4000
-        self.assertIsNone(self.q.claim())
+        self.assertIsNotNone(self.q.claim())
         stored = self.q.db.execute("SELECT result FROM jobs WHERE id='job'").fetchone()[0]
         self.assertNotIn("secret must not leak", stored)
         self.assertEqual(json.loads(stored)["error_type"], "Blocked")
