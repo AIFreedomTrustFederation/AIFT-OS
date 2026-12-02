@@ -24,7 +24,7 @@ SENSITIVE = re.compile(r"governan|doctrin|constitut|trust|identit|secur|policy|c
 
 
 JOB_KINDS = ("audit", "doc_format", "inference")
-PROVIDER = re.compile(r"aetherion-local|engine:(?:gpt|claude)\Z")
+PROVIDER = re.compile(r"aetherion-local|openai|anthropic|engine:(?:gpt|claude)\Z")
 
 
 class Blocked(Exception):

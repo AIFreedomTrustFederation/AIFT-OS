@@ -496,8 +496,10 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
         executed = isinstance(outcome, dict) and outcome.get("executed") is True
         # A dispatched engine handoff is a proposal; local inference is a tool call.
         kind = "proposal" if provider.startswith("engine:") else "tool_invocation"
-        action = {"aetherion-local": "local Aetherion chat completion"}.get(
-            provider, "engine handoff dispatch (not executed)")
+        action = {"aetherion-local": "local Aetherion chat completion",
+                  "openai": "OpenAI API chat completion (explicit opt-in)",
+                  "anthropic": "Anthropic API message (explicit opt-in)"}.get(
+                      provider, "engine handoff dispatch (not executed)")
         if error is None and kind == "tool_invocation" and not executed:
             error = Blocked("Local inference did not report execution")
     else:
