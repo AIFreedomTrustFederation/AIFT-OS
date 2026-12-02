@@ -224,14 +224,22 @@ class Queue:
         return bool(inserted.rowcount)
 
     def claim(self):
-        if self.paused():
-            return None
         now = self.clock()
         with self.db:
-            self.db.execute("UPDATE jobs SET state='retry',due=?,lease=0"
-                            " WHERE state='running' AND lease<=?", (now, now))
+            self.db.execute("BEGIN IMMEDIATE")
+            if self.paused():
+                return None
+            expired = self.db.execute(
+                "SELECT id,attempts FROM jobs WHERE state='running' AND lease<=?", (now,)).fetchall()
+            for item in expired:
+                state = "dead" if item["attempts"] >= 4 else "retry"
+                self.db.execute(
+                    "UPDATE jobs SET state=?,due=?,lease=0,updated=?,result=? WHERE id=?",
+                    (state, now, now, json.dumps({"error_type": "LeaseExpired"}), item["id"]))
+                self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                                (now, state, item["id"], "LeaseExpired"))
             row = self.db.execute(
-                "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?"
+                "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=? AND attempts<4"
                 " ORDER BY due,id LIMIT 1", (now,)).fetchone()
             if row:
                 self.db.execute("UPDATE jobs SET state='running',attempts=attempts+1,"
@@ -244,11 +252,16 @@ class Queue:
         delay = 0 if error is None else min(3600, 10 * 2 ** (attempt - 1))
         safe = result if error is None else {"error_type": type(error).__name__,
                                               "http_status": getattr(error, "status", None)}
+        now = self.clock()
         with self.db:
-            self.db.execute("UPDATE jobs SET state=?,result=?,due=?,lease=0,updated=? WHERE id=?",
-                            (state, json.dumps(safe), self.clock() + delay,
-                             self.clock(), job["id"]))
-        self.log(state, job["id"], type(error).__name__ if error else "complete")
+            changed = self.db.execute(
+                "UPDATE jobs SET state=?,result=?,due=?,lease=0,updated=?"
+                " WHERE id=? AND state='running' AND attempts=? AND lease>?",
+                (state, json.dumps(safe), now + delay, now, job["id"], attempt, now))
+            if changed.rowcount != 1:
+                raise Blocked("Execution lease expired or superseded")
+            self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                            (now, state, job["id"], type(error).__name__ if error else "complete"))
         return state
 
     def status(self):
