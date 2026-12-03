@@ -275,6 +275,57 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertEqual(result["checks"], [])
         self.assertIsNone(result["merge_ready"])
 
+
+    def test_dependabot_event_routes_exact_pr_without_enabling_other_bots(self):
+        sha = "a" * 40
+        payload = {"repository": {"full_name": self.repo, "default_branch": "main"},
+                   "sender": {"login": "dependabot[bot]", "type": "Bot"},
+                   "action": "opened", "pull_request": {"number": 178,
+                       "user": {"login": "dependabot[bot]"}, "head": {"sha": sha}}}
+        delivery = "11223344-5566-7788-9900-aabbccddeeff"
+        self.assertEqual(receive(self.q, "pull_request", payload, delivery), "queued")
+        row = self.q.db.execute("SELECT payload FROM jobs").fetchone()
+        self.assertEqual(json.loads(row[0]), {"repo": self.repo, "head": sha, "pr_number": 178})
+        self.assertEqual(receive(self.q, "pull_request", payload, delivery), "duplicate_delivery")
+        payload["sender"]["login"] = "other[bot]"
+        self.assertEqual(receive(self.q, "pull_request", payload,
+                         "aabbccdd-5566-7788-9900-aabbccddeeff"), "bot_ignored")
+
+    def test_audit_paginates_beyond_first_fifteen(self):
+        class FakeAPI:
+            def request(self, method, path, body=None):
+                if path.endswith("/AIFT-OS"):
+                    return {"full_name": "AIFreedomTrustFederation/AIFT-OS"}
+                if "/pulls?" in path:
+                    numbers = [16] if "&page=2" in path else range(1, 16)
+                    return [{"number": n, "head": {"sha": "a" * 40}} for n in numbers]
+                return {"check_runs": []}
+        class FakeAuth:
+            def token(self, repo, permissions):
+                return FakeAPI()
+        result = work(self.job(), FakeAuth())
+        self.assertTrue(result["coverage_complete"])
+        self.assertEqual([p["number"] for p in result["open_pr_sample"]], list(range(1, 17)))
+        self.assertEqual(result["merge_ready"], "unverified")
+
+    def test_targeted_dependency_audit_does_not_claim_superseded_head(self):
+        class FakeAPI:
+            def request(self, method, path, body=None):
+                if path.endswith("/AIFT-OS"):
+                    return {"full_name": "AIFreedomTrustFederation/AIFT-OS"}
+                self.assert_path(path)
+                return {"number": 178, "state": "open", "head": {"sha": "b" * 40}}
+            def assert_path(self, path):
+                if not path.endswith("/pulls/178"):
+                    raise AssertionError(path)
+        class FakeAuth:
+            def token(self, repo, permissions):
+                return FakeAPI()
+        result = work(self.job(head="a" * 40, pr_number=178), FakeAuth())
+        self.assertEqual(result["audit_status"], "superseded")
+        self.assertEqual(result["open_pr_sample"], [])
+        self.assertFalse(result["coverage_complete"])
+
     def test_proposals_off_until_explicit_opt_in(self):
         with patch.dict(os.environ, {"AIFT_ENABLE_DOC_PROPOSALS": "0"}):
             with self.assertRaises(Blocked):
