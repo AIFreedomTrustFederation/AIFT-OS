@@ -376,14 +376,17 @@ func (b *builder) discoverManual(r workspace.Repo, repoID string) {
 	builderID := "repo:" + m.Builder.Repo
 	capID := "capability:" + m.Builder.Repo + ":" + m.Builder.Capability
 
-	b.addNode(Node{
-		ID:       capID,
-		Type:     "Capability",
-		Name:     m.Builder.Capability,
-		Repo:     m.Builder.Repo,
-		Status:   m.Builder.Status,
-		Evidence: ".aift/manual.json builder declaration",
-	})
+	// A consumer reference cannot replace the provider's own declaration.
+	if _, exists := b.nodes[capID]; !exists {
+		b.addNode(Node{
+			ID:       capID,
+			Type:     "Capability",
+			Name:     m.Builder.Capability,
+			Repo:     m.Builder.Repo,
+			Status:   m.Builder.Status,
+			Evidence: ".aift/manual.json builder declaration",
+		})
+	}
 	b.addEdge(manualID, capID, "built_by", "manual builder capability declaration")
 	b.addEdge(capID, builderID, "owned_by", "manual builder repository declaration")
 }
@@ -703,9 +706,53 @@ func writeReports(cfg config.Config, g Graph) error {
 	return nil
 }
 
+// ResolveCapability searches the existing graph rather than introducing another
+// registry. A declaration is not live evidence or proof of canonical ownership.
+func ResolveCapability(g Graph, name string) []Node {
+	repositories := map[string]bool{}
+	capabilities := map[string]Node{}
+	for _, n := range g.Nodes {
+		if n.Type == "Repository" && n.Status != "missing" {
+			repositories[n.ID] = true
+		}
+		if n.Type == "Capability" && n.Name == name {
+			capabilities[n.ID] = n
+		}
+	}
+	seen := map[string]bool{}
+	result := []Node{}
+	for _, e := range g.Edges {
+		n, ok := capabilities[e.To]
+		if !ok || e.Type != "provides" || !repositories[e.From] ||
+			e.From != "repo:"+n.Repo || n.ID != "capability:"+n.Repo+":"+n.Name || seen[n.ID] {
+			continue
+		}
+		seen[n.ID] = true
+		// Do not export local commands, paths, or arbitrary evidence as actions.
+		result = append(result, Node{ID: n.ID, Type: n.Type, Name: n.Name,
+			Repo: n.Repo, Status: "declared", Evidence: ".aift/capabilities.json provides edge"})
+	}
+	sort.Slice(result, func(i, j int) bool { return result[i].ID < result[j].ID })
+	return result
+}
+
 func Query(cfg config.Config, args []string) error {
 	if len(args) == 0 {
 		return Build(cfg)
+	}
+	if args[0] == "resolve" {
+		if len(args) != 2 || strings.TrimSpace(args[1]) == "" {
+			return fmt.Errorf("usage: aift graph resolve <capability>")
+		}
+		g, err := Discover(cfg)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(map[string]interface{}{
+			"capability": args[1], "candidates": ResolveCapability(g, args[1]),
+			"canonicalOwnerVerified": false, "executionAuthorized": false,
+			"coverage": "local workspace declarations only",
+		})
 	}
 	if args[0] == "impact" {
 		if len(args) != 2 {
@@ -762,7 +809,7 @@ func Query(cfg config.Config, args []string) error {
 		}
 		return printMatching(g, "status", args[1])
 	default:
-		return fmt.Errorf("usage: aift graph [summary|repo|type|status|impact]")
+		return fmt.Errorf("usage: aift graph [summary|repo|type|status|impact|resolve]")
 	}
 	return nil
 }

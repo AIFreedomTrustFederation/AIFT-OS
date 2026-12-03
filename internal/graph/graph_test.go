@@ -306,3 +306,47 @@ func TestMissingOrUnverifiedPrerequisitesBlockImpact(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveCapabilityOnlyProviderDeclarations(t *testing.T) {
+	b := builder{nodes: map[string]Node{}, edges: map[string]Edge{}}
+	for _, name := range []string{"second", "first", "manual-only"} {
+		b.addNode(Node{ID: "repo:" + name, Type: "Repository", Name: name, Status: "detected"})
+		b.addNode(Node{ID: "capability:" + name + ":verify", Type: "Capability",
+			Name: "verify", Repo: name, Status: "ready",
+			Properties: map[string]string{"command": "not an authorized command"}})
+	}
+	b.addEdge("repo:second", "capability:second:verify", "provides", "provider")
+	b.addEdge("repo:first", "capability:first:verify", "provides", "provider")
+	b.addEdge("repo:first", "capability:manual-only:verify", "provides", "wrong owner")
+	b.addEdge("manual:first", "capability:manual-only:verify", "built_by", "reference")
+	got := ResolveCapability(b.graph(), "verify")
+	if len(got) != 2 || got[0].Repo != "first" || got[1].Repo != "second" {
+		t.Fatalf("unexpected candidates: %+v", got)
+	}
+	for _, n := range got {
+		if n.Status != "declared" || len(n.Properties) != 0 {
+			t.Fatalf("unverified command or readiness exposed: %+v", n)
+		}
+	}
+	if len(ResolveCapability(b.graph(), "missing")) != 0 {
+		t.Fatal("unknown capability invented")
+	}
+}
+
+func TestConsumerManualCannotOverwriteProvider(t *testing.T) {
+	b := builder{nodes: map[string]Node{}, edges: map[string]Edge{}}
+	id := "capability:producer:verify"
+	b.addNode(Node{ID: id, Type: "Capability", Name: "verify", Repo: "producer", Status: "detected", Evidence: "provider"})
+	path := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(path, ".aift"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	body := `{"title":"fixture","builder":{"repo":"producer","capability":"verify","status":"ready"}}`
+	if err := os.WriteFile(filepath.Join(path, ".aift", "manual.json"), []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	b.discoverManual(workspace.Repo{Name: "consumer", Path: path}, "repo:consumer")
+	if b.nodes[id].Evidence != "provider" || b.nodes[id].Status != "detected" {
+		t.Fatalf("consumer replaced provider evidence: %+v", b.nodes[id])
+	}
+}
