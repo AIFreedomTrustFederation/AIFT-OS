@@ -368,7 +368,7 @@ class CheckpointTests(Base):
         self.a = Queue(str(self.dir / "a.db"), clock=lambda: self.now[0])
         self.b = Queue(str(self.dir / "b.db"), clock=lambda: self.now[0])
         self.signer = self.ed25519("a")
-        self.trusted = evidence.TrustedKeys([self.signer.public_pem])
+        self.trusted = evidence.TrustedKeys([self.signer.public_pem], ["host-a"])
 
     def test_roundtrip_preserves_attempts_backoff_and_is_idempotent(self):
         self.a.enqueue("q1", "audit", {"repo": REPO})
@@ -388,6 +388,35 @@ class CheckpointTests(Base):
         self.assertGreaterEqual(retried["due"], self.now[0])
         self.assertLessEqual(retried["due"], self.now[0] + 3600)
         self.assertEqual(import_checkpoint(self.b, envelope, self.trusted)["status"], "already_imported")
+
+    def test_checkpoint_requires_bound_host_and_quiescent_destination(self):
+        self.a.enqueue("q1", "audit", {"repo": REPO})
+        envelope = export_checkpoint(self.a, self.signer, "host-a")
+        for trusted in (evidence.TrustedKeys([self.signer.public_pem]),
+                        evidence.TrustedKeys([self.signer.public_pem], ["wrong-host"])):
+            with self.assertRaises(Blocked):
+                import_checkpoint(self.b, envelope, trusted)
+        self.b.set("paused", "0")
+        with self.assertRaises(Blocked):
+            import_checkpoint(self.b, envelope, self.trusted)
+        self.b.set("paused", "1")
+        self.assertEqual(import_checkpoint(self.b, envelope, self.trusted)["admitted"], 1)
+
+    def test_checkpoint_collision_rolls_back_and_attempts_never_decrease(self):
+        self.a.enqueue("a", "audit", {"repo": REPO})
+        self.a.enqueue("z", "audit", {"repo": REPO})
+        with self.a.db:
+            self.a.db.execute("UPDATE jobs SET attempts=3,state='retry' WHERE id='z'")
+        envelope = export_checkpoint(self.a, self.signer, "host-a")
+        self.b.enqueue("z", "audit", {"repo": "AIFreedomTrustFederation/VPS"})
+        with self.assertRaises(Blocked):
+            import_checkpoint(self.b, envelope, self.trusted)
+        self.assertIsNone(self.b.db.execute("SELECT 1 FROM jobs WHERE id='a'").fetchone())
+        with self.b.db:
+            self.b.db.execute("DELETE FROM jobs WHERE id='z'")
+        self.b.enqueue("z", "audit", {"repo": REPO})
+        import_checkpoint(self.b, envelope, self.trusted)
+        self.assertEqual(self.b.db.execute("SELECT attempts FROM jobs WHERE id='z'").fetchone()[0], 3)
 
     def test_export_requires_pause_and_no_active_lease(self):
         self.a.enqueue("q1", "audit", {"repo": REPO})
