@@ -140,6 +140,81 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertNotIn("secret must not leak", stored)
         self.assertEqual(json.loads(stored)["error_type"], "Blocked")
 
+    def test_repository_proposals_coalesce_and_serialize_across_connections(self):
+        self.q.set("paused", "0")
+        other = Queue(self.path, clock=lambda: self.now[0])
+        self.addCleanup(other.db.close)
+        def payload(path, repo=self.repo):
+            return {"repo": repo, "path": path}
+        self.assertTrue(self.q.enqueue("a", "doc_format", payload("docs/a.md")))
+        self.assertFalse(other.enqueue("duplicate", "doc_format", payload("docs/a.md")))
+        self.assertTrue(other.enqueue("b", "doc_format", payload("docs/b.md")))
+        self.assertTrue(other.enqueue("c", "doc_format", payload("docs/c.md", "AIFreedomTrustFederation/AIFT-Forge")))
+        first = self.q.claim()
+        self.assertEqual(first["id"], "a")
+        independent = other.claim()
+        self.assertEqual(independent["id"], "c")
+        self.assertIsNone(other.claim())
+        self.q.finish(first, result={"outcome": "no_change"})
+        self.assertEqual(other.claim()["id"], "b")
+
+    def test_scheduler_complete_discovery_is_atomic_and_coalesced(self):
+        from federation_automation.service import schedule
+        self.now[0] = 7200.
+        self.q.set("paused", "0")
+        repo = self.repo
+        class Auth:
+            def discovery_api(self):
+                return self
+            def request(self, method, path):
+                assert method == "GET"
+                return {"total_count": 2, "repositories": [
+                    {"full_name": repo}, {"full_name": "AIFreedomTrustFederation/old", "archived": True}]}
+        schedule(self.q, Auth(), 3600)
+        self.assertEqual(self.q.status()["jobs"]["queued"], 1)
+        self.assertEqual(self.q.status()["last_scheduled"], 7200.)
+        self.now[0] += 3600
+        schedule(self.q, Auth(), 3600)
+        self.assertEqual(self.q.status()["jobs"]["queued"], 1)
+        self.assertEqual(self.q.status()["last_scheduled"], 10800.)
+
+    def test_scheduler_partial_or_duplicate_discovery_never_claims_success(self):
+        from federation_automation.service import schedule
+        self.now[0] = 7200.
+        self.q.set("paused", "0")
+        repo = self.repo
+        class Auth:
+            def __init__(self, result):
+                self.result = result
+            def discovery_api(self):
+                return self
+            def request(self, method, path):
+                return self.result
+        for result in ({"total_count": 2, "repositories": [{"full_name": repo}]},
+                       {"total_count": 2, "repositories": [{"full_name": repo}, {"full_name": repo}]}):
+            with self.assertRaises(Blocked):
+                schedule(self.q, Auth(result), 3600)
+            self.assertEqual(self.q.status()["jobs"], {})
+            self.assertEqual(self.q.status()["last_scheduled"], 0.)
+
+    def test_scheduler_capacity_failure_rolls_back_partial_batch(self):
+        from federation_automation.service import schedule
+        self.now[0] = 7200.
+        self.q.set("paused", "0")
+        for i in range(299):
+            self.q.enqueue("test:" + str(i), "audit", {"repo": self.repo})
+        class Auth:
+            def discovery_api(self):
+                return self
+            def request(self, method, path):
+                return {"total_count": 2, "repositories": [
+                    {"full_name": "AIFreedomTrustFederation/AIFT-Forge"},
+                    {"full_name": "AIFreedomTrustFederation/AIFT-Runtime"}]}
+        with self.assertRaises(Blocked):
+            schedule(self.q, Auth(), 3600)
+        self.assertEqual(self.q.status()["jobs"]["queued"], 299)
+        self.assertEqual(self.q.status()["last_scheduled"], 0.)
+
     def test_reject_unsafe_repo_and_path(self):
         repo_ok(self.repo)
         doc_ok("docs/developer-guide.md")
@@ -390,6 +465,55 @@ class WorkerSafetyTests(unittest.TestCase):
                 auth, "jwt", return_value="synthetic-jwt"):
             self.assertIsInstance(auth.discovery_api(), FakeAPI)
         self.assertEqual(responses[0]["permissions"], {"metadata": "read"})
+
+    def test_graph_advisory_reuses_audit_queue_and_coalesces(self):
+        from federation_automation.service import enqueue_graph_audits
+        self.q.enqueue("periodic:1:" + self.repo, "audit", {"repo": self.repo})
+        plan = {"producer": "AIFT-OS", "repositories": ["AIFT-OS", "AIFT-Forge"],
+                "unverifiedRepositories": ["VPS"], "coverage": "local workspace declarations only",
+                "executionAuthorized": False, "canonicalOwnerVerified": False}
+        result = enqueue_graph_audits(self.q, plan)
+        self.assertEqual((result["admitted"], result["coalesced"], result["unverified_repositories"]), (1, 1, 1))
+        self.assertFalse(result["merge_authorized"])
+        self.assertEqual(enqueue_graph_audits(self.q, plan)["admitted"], 0)
+        self.assertEqual(self.q.status()["jobs"]["queued"], 2)
+        for bad in (dict(plan, executionAuthorized=True),
+                    dict(plan, repositories=["AIFT-OS", "other/repo"]),
+                    dict(plan, repositories=["AIFT-OS", "AIFT-OS"]),
+                    dict(plan, command="not an authorized operation")):
+            with self.assertRaises(Blocked):
+                enqueue_graph_audits(self.q, bad)
+        self.assertEqual(self.q.status()["jobs"]["queued"], 2)
+
+    def test_graph_capability_candidates_are_only_read_only_audits(self):
+        from federation_automation.service import enqueue_graph_audits
+        node = {"id": "capability:AIFT-Forge:verify", "type": "Capability",
+                "name": "verify", "repo": "AIFT-Forge", "status": "declared",
+                "evidence": ".aift/capabilities.json provides edge"}
+        plan = {"capability": "verify", "candidates": [node],
+                "coverage": "local workspace declarations only",
+                "executionAuthorized": False, "canonicalOwnerVerified": False}
+        self.assertEqual(enqueue_graph_audits(self.q, plan)["admitted"], 1)
+        self.assertIsNone(enqueue_graph_audits(self.q, plan)["unverified_repositories"])
+        with self.assertRaises(Blocked):
+            enqueue_graph_audits(self.q, dict(plan, candidates=[dict(node, command="arbitrary")]))
+        self.assertEqual(self.q.db.execute("SELECT kind FROM jobs").fetchone()[0], "audit")
+
+    def test_operator_summary_distinguishes_queue_state_from_evidence(self):
+        self.q.set("paused", "0")
+        self.job()
+        self.q.claim()
+        report = self.q.operator_summary()
+        self.assertEqual(report["active_leases"], 1)
+        self.assertIsNone(report["recorded_credit_count"])
+        self.assertEqual(report["live_acceptance"], "unverified")
+        self.now[0] += 241
+        self.assertEqual(self.q.operator_summary()["expired_leases"], 1)
+        from federation_automation.receipts import Ledger
+        ledger = Ledger(self.path)
+        self.addCleanup(ledger.db.close)
+        self.assertEqual(self.q.operator_summary()["recorded_credit_count"], 0)
+        self.assertEqual(self.q.operator_summary()["receipt_classifications"], {})
 
     def test_readonly_console_is_local_and_offers_no_public_mutations(self):
         html = (Path(__file__).parents[1] / "federation_automation" /

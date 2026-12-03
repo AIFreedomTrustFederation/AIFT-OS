@@ -25,13 +25,17 @@ DOC = re.compile(r"docs/[A-Za-z0-9_./-]+\.md\Z")
 SENSITIVE = re.compile(r"governan|doctrin|constitut|trust|identit|secur|policy|credential|deploy|finance|legal|auth|secret", re.I)
 
 
-JOB_KINDS = ("audit", "doc_format", "inference")
+JOB_KINDS = ("audit", "doc_format", "inference", "reconcile")
 EXTERNAL_ATTEMPT_LIMIT = 3
 EXTERNAL_PROVIDER_NAMES = frozenset(("openai", "anthropic"))
 
 
 def external_job(job):
     return job["kind"] == "inference" and json.loads(job["payload"]).get("provider") in EXTERNAL_PROVIDER_NAMES
+
+
+def bounded_job(job):
+    return job["kind"] == "reconcile" or external_job(job)
 PROVIDER = re.compile(r"aetherion-local|openai|anthropic|engine:(?:gpt|claude)\Z")
 
 
@@ -232,8 +236,22 @@ class Queue:
         if kind not in JOB_KINDS or not isinstance(ident, str) or len(ident) > 180:
             raise Blocked("Unknown job")
         repo_ok(payload["repo"])
+        if kind == "doc_format":
+            doc_ok(payload.get("path"))
+            pending = self.db.execute("SELECT payload FROM jobs WHERE kind='doc_format'"
+                                      " AND state IN ('queued','retry','running')").fetchall()
+            if any((p := json.loads(row["payload"]))["repo"] == payload["repo"] and
+                   p.get("path") == payload["path"] for row in pending):
+                return False
         if kind == "inference":
             inference_ok(payload)
+        if kind == "reconcile":
+            from .reconciliation import validate_job
+            validate_job(payload)
+            pending = self.db.execute("SELECT payload FROM jobs WHERE kind='reconcile'"
+                                      " AND state IN ('queued','retry','running')").fetchall()
+            if any(json.loads(row["payload"])["pr_number"] == payload["pr_number"] for row in pending):
+                return False
         if self.db.execute("SELECT 1 FROM jobs WHERE id=?", (ident,)).fetchone():
             return False
         # Coalesce recurring audits while the previous window is still unresolved.
@@ -285,7 +303,7 @@ class Queue:
             expired = self.db.execute(
                 "SELECT id,kind,payload,attempts FROM jobs WHERE state='running' AND lease<=?", (now,)).fetchall()
             for item in expired:
-                state = "dead" if external_job(item) and item["attempts"] >= EXTERNAL_ATTEMPT_LIMIT else "retry"
+                state = "dead" if bounded_job(item) and item["attempts"] >= EXTERNAL_ATTEMPT_LIMIT else "retry"
                 self.db.execute(
                     "UPDATE jobs SET state=?,due=?,lease=0,updated=?,result=? WHERE id=?",
                     (state, now + (0 if state == "dead" or item["attempts"] == 1 else min(3600, 10 * 2 ** min(9, item["attempts"] - 1))), now,
@@ -294,16 +312,23 @@ class Queue:
                                 (now, state, item["id"], "WorkerInterrupted"))
             # Imported or pre-upgrade external jobs must obey the same durable cap.
             for item in self.db.execute("SELECT id,kind,payload,attempts FROM jobs"
-                                        " WHERE kind='inference' AND state IN ('queued','retry')"
+                                        " WHERE kind IN ('inference','reconcile') AND state IN ('queued','retry')"
                                         " AND attempts>=?", (EXTERNAL_ATTEMPT_LIMIT,)).fetchall():
-                if external_job(item):
+                if bounded_job(item):
                     self.db.execute("UPDATE jobs SET state='dead',lease=0,due=?,updated=?,result=? WHERE id=?",
                                     (now, now, json.dumps({"error_type": "AttemptLimitReached"}), item["id"]))
                     self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
                                     (now, "dead", item["id"], "AttemptLimitReached"))
-            row = self.db.execute(
+            # Repository-wide exclusion for existing write-capable proposals.
+            # A SQLite transaction serializes claims across worker connections.
+            # Independent read-only work and other repositories may proceed.
+            writers = {json.loads(r["payload"])["repo"] for r in self.db.execute(
+                "SELECT payload FROM jobs WHERE kind='doc_format' AND state='running' AND lease>?", (now,))}
+            candidates = self.db.execute(
                 "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?"
-                " ORDER BY due,id LIMIT 1", (now,)).fetchone()
+                " ORDER BY due,id", (now,)).fetchall()
+            row = next((r for r in candidates if r["kind"] != "doc_format" or
+                        json.loads(r["payload"])["repo"] not in writers), None)
             if row:
                 self.db.execute("UPDATE jobs SET state='running',attempts=attempts+1,"
                                 " lease=?,updated=? WHERE id=?", (now + 240, now, row["id"]))
@@ -324,7 +349,7 @@ class Queue:
         state = "done" if error is None else "retry"
         # A non-network Blocked result is deterministic (policy, auth, malformed
         # response). Stop immediately; transient/ambiguous errors consume the cap.
-        if error is not None and external_job(job) and (
+        if error is not None and bounded_job(job) and (
                 attempt >= EXTERNAL_ATTEMPT_LIMIT or
                 (isinstance(error, Blocked) and "network" not in str(error).lower())):
             state = "dead"
@@ -350,6 +375,29 @@ class Queue:
         last = self.get("last_scheduled", "0")
         return {"paused": self.paused(), "jobs": dict(rows),
                 "last_scheduled": float(last) if last else None}
+
+    def operator_summary(self):
+        """Local aggregate evidence only; never infer live acceptance or host health."""
+        tables = {r[0] for r in self.db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        counts = None
+        if "receipts" in tables:
+            counts = dict(self.db.execute("SELECT classification,COUNT(*) FROM receipts GROUP BY classification"))
+        credit = (self.db.execute("SELECT COUNT(*) FROM receipts WHERE credit=1").fetchone()[0]
+                  if counts is not None else None)
+        reconciliation = (self.db.execute("SELECT COUNT(*) FROM dependency_reconciliation").fetchone()[0]
+                          if "dependency_reconciliation" in tables else None)
+        recovered = (self.db.execute("SELECT COUNT(*) FROM checkpoint_imports").fetchone()[0]
+                     if "checkpoint_imports" in tables else None)
+        active = self.db.execute("SELECT COUNT(*) FROM jobs WHERE state='running' AND lease>?",
+                                 (self.clock(),)).fetchone()[0]
+        expired = self.db.execute("SELECT COUNT(*) FROM jobs WHERE state='running' AND lease<=?",
+                                  (self.clock(),)).fetchone()[0]
+        return {"receipt_classifications": counts, "recorded_credit_count": credit,
+                "reconciliation_observations": reconciliation, "checkpoint_imports": recovered,
+                "active_leases": active, "expired_leases": expired,
+                "scope": "local_database_only", "live_acceptance": "unverified",
+                "distributed_fencing": "unverified"}
 
     def recent(self, limit=40):
         """Bounded operator evidence. Results include no tokens, PEMs or raw API bodies."""
@@ -426,7 +474,12 @@ def instruction_sources(api, repo, path, base):
 def work(job, auth, write_repos=frozenset()):
     data = json.loads(job["payload"])
     name = repo_ok(data["repo"])
+    if job["kind"] == "reconcile":
+        from .reconciliation import collect, validate_job
+        validate_job(data)
+        return collect(auth, data["pr_number"], data["head"], data["base"])
     if job["kind"] == "audit":
+        from .reconciliation import candidate_path
         api = auth.token(name, READ)
         meta = api.request("GET", "/repos/" + name)
         if meta.get("full_name") != name:
@@ -471,7 +524,7 @@ def work(job, auth, write_repos=frozenset()):
             exact_checks = [{"name": c.get("name"), "status": c.get("status"),
                              "conclusion": c.get("conclusion")}
                             for c in runs if c.get("head_sha") == sha]
-            scope = None
+            scope, reconcile = None, False
             author = (pr.get("user") or {}).get("login")
             if author == "dependabot[bot]" and type(pr.get("number")) is int:
                 number = pr["number"]
@@ -489,12 +542,14 @@ def work(job, auth, write_repos=frozenset()):
                             after.get("base", {}).get("sha") == pr.get("base", {}).get("sha") and
                             before.get("changed_files") == after.get("changed_files") == len(files))
                 scope = classify_dependency_scope(name, files, complete, exact_checks)
+                reconcile = candidate_path(name, files, scope)
             reports.append({"number": pr.get("number"), "head_sha": sha, "draft": pr.get("draft"),
                             "base_sha": pr.get("base", {}).get("sha"),
                             "checks": [{"name": c.get("name"), "status": c.get("status"),
                                         "conclusion": c.get("conclusion")}
                                        for c in runs if c.get("head_sha") == sha],
                             "checks_truncated": len(runs) >= 100, "dependency_scope": scope,
+                            "reconciliation_candidate": reconcile,
                             "merge_ready": None})
         return {"repo": name, "open_pr_sample": reports, "coverage_complete": coverage_complete,
                 "audit_status": "targeted" if target is not None else "bounded_scan",

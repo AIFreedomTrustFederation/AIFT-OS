@@ -492,6 +492,8 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
     provider = "deterministic"
     if job["kind"] == "audit":
         kind, action = "api_read", "GET pulls + check-runs (read-only audit)"
+    elif job["kind"] == "reconcile":
+        kind, action = "api_read", "GET archived and authoritative lockfiles (read-only reconciliation)"
     elif job["kind"] == "inference":
         provider = str(payload.get("provider", "aetherion-local"))
         executed = isinstance(outcome, dict) and outcome.get("executed") is True
