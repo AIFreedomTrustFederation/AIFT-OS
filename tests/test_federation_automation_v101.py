@@ -841,6 +841,47 @@ class HostKeyAndCreditTests(HostKeyBase):
         self.assertFalse(out["credit"])
 
 
+class LazyCryptographyTests(HostKeyBase):
+    """A worker with no evidence key must start on the standard library alone."""
+
+    BLOCK = ("import sys\nfor n in ('cryptography', 'cryptography.exceptions', "
+             "'cryptography.hazmat', 'cryptography.hazmat.primitives', "
+             "'cryptography.hazmat.primitives.asymmetric', "
+             "'cryptography.hazmat.primitives.asymmetric.ed25519', "
+             "'cryptography.hazmat.primitives.serialization'):\n    sys.modules[n] = None\n")
+
+    def run_blocked(self, code):
+        return subprocess.run(["python3", "-B", "-c", self.BLOCK + code], cwd=Path(__file__).parent.parent,
+                              capture_output=True, text=True, timeout=60)
+
+    def test_service_and_core_modules_import_without_cryptography(self):
+        out = self.run_blocked("import federation_automation.service, federation_automation.evidence, "
+                               "federation_automation.hostkey, federation_automation.acceptance, "
+                               "federation_automation.receipts, federation_automation.checkpoint\n"
+                               "print('imported')")
+        self.assertEqual((out.returncode, out.stdout.strip()), (0, "imported"), out.stderr)
+
+    def test_verification_fails_closed_without_cryptography(self):
+        r = engine_receipt()
+        envelope = hostkey.sign_receipt(str(self.key), r)
+        att = self.attest(r, envelope)
+        env_file, att_file = self.dir / "env.json", self.dir / "att.json"
+        env_file.write_text(json.dumps(envelope))
+        att_file.write_text(json.dumps(att))
+        out = self.run_blocked(
+            "import json\nfrom federation_automation import evidence\n"
+            f"t = evidence.TrustedKeys.from_dir({str(self.registry)!r})\n"
+            f"e = json.load(open({str(env_file)!r}))\n"
+            "try:\n    ok = t.verify(evidence.canonical(e['statement']), e['signature'], "
+            "e['statement']['key_id'])\nexcept evidence.Blocked as error:\n    print('blocked', error)\n"
+            "else:\n    print('verified' if ok else 'rejected')")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertTrue(out.stdout.startswith("blocked"), out.stdout)
+        # With the library available the very same signature verifies.
+        self.assertTrue(self.trusted.verify(evidence.canonical(envelope["statement"]),
+                                            envelope["signature"], envelope["statement"]["key_id"]))
+
+
 class CreditGateMustFailRegressions(HostKeyBase):
     """Named regressions that must never earn completion credit (operator rule 2026-12-02)."""
 
