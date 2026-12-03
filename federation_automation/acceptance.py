@@ -26,8 +26,8 @@ Scope: offline evidence acceptance of recorded executions only. It is not a
 live-host, deployment or physical-device acceptance. Reports list only
 executions with authenticated evidence (execution before reporting); an entry
 is `completed` only when signed by a key enrolled for its worker and verified
-here independently, and earns `credit` only if it also claims completion of a
-credit-eligible kind. Everything else is listed as unverified, never as done.
+here independently, but engineering completion claims remain pending live verification.
+This offline command never awards engineering credit. Everything else is listed as unverified, never as done.
 """
 import argparse
 import json
@@ -35,7 +35,7 @@ import sqlite3
 import sys
 
 from .evidence import TrustedKeys, verifier_errors, verify_statement
-from .receipts import CREDIT_KINDS, seal, structure
+from .receipts import seal, structure
 
 
 def accept(db_path, trusted, verifier_id=None, attestations=()):
@@ -109,11 +109,13 @@ def accept(db_path, trusted, verifier_id=None, attestations=()):
                 "independent": independent, "attestation_errors": attestation_errors,
                 # An executed result counts as completed only when signed, enrolled and
                 # independently attested; handoffs never do.
-                "completed": receipt["classification"] == "PASS" and executed and independent,
-                # Engineering credit additionally needs a completion claim of a credit kind.
-                "credit": receipt["classification"] == "PASS" and executed and independent
-                          and receipt["claims_completion"] is True
-                          and receipt["operation"]["kind"] in CREDIT_KINDS})
+                "completed": receipt["classification"] == "PASS" and executed and independent
+                             and not receipt["claims_completion"],
+                # This command is offline. A signature authenticates a claim,
+                # not the live GitHub commit/CI evidence. Only receipts.verify
+                # with a live source can award engineering completion credit.
+                "credit": False,
+                "requires_live_verification": receipt["claims_completion"] is True})
     out["unverified"] = sorted(e for e in receipts if e not in evidenced)
     if out["errors"]:
         return out

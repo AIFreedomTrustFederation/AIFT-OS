@@ -941,7 +941,7 @@ class AcceptanceAttestationTests(EvidenceBase):
             accept(copy, self.enrolled, None, [{"statement": "junk"}, 5, None])["verdict"],
             "UNAUTHENTICATED")  # malformed attestations never crash acceptance
 
-    def test_credit_follows_attestation_for_a_completion_claim(self):
+    def test_offline_acceptance_never_awards_engineering_credit(self):
         db = str(self.dir / "credit.db")
         ledger = Ledger(db, clock=lambda: RNOW)
         r = engine_receipt()  # worker vps-1, repo_modification, claims completion
@@ -958,7 +958,9 @@ class AcceptanceAttestationTests(EvidenceBase):
         vstmt = evidence.verifier_statement(r, env, self.vsigner.key_id)
         att = {"statement": vstmt, "signature": self.vsigner.sign(evidence.canonical(vstmt))}
         good = accept(db, trusted, None, [att])
-        self.assertEqual((good["verdict"], good["authenticated"][0]["credit"]), ("PASS", True), good)
+        self.assertEqual((good["verdict"], good["authenticated"][0]["credit"]), ("PASS", False), good)
+        self.assertTrue(good["authenticated"][0]["requires_live_verification"])
+        self.assertFalse(good["authenticated"][0]["completed"])
         for claimed, atts in (("host-b", ()), (None, [])):
             bad = accept(db, trusted, claimed, atts)
             self.assertEqual(bad["verdict"], "UNAUTHENTICATED", bad)

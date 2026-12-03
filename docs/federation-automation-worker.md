@@ -70,3 +70,7 @@ python3 -B -m unittest discover -s tests -p test_federation_automation_core.py -
 ## Dependency scope triage
 
 Read-only audit reports now classify Dependabot changes using actual changed-file paths, bounded file counts and before/after PR head/base readback. Historical `reports/introspection/` and `reports/diagnostics/` manifests are `STALE_SCOPE` and must be preserved; mixed scopes require review. Unknown or incomplete scopes fail closed. Active manifests are only candidates for review, not permission to merge: required checks, dependency version changes, base freshness and sensitive dependency identity still need independent verification. The worker never automatically closes or merges PRs. Dependabot PR webhooks route to a targeted exact-head audit; other bot webhooks remain ignored. Periodic discovery scans up to five pages of fifteen PRs, and explicitly records whether the bounded scan reached its end. A targeted event or incomplete scan never claims full coverage. Duplicate page records fail closed. PR #178 is the regression example.
+
+### Offline acceptance boundary
+
+Independent host signatures authenticate the recorded operation, but do not independently prove GitHub state. The offline acceptance command never awards engineering completion credit, even for a signed and countersigned completion claim. Such claims stay pending live verification through `receipts.verify` with an independent GitHub evidence source; existing signed-credit positive and negative tests remain in place.
