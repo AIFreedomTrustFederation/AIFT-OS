@@ -585,8 +585,9 @@ class ExternalDispatchTests(Base):
                 ExternalAPI("openai", ext_env(), opener=opener, sleep=lambda _: None).complete("x")
             self.assertNotIsInstance(caught.exception, ProviderUnavailable)
             self.assertEqual(len(opener.requests), 1)
-        with self.assertRaises(ProviderUnavailable):
+        with self.assertRaises(Blocked) as caught:
             ExternalAPI("anthropic", ext_env(), opener=FakeOpener({"content": "bad"})).complete("x")
+        self.assertNotIsInstance(caught.exception, ProviderUnavailable)
 
     def test_configuration_scope_and_prompt_guards(self):
         with self.assertRaises(Blocked):
@@ -598,6 +599,10 @@ class ExternalDispatchTests(Base):
         opener = FakeOpener(OPENAI_OK)
         with self.assertRaises(Blocked):
             ExternalAPI("openai", ext_env(), opener=opener).complete("token ghp_" + "x" * 30)
+        for prompt in ("Authorization: Bearer synthetic-example", "OPENAI_API_KEY=example",
+                       "DB_PASSWORD: example", "service_token=example", "client_secret=example"):
+            with self.subTest(prompt=prompt), self.assertRaises(Blocked):
+                ExternalAPI("openai", ext_env(), opener=opener).complete(prompt)
         self.assertEqual(opener.requests, [])
         reg = Registry.from_env(ext_env())
         self.assertEqual(reg.status()["external_api"], ["anthropic", "openai"])
@@ -651,7 +656,57 @@ class ExternalJobTests(EvidenceBase):
         job = self.q.claim()
         with patch.dict(os.environ, ext_env(AIFT_EXTERNAL_REPOS="AIFreedomTrustFederation/VPS")):
             state, receipt, _ = self.execute(job, work)
-        self.assertEqual((state, receipt["classification"]), ("retry", "BLOCKED"))
+        self.assertEqual((state, receipt["classification"]), ("dead", "BLOCKED"))
+        self.assertEqual(receipt["recovery"]["state"], "exhausted")
+
+    def test_malformed_external_reply_terminal_and_no_credit(self):
+        opener = FakeOpener({"choices": []})
+        job = self.inference_job(provider="openai")
+        with patch.dict(os.environ, ext_env()), patch("federation_automation.providers.build_opener", return_value=opener):
+            state, receipt, verdict = self.execute(job, work)
+        self.assertEqual((state, receipt["classification"], receipt["recovery"]["state"]),
+                         ("dead", "BLOCKED", "exhausted"))
+        self.assertFalse(verdict["credit"])
+        self.now[0] += 7200
+        self.assertIsNone(self.q.claim())
+        self.assertEqual(len(opener.requests), 1)
+
+    def test_transient_external_attempt_cap_survives_restart(self):
+        job = self.inference_job(provider="openai")
+        for attempt in range(1, 4):
+            def fail(*_):
+                raise ProviderUnavailable("network failure")
+            state, receipt, verdict = self.execute(job, fail)
+            self.assertEqual(state, "dead" if attempt == 3 else "retry")
+            self.assertEqual(receipt["recovery"]["attempts"], attempt)
+            self.assertFalse(verdict["credit"])
+            self.now[0] += 7200
+            self.q.db.close()
+            self.q = Queue(self.db, clock=lambda: self.now[0])
+            job = self.q.claim()
+        self.assertIsNone(job)
+        self.assertEqual(self.q.status()["jobs"]["dead"], 1)
+        self.assertEqual(self.q.db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0], 3)
+
+    def test_expired_external_lease_cannot_reset_attempt_cap(self):
+        job = self.inference_job(provider="anthropic")
+        for _ in range(3):
+            self.assertIsNotNone(job)
+            self.now[0] += 7200
+            job = self.q.claim()
+            if job is None and self.q.status()["jobs"].get("retry"):
+                self.now[0] += 7200
+                job = self.q.claim()
+        self.assertIsNone(job)
+        self.assertEqual(self.q.status()["jobs"]["dead"], 1)
+        self.assertEqual(self.q.db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0], 0)
+
+    def test_already_exhausted_imported_job_never_dispatches(self):
+        self.q.enqueue("imported", "inference", {"repo": REPO, "prompt": "x", "provider": "openai"})
+        with self.q.db:
+            self.q.db.execute("UPDATE jobs SET attempts=3,state='retry' WHERE id='imported'")
+        self.assertIsNone(self.q.claim())
+        self.assertEqual(self.q.status()["jobs"]["dead"], 1)
 
 
 class HostKeyBase(Base):

@@ -1,6 +1,6 @@
 """Local-first inference providers for the AIFT Federation Automation worker.
 
-The only provider that executes inference is the local Aetherion llama-server
+The default provider that executes inference is the local Aetherion llama-server
 at a literal loopback address (default ``http://127.0.0.1:18080``), protected
 by an owner-private API key file. It never contacts the legacy services on
 8080/8794 or the paired browser gateway on 8796, and it never follows redirects,
@@ -24,6 +24,7 @@ import hashlib
 import ipaddress
 import json
 import os
+import re
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -183,6 +184,11 @@ EXTERNAL = {
     "anthropic": ("https://api.anthropic.com", "/v1/messages", "ANTHROPIC_API_KEY", "AIFT_ANTHROPIC_MODEL"),
 }
 RETRYABLE = frozenset((408, 409, 425, 429, 500, 502, 503, 504, 529))
+# Conservative heuristic, not a data-loss-prevention guarantee. Block before I/O.
+PROMPT_CREDENTIAL = re.compile(
+    r"\bbearer\s+\S+|\b(?:[A-Z0-9_]*(?:API[_-]?KEY|TOKEN|PASSWORD|PASSWD|SECRET|CREDENTIAL|PRIVATE[_-]?KEY)[A-Z0-9_]*)"
+    r"\s*[=:]\s*\S+", re.I)
+
 
 
 class ExternalAPI:
@@ -203,7 +209,7 @@ class ExternalAPI:
             raise Blocked(f"{key_var} not configured")
         self.opener = opener or build_opener(NoRedirects)
         self.sleep, self.timeout = sleep, max(5, min(int(timeout), 300))
-        self.retries = max(0, min(int(retries), 4))
+        self.retries = max(0, min(int(retries), 2))
 
     def _key(self):
         if self._key_file:
@@ -237,14 +243,14 @@ class ExternalAPI:
                 raise TypeError
             content = "".join(b.get("text", "") for b in blocks
                               if isinstance(b, dict) and b.get("type") == "text")
-        if not isinstance(content, str):
+        if not isinstance(content, str) or not content.strip():
             raise TypeError
         return content
 
     def complete(self, prompt, max_tokens=512):
         if not isinstance(prompt, str) or not 0 < len(prompt) <= MAX_PROMPT:
             raise Blocked("Prompt must be non-empty bounded text")
-        if SECRET.search(prompt):
+        if SECRET.search(prompt) or PROMPT_CREDENTIAL.search(prompt):
             raise Blocked("Prompt contains credential-like material; refusing external dispatch")
         if not isinstance(max_tokens, int) or isinstance(max_tokens, bool) or not 1 <= max_tokens <= 4096:
             raise Blocked("max_tokens outside 1..4096")
@@ -268,12 +274,12 @@ class ExternalAPI:
                 last = "network"
                 continue
             if len(raw) > MAX_RESPONSE:
-                raise ProviderUnavailable(f"{self.name} response too large")
+                raise Blocked(f"{self.name} response too large")
             try:
                 reply = json.loads(raw)
                 content = self._content(self.name, reply)
             except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-                raise ProviderUnavailable(f"{self.name} returned a malformed response") from None
+                raise Blocked(f"{self.name} returned a malformed response") from None
             model = reply.get("model") if isinstance(reply.get("model"), str) else self.model
             return {"provider": self.name, "endpoint": self.origin, "model": model[:120],
                     "executed": True, "request_sha256": sha256(data),

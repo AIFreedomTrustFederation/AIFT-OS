@@ -26,6 +26,12 @@ SENSITIVE = re.compile(r"governan|doctrin|constitut|trust|identit|secur|policy|c
 
 
 JOB_KINDS = ("audit", "doc_format", "inference")
+EXTERNAL_ATTEMPT_LIMIT = 3
+EXTERNAL_PROVIDER_NAMES = frozenset(("openai", "anthropic"))
+
+
+def external_job(job):
+    return job["kind"] == "inference" and json.loads(job["payload"]).get("provider") in EXTERNAL_PROVIDER_NAMES
 PROVIDER = re.compile(r"aetherion-local|openai|anthropic|engine:(?:gpt|claude)\Z")
 
 
@@ -277,15 +283,24 @@ class Queue:
             if self.paused():
                 return None
             expired = self.db.execute(
-                "SELECT id,attempts FROM jobs WHERE state='running' AND lease<=?", (now,)).fetchall()
+                "SELECT id,kind,payload,attempts FROM jobs WHERE state='running' AND lease<=?", (now,)).fetchall()
             for item in expired:
-                state = "retry"
+                state = "dead" if external_job(item) and item["attempts"] >= EXTERNAL_ATTEMPT_LIMIT else "retry"
                 self.db.execute(
                     "UPDATE jobs SET state=?,due=?,lease=0,updated=?,result=? WHERE id=?",
-                    (state, now + (0 if item["attempts"] == 1 else min(3600, 10 * 2 ** min(9, item["attempts"] - 1))), now,
+                    (state, now + (0 if state == "dead" or item["attempts"] == 1 else min(3600, 10 * 2 ** min(9, item["attempts"] - 1))), now,
                      json.dumps({"error_type": "WorkerInterrupted"}), item["id"]))
                 self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
                                 (now, state, item["id"], "WorkerInterrupted"))
+            # Imported or pre-upgrade external jobs must obey the same durable cap.
+            for item in self.db.execute("SELECT id,kind,payload,attempts FROM jobs"
+                                        " WHERE kind='inference' AND state IN ('queued','retry')"
+                                        " AND attempts>=?", (EXTERNAL_ATTEMPT_LIMIT,)).fetchall():
+                if external_job(item):
+                    self.db.execute("UPDATE jobs SET state='dead',lease=0,due=?,updated=?,result=? WHERE id=?",
+                                    (now, now, json.dumps({"error_type": "AttemptLimitReached"}), item["id"]))
+                    self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                                    (now, "dead", item["id"], "AttemptLimitReached"))
             row = self.db.execute(
                 "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?"
                 " ORDER BY due,id LIMIT 1", (now,)).fetchone()
@@ -307,7 +322,13 @@ class Queue:
     def finish(self, job, result=None, error=None, on_finish=None):
         attempt = job["attempts"] + 1
         state = "done" if error is None else "retry"
-        delay = 0 if error is None else min(3600, 10 * 2 ** min(9, attempt - 1))
+        # A non-network Blocked result is deterministic (policy, auth, malformed
+        # response). Stop immediately; transient/ambiguous errors consume the cap.
+        if error is not None and external_job(job) and (
+                attempt >= EXTERNAL_ATTEMPT_LIMIT or
+                (isinstance(error, Blocked) and "network" not in str(error).lower())):
+            state = "dead"
+        delay = min(3600, 10 * 2 ** min(9, attempt - 1)) if state == "retry" else 0
         safe = result if error is None else {"error_type": type(error).__name__,
                                               "http_status": getattr(error, "status", None)}
         now = self.clock()

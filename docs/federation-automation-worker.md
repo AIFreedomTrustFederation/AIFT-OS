@@ -74,3 +74,7 @@ Read-only audit reports now classify Dependabot changes using actual changed-fil
 ### Offline acceptance boundary
 
 Independent host signatures authenticate the recorded operation, but do not independently prove GitHub state. The offline acceptance command never awards engineering completion credit, even for a signed and countersigned completion claim. Such claims stay pending live verification through `receipts.verify` with an independent GitHub evidence source; existing signed-credit positive and negative tests remain in place.
+
+### External retry and disclosure boundary
+
+External inference jobs have a durable maximum of three claimed attempts, with at most three HTTP requests per attempt (initial plus two retries). Deterministic blocked errors, including malformed/oversized replies, authorization or prompt-policy failures, terminate immediately. Expired leases and imported/pre-upgrade retry jobs cannot bypass the attempt cap. A terminal completed attempt records an exhausted recovery receipt without credit; an interrupted attempt with no verified outcome records a durable queue audit event, not a fabricated receipt. Other local and audit retry behavior is unchanged. An operator must explicitly submit new work after exhaustion; this is a per-job cap, not a global provider spend budget. The external prompt guard rejects common Bearer and credential-assignment forms in addition to known token shapes; this heuristic is not proof of absence of sensitive data. External dispatch remains off by default.
