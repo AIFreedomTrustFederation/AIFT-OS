@@ -181,6 +181,73 @@ def schedule(queue, auth, seconds):
                           f"discovered={len(seen)} eligible={len(eligible)} admitted={admitted}"))
 
 
+def enqueue_graph_audits(queue, observation):
+    """Consume existing Go graph advisory views, never commands or authority."""
+    if (not isinstance(observation, dict)
+            or observation.get("coverage") != "local workspace declarations only"
+            or observation.get("executionAuthorized") is not False
+            or observation.get("canonicalOwnerVerified") is not False):
+        raise Blocked("Graph observation is not an advisory-only view")
+    def full_repo(name):
+        if not isinstance(name, str) or name in (".", "..") or "/" in name:
+            raise Blocked("Invalid graph repository identity")
+        return repo_ok(OWNER + "/" + name)
+    if set(observation) == {"producer", "repositories", "unverifiedRepositories",
+                             "coverage", "executionAuthorized", "canonicalOwnerVerified"}:
+        names = observation["repositories"]
+        unknown = observation["unverifiedRepositories"]
+        if (not isinstance(names, list) or not 1 <= len(names) <= 100
+                or not isinstance(unknown, list) or len(unknown) > 100
+                or names[0] != observation["producer"]):
+            raise Blocked("Invalid impact observation")
+        repos = [full_repo(n) for n in names]
+        unknown_repos = [full_repo(n) for n in unknown]
+        if len(set(unknown_repos)) != len(unknown_repos) or set(repos) & set(unknown_repos):
+            raise Blocked("Ambiguous impact observation")
+        incomplete = len(unknown_repos)
+    elif set(observation) == {"capability", "candidates", "coverage",
+                               "executionAuthorized", "canonicalOwnerVerified"}:
+        capability, candidates = observation["capability"], observation["candidates"]
+        if (not isinstance(capability, str) or not 0 < len(capability) <= 120
+                or not isinstance(candidates, list) or len(candidates) > 100):
+            raise Blocked("Invalid capability observation")
+        repos = []
+        for node in candidates:
+            if (not isinstance(node, dict) or set(node) != {"id", "type", "name", "repo", "status", "evidence"}
+                    or node["type"] != "Capability" or node["name"] != capability
+                    or node["status"] != "declared"
+                    or node["id"] != "capability:" + str(node["repo"]) + ":" + capability):
+                raise Blocked("Invalid capability candidate")
+            repos.append(full_repo(node["repo"]))
+        incomplete = None  # resolver does not measure missing declarations
+    else:
+        raise Blocked("Unknown graph observation shape")
+    if len(set(repos)) != len(repos):
+        raise Blocked("Duplicate graph repository")
+    now = queue.clock()
+    epoch = int(now // 3600)
+    admitted = coalesced = 0
+    with queue.db:
+        queue.db.execute("BEGIN IMMEDIATE")
+        pending = {p["repo"] for row in queue.db.execute(
+            "SELECT payload FROM jobs WHERE kind='audit' AND state IN ('queued','retry','running')")
+            if (p := json.loads(row["payload"])).get("pr_number") is None}
+        for repo in repos:
+            if repo in pending:
+                coalesced += 1
+                continue
+            if queue._enqueue(f"graph-audit:{epoch}:{repo}", "audit", {"repo": repo}):
+                admitted += 1
+            else:
+                coalesced += 1
+        queue.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                         (now, "graph_audit_admission", "advisory",
+                          f"selected={len(repos)} admitted={admitted} coalesced={coalesced}"))
+    return {"selected": len(repos), "admitted": admitted, "coalesced": coalesced,
+            "unverified_repositories": incomplete, "execution_authorized": False,
+            "merge_authorized": False, "coverage": "advisory selection only"}
+
+
 def load_signer():
     path = os.getenv("AIFT_EVIDENCE_KEY_FILE", "")
     return evidence.Signer(path) if path else None
@@ -249,6 +316,7 @@ def main(argv=None):
     imp = sub.add_parser("checkpoint-import")
     imp.add_argument("--file", required=True)
     imp.add_argument("--trusted-keys-dir", default="config/trusted-evidence-keys")
+    sub.add_parser("enqueue-graph-audits").add_argument("--file", required=True)
     audit = sub.add_parser("enqueue-audit")
     audit.add_argument("--repo", required=True)
     docs = sub.add_parser("enqueue-doc-format")
@@ -305,6 +373,17 @@ def main(argv=None):
         queue.set("paused", "1")
     elif args.action == "resume":
         queue.set("paused", "0")
+    elif args.action == "enqueue-graph-audits":
+        with open(args.file, encoding="utf-8") as handle:
+            raw = handle.read(262145)
+        if len(raw) > 262144:
+            raise Blocked("Graph observation exceeds limit")
+        try:
+            observation = json.loads(raw, object_pairs_hook=reconciliation.unique_object)
+        except (ValueError, RecursionError):
+            raise Blocked("Invalid graph observation JSON") from None
+        print(json.dumps(enqueue_graph_audits(queue, observation), sort_keys=True))
+        return
     elif args.action == "enqueue-audit":
         name = repo_ok(args.repo)
         queue.enqueue("manual:audit:" + name + ":" + str(time.time_ns()),

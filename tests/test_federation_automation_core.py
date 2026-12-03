@@ -466,6 +466,39 @@ class WorkerSafetyTests(unittest.TestCase):
             self.assertIsInstance(auth.discovery_api(), FakeAPI)
         self.assertEqual(responses[0]["permissions"], {"metadata": "read"})
 
+    def test_graph_advisory_reuses_audit_queue_and_coalesces(self):
+        from federation_automation.service import enqueue_graph_audits
+        self.q.enqueue("periodic:1:" + self.repo, "audit", {"repo": self.repo})
+        plan = {"producer": "AIFT-OS", "repositories": ["AIFT-OS", "AIFT-Forge"],
+                "unverifiedRepositories": ["VPS"], "coverage": "local workspace declarations only",
+                "executionAuthorized": False, "canonicalOwnerVerified": False}
+        result = enqueue_graph_audits(self.q, plan)
+        self.assertEqual((result["admitted"], result["coalesced"], result["unverified_repositories"]), (1, 1, 1))
+        self.assertFalse(result["merge_authorized"])
+        self.assertEqual(enqueue_graph_audits(self.q, plan)["admitted"], 0)
+        self.assertEqual(self.q.status()["jobs"]["queued"], 2)
+        for bad in (dict(plan, executionAuthorized=True),
+                    dict(plan, repositories=["AIFT-OS", "other/repo"]),
+                    dict(plan, repositories=["AIFT-OS", "AIFT-OS"]),
+                    dict(plan, command="not an authorized operation")):
+            with self.assertRaises(Blocked):
+                enqueue_graph_audits(self.q, bad)
+        self.assertEqual(self.q.status()["jobs"]["queued"], 2)
+
+    def test_graph_capability_candidates_are_only_read_only_audits(self):
+        from federation_automation.service import enqueue_graph_audits
+        node = {"id": "capability:AIFT-Forge:verify", "type": "Capability",
+                "name": "verify", "repo": "AIFT-Forge", "status": "declared",
+                "evidence": ".aift/capabilities.json provides edge"}
+        plan = {"capability": "verify", "candidates": [node],
+                "coverage": "local workspace declarations only",
+                "executionAuthorized": False, "canonicalOwnerVerified": False}
+        self.assertEqual(enqueue_graph_audits(self.q, plan)["admitted"], 1)
+        self.assertIsNone(enqueue_graph_audits(self.q, plan)["unverified_repositories"])
+        with self.assertRaises(Blocked):
+            enqueue_graph_audits(self.q, dict(plan, candidates=[dict(node, command="arbitrary")]))
+        self.assertEqual(self.q.db.execute("SELECT kind FROM jobs").fetchone()[0], "audit")
+
     def test_operator_summary_distinguishes_queue_state_from_evidence(self):
         self.q.set("paused", "0")
         self.job()
