@@ -466,6 +466,22 @@ class WorkerSafetyTests(unittest.TestCase):
             self.assertIsInstance(auth.discovery_api(), FakeAPI)
         self.assertEqual(responses[0]["permissions"], {"metadata": "read"})
 
+    def test_operator_summary_distinguishes_queue_state_from_evidence(self):
+        self.q.set("paused", "0")
+        self.job()
+        self.q.claim()
+        report = self.q.operator_summary()
+        self.assertEqual(report["active_leases"], 1)
+        self.assertIsNone(report["recorded_credit_count"])
+        self.assertEqual(report["live_acceptance"], "unverified")
+        self.now[0] += 241
+        self.assertEqual(self.q.operator_summary()["expired_leases"], 1)
+        from federation_automation.receipts import Ledger
+        ledger = Ledger(self.path)
+        self.addCleanup(ledger.db.close)
+        self.assertEqual(self.q.operator_summary()["recorded_credit_count"], 0)
+        self.assertEqual(self.q.operator_summary()["receipt_classifications"], {})
+
     def test_readonly_console_is_local_and_offers_no_public_mutations(self):
         html = (Path(__file__).parents[1] / "federation_automation" /
                 "console.html").read_text(encoding="utf-8")

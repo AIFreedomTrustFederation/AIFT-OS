@@ -41,9 +41,15 @@ footer{color:#8393b0;font-size:12px;margin:40px 0}#error{color:#ffb8c4;font-size
   <div class="card stat"><div class="label">Queued</div><div class="num" id="queued">—</div></div>
   <div class="card stat"><div class="label">Running</div><div class="num" id="running">—</div></div>
   <div class="card stat"><div class="label">Retry</div><div class="num" id="retry">—</div></div>
-  <div class="card stat"><div class="label">Completed</div><div class="num" id="done">—</div></div>
+  <div class="card stat"><div class="label">Job done (not acceptance)</div><div class="num" id="done">—</div></div>
   <div class="card stat"><div class="label">Dead / blocked</div><div class="num" id="dead">—</div></div>
 </div>
+<section class="card">
+  <h2>Recorded evidence and recovery</h2>
+  <p id="evidence-summary" class="notice" aria-live="polite">Local evidence unavailable.</p>
+  <p id="schedule-summary" class="small">Last completed discovery: unknown.</p>
+  <p class="small">Job completion is not engineering acceptance. Recorded credit is a ledger value, not a live independent re-verification. Cross-host fencing and production operation are unverified.</p>
+</section>
 <section class="card">
   <h2>Operator actions</h2>
   <div class="toolbar">
@@ -109,14 +115,24 @@ async function refresh() {
     if (!response.ok) throw Error("Local worker returned HTTP "+response.status);
     const data=await response.json();
     const status=data.status||{};
-    $("mode").textContent=status.paused?"PAUSED · FAIL CLOSED":"LOCAL WORKER ACTIVE";
+    $("mode").textContent=status.paused?"PAUSED · FAIL CLOSED":"LOCAL QUEUE UNPAUSED";
     const counts=status.jobs||{};
     for(const state of ["queued","running","retry","done","dead"]) $(state).textContent=counts[state]||0;
+    const ev=data.evidence||{};
+    const count=v=>Number.isInteger(v)?String(v):"not recorded";
+    const classes=ev.receipt_classifications;
+    const receipts=classes?Object.values(classes).reduce((a,b)=>a+b,0):null;
+    $("evidence-summary").textContent="Receipts: "+count(receipts)+" · Recorded engineering credit: "+count(ev.recorded_credit_count)+" · Reconciliation observations: "+count(ev.reconciliation_observations)+" · Checkpoint imports: "+count(ev.checkpoint_imports)+" · Active leases: "+count(ev.active_leases)+" · Expired leases: "+count(ev.expired_leases);
+    $("schedule-summary").textContent="Last completed discovery: "+(status.last_scheduled?new Date(status.last_scheduled*1000).toLocaleString():"not recorded");
     latest=Array.isArray(data.recent)?data.recent:[];
     render();$("error").textContent="";
     $("last").textContent="Last local refresh: "+new Date().toLocaleString()+" · Snapshot is local-only; not a federation-wide acceptance certificate.";
   } catch (_err) {
     $("mode").textContent="WORKER STATUS UNAVAILABLE";
+    $("evidence-summary").textContent="Local evidence unavailable; previous snapshot is stale.";
+    $("schedule-summary").textContent="Last completed discovery: unavailable";
+    latest=[];render();
+    for(const state of ["queued","running","retry","done","dead"]) $(state).textContent="—";
     $("error").textContent="The local worker could not be reached. No live status is claimed.";
   }
 }

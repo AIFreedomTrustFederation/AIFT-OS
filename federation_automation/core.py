@@ -376,6 +376,29 @@ class Queue:
         return {"paused": self.paused(), "jobs": dict(rows),
                 "last_scheduled": float(last) if last else None}
 
+    def operator_summary(self):
+        """Local aggregate evidence only; never infer live acceptance or host health."""
+        tables = {r[0] for r in self.db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        counts = None
+        if "receipts" in tables:
+            counts = dict(self.db.execute("SELECT classification,COUNT(*) FROM receipts GROUP BY classification"))
+        credit = (self.db.execute("SELECT COUNT(*) FROM receipts WHERE credit=1").fetchone()[0]
+                  if counts is not None else None)
+        reconciliation = (self.db.execute("SELECT COUNT(*) FROM dependency_reconciliation").fetchone()[0]
+                          if "dependency_reconciliation" in tables else None)
+        recovered = (self.db.execute("SELECT COUNT(*) FROM checkpoint_imports").fetchone()[0]
+                     if "checkpoint_imports" in tables else None)
+        active = self.db.execute("SELECT COUNT(*) FROM jobs WHERE state='running' AND lease>?",
+                                 (self.clock(),)).fetchone()[0]
+        expired = self.db.execute("SELECT COUNT(*) FROM jobs WHERE state='running' AND lease<=?",
+                                  (self.clock(),)).fetchone()[0]
+        return {"receipt_classifications": counts, "recorded_credit_count": credit,
+                "reconciliation_observations": reconciliation, "checkpoint_imports": recovered,
+                "active_leases": active, "expired_leases": expired,
+                "scope": "local_database_only", "live_acceptance": "unverified",
+                "distributed_fencing": "unverified"}
+
     def recent(self, limit=40):
         """Bounded operator evidence. Results include no tokens, PEMs or raw API bodies."""
         limit = min(50, max(1, int(limit)))

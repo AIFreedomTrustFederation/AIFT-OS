@@ -77,6 +77,8 @@ def make_handler(db_path, secret):
             data = json.dumps(payload).encode()
             self.send_response(code)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -96,11 +98,17 @@ def make_handler(db_path, secret):
                 return self.wfile.write(data)
             if self.path in ("/healthz", "/api/jobs"):
                 queue = Queue(db_path)
-                if self.path == "/api/jobs":
-                    return self.reply(200, {"status": queue.status(),
-                                            "recent": queue.recent()})
-                return self.reply(200, {"service": "aift-automation",
-                                        "status": queue.status()})
+                try:
+                    with queue.db:
+                        queue.db.execute("BEGIN")
+                        if self.path == "/api/jobs":
+                            payload = {"status": queue.status(), "recent": queue.recent(),
+                                       "evidence": queue.operator_summary()}
+                        else:
+                            payload = {"service": "aift-automation", "status": queue.status()}
+                    return self.reply(200, payload)
+                finally:
+                    queue.db.close()
             self.reply(404, {"error": "not_found"})
 
         def do_POST(self):
