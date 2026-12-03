@@ -127,22 +127,50 @@ def make_handler(db_path, secret):
 
 
 def schedule(queue, auth, seconds):
-    if queue.paused() or time.time() - float(queue.get("last_scheduled", "0")) < seconds:
+    now = queue.clock()
+    if queue.paused() or now - float(queue.get("last_scheduled", "0")) < seconds:
         return
-    # App-only repository enumeration, never a personal GitHub token.
+    # Discover the entire bounded installation before admitting work.
+    # A repeated/partial/malformed page must never advance the success marker.
     api = auth.discovery_api()
-    epoch = int(time.time() // seconds)
+    epoch = int(now // seconds)
+    seen, eligible = set(), set()
+    total = None
+    complete = False
     for page in range(1, 11):
-        results = api.request("GET", f"/installation/repositories?per_page=100&page={page}")
-        repos = results.get("repositories", [])
+        result = api.request("GET", f"/installation/repositories?per_page=100&page={page}")
+        repos = result.get("repositories")
+        count = result.get("total_count")
+        if type(count) is not int or count < 0 or count > 1000 or (total is not None and total != count):
+            raise Blocked("Installation discovery count incomplete or changed")
+        total = count
+        if not isinstance(repos, list) or len(repos) > 100:
+            raise Blocked("Installation discovery page malformed")
         for repo in repos:
-            name = repo.get("full_name", "")
-            if name.startswith(OWNER + "/"):
-                queue.enqueue("periodic:" + str(epoch) + ":" + name,
-                              "audit", {"repo": repo_ok(name)})
-        if len(repos) < 100:
+            name = repo_ok(repo.get("full_name"))
+            if name in seen:
+                raise Blocked("Duplicate installation repository")
+            seen.add(name)
+            if repo.get("archived") is not True and repo.get("disabled") is not True:
+                eligible.add(name)
+        if len(seen) == total:
+            complete = True
             break
-    queue.set("last_scheduled", time.time())
+        if len(repos) < 100 or len(seen) > total:
+            raise Blocked("Installation discovery coverage incomplete")
+    if not complete:
+        raise Blocked("Installation discovery coverage limit reached")
+    # No partially admitted cycle or misleading last_scheduled timestamp.
+    with queue.db:
+        queue.db.execute("BEGIN IMMEDIATE")
+        if queue.paused() or now - float(queue.get("last_scheduled", "0")) < seconds:
+            return
+        admitted = sum(queue._enqueue("periodic:" + str(epoch) + ":" + name,
+                                     "audit", {"repo": name}) for name in sorted(eligible))
+        queue.db.execute("INSERT OR REPLACE INTO settings VALUES(?,?)", ("last_scheduled", str(now)))
+        queue.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                         (now, "schedule_complete", "discovery",
+                          f"discovered={len(seen)} eligible={len(eligible)} admitted={admitted}"))
 
 
 def load_signer():

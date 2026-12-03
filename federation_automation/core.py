@@ -236,6 +236,13 @@ class Queue:
         if kind not in JOB_KINDS or not isinstance(ident, str) or len(ident) > 180:
             raise Blocked("Unknown job")
         repo_ok(payload["repo"])
+        if kind == "doc_format":
+            doc_ok(payload.get("path"))
+            pending = self.db.execute("SELECT payload FROM jobs WHERE kind='doc_format'"
+                                      " AND state IN ('queued','retry','running')").fetchall()
+            if any((p := json.loads(row["payload"]))["repo"] == payload["repo"] and
+                   p.get("path") == payload["path"] for row in pending):
+                return False
         if kind == "inference":
             inference_ok(payload)
         if kind == "reconcile":
@@ -312,9 +319,16 @@ class Queue:
                                     (now, now, json.dumps({"error_type": "AttemptLimitReached"}), item["id"]))
                     self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
                                     (now, "dead", item["id"], "AttemptLimitReached"))
-            row = self.db.execute(
+            # Repository-wide exclusion for existing write-capable proposals.
+            # A SQLite transaction serializes claims across worker connections.
+            # Independent read-only work and other repositories may proceed.
+            writers = {json.loads(r["payload"])["repo"] for r in self.db.execute(
+                "SELECT payload FROM jobs WHERE kind='doc_format' AND state='running' AND lease>?", (now,))}
+            candidates = self.db.execute(
                 "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?"
-                " ORDER BY due,id LIMIT 1", (now,)).fetchone()
+                " ORDER BY due,id", (now,)).fetchall()
+            row = next((r for r in candidates if r["kind"] != "doc_format" or
+                        json.loads(r["payload"])["repo"] not in writers), None)
             if row:
                 self.db.execute("UPDATE jobs SET state='running',attempts=attempts+1,"
                                 " lease=?,updated=? WHERE id=?", (now + 240, now, row["id"]))
