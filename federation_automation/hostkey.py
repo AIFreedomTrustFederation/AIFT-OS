@@ -27,7 +27,8 @@ import sys
 import tempfile
 
 from .core import Blocked
-from .evidence import HOST, Signer, canonical, key_id, statement_for_receipt
+from .evidence import (HOST, Signer, TrustedKeys, canonical, key_id, statement_for_receipt,
+                       verifier_statement, verify_statement)
 
 
 def generate(out, host_id):
@@ -82,6 +83,20 @@ def sign_receipt(key, receipt):
     return {"statement": stmt, "signature": signer.sign(canonical(stmt))}
 
 
+def attest_receipt(key, receipt, envelope, registry):
+    """An independent verifier host signs its PASS outcome for one receipt + producer evidence.
+
+    Refuses unless the producer evidence already verifies against the registry; the
+    credit gate re-checks everything, so this only avoids signing nonsense.
+    """
+    trusted = TrustedKeys.from_dir(registry)
+    if verify_statement(envelope.get("statement"), envelope.get("signature"), trusted, receipt):
+        raise Blocked("Producer evidence does not verify; refusing to attest")
+    signer = Signer(key)
+    stmt = verifier_statement(receipt, envelope, signer.key_id)
+    return {"statement": stmt, "signature": signer.sign(canonical(stmt))}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="AIFT per-host evidence keys")
     sub = parser.add_subparsers(dest="action", required=True)
@@ -95,12 +110,23 @@ def main(argv=None):
     s = sub.add_parser("sign-receipt")
     s.add_argument("--key", required=True)
     s.add_argument("--receipt", required=True)
+    a = sub.add_parser("attest-receipt")
+    a.add_argument("--key", required=True)
+    a.add_argument("--receipt", required=True)
+    a.add_argument("--evidence", required=True)
+    a.add_argument("--registry", default="config/trusted-evidence-keys")
     args = parser.parse_args(argv)
     try:
         if args.action == "generate":
             result = generate(args.out, args.host_id)
         elif args.action == "enroll":
             result = enroll(args.key, args.host_id, args.registry)
+        elif args.action == "attest-receipt":
+            with open(args.receipt, encoding="utf-8") as handle:
+                rec = json.loads(handle.read(262144))
+            with open(args.evidence, encoding="utf-8") as handle:
+                env = json.loads(handle.read(262144))
+            result = attest_receipt(args.key, rec, env, args.registry)
         else:
             with open(args.receipt, encoding="utf-8") as handle:
                 result = sign_receipt(args.key, json.loads(handle.read(262144)))

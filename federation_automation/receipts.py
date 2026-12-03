@@ -16,7 +16,7 @@ Verdicts:
 Completion credit is granted only to an ACCEPTED receipt whose classification
 is PASS, whose operation kind can complete engineering work, and which claims
 completion, and whose signed operation evidence verifies against the key
-enrolled for its worker, checked by a different verifier (V10.1 credit gate).
+enrolled for its worker, plus a signature from an enrolled, independent verifier key (V10.1 credit gate).
 A proposal, a tool call, or an API read never earns credit.
 
 Standard library only, so it runs on the VPS worker, in GitHub Actions and on
@@ -421,12 +421,13 @@ class Ledger:
 
 
 def verify(receipt, source=None, ledger=None, now=None, max_age=72 * 3600, record=True,
-           evidence=None, trusted=None, verifier_id=None):
+           evidence=None, trusted=None, verifier_id=None, verifier_attestation=None):
     """Validate one receipt. `source=None` means offline: external refs stay PENDING.
 
     A completion claim earns credit only with a signed, operation-bound evidence
     envelope that verifies against a key enrolled for the producing worker,
-    checked by a verifier that is not that worker.
+    countersigned by an enrolled verifier key of a different host, bound to the
+    receipt digest, operation, exact SHA and outcome (a bare verifier id earns nothing).
     """
     now = time.time() if now is None else now
     out = {"verdict": "REJECTED", "credit": False, "errors": [], "pending": []}
@@ -467,7 +468,7 @@ def verify(receipt, source=None, ledger=None, now=None, max_age=72 * 3600, recor
             reasons.append("credit requires a CI run attempt on the exact SHA")
         if receipt["attestations"]:
             reasons.append("attestations are existence-checked only, not credit evidence")
-        reasons += credit_errors(receipt, evidence, trusted, verifier_id)
+        reasons += credit_errors(receipt, evidence, trusted, verifier_id, verifier_attestation)
         if reasons:
             out["pending"].append("completion credit requires independently verified signed "
                                   "operation evidence: " + "; ".join(reasons))
@@ -539,7 +540,8 @@ def main(argv=None):
     parser.add_argument("--max-age-hours", type=float, default=72)
     parser.add_argument("--evidence", help="signed operation evidence envelope JSON")
     parser.add_argument("--trusted-keys-dir", help="enrolled public keys (<host-id>.pem)")
-    parser.add_argument("--verifier-id", help="this verifier's host id (must differ from the worker)")
+    parser.add_argument("--verifier-id", help="optional claimed verifier host id; must equal the enrolled host of the attestation key")
+    parser.add_argument("--verifier-attestation", help="signed verifier attestation envelope JSON")
     parser.add_argument("--github-token-env", metavar="VAR",
                         help="read a read-only GitHub token (e.g. Actions GITHUB_TOKEN) from VAR; "
                              "omit for offline structural verification")
@@ -562,7 +564,10 @@ def main(argv=None):
             return 3
         source = GitHubEvidence(GitHub(token))
     ledger = Ledger(args.ledger) if args.ledger else None
-    envelope = trusted = None
+    envelope = trusted = attestation = None
+    if args.verifier_attestation:
+        with open(args.verifier_attestation, encoding="utf-8") as handle:
+            attestation = json.loads(handle.read(MAX_BYTES))
     if args.evidence:
         with open(args.evidence, encoding="utf-8") as handle:
             envelope = json.loads(handle.read(MAX_BYTES))
@@ -570,7 +575,7 @@ def main(argv=None):
         from .evidence import TrustedKeys
         trusted = TrustedKeys.from_dir(args.trusted_keys_dir)
     result = verify(receipt, source, ledger, max_age=args.max_age_hours * 3600,
-                    evidence=envelope, trusted=trusted, verifier_id=args.verifier_id)
+                    evidence=envelope, trusted=trusted, verifier_id=args.verifier_id, verifier_attestation=attestation)
     print(json.dumps(result, sort_keys=True))
     return {"ACCEPTED": 0, "PENDING": 3}.get(result["verdict"], 1)
 

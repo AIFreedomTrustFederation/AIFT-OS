@@ -13,6 +13,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
+from .dependency_scope import classify as classify_dependency_scope
+
 APP_ID = 5861093
 OWNER = "AIFreedomTrustFederation"
 READ = {"contents": "read", "pull_requests": "read", "checks": "read"}
@@ -346,7 +348,10 @@ def receive(queue, event, payload, delivery_id):
         return reason if queue.delivery(delivery_id) else "duplicate_delivery"
 
     sender = payload.get("sender") or {}
-    if sender.get("type") == "Bot" or str(sender.get("login", "")).endswith("[bot]"):
+    pr = payload.get("pull_request") or {}
+    dependabot = (event == "pull_request" and sender.get("login") == "dependabot[bot]"
+                  and (pr.get("user") or {}).get("login") == "dependabot[bot]")
+    if not dependabot and (sender.get("type") == "Bot" or str(sender.get("login", "")).endswith("[bot]")):
         return ignored("bot_ignored")
     name = repo_ok((payload.get("repository") or {}).get("full_name"))
     if event == "push":
@@ -361,6 +366,12 @@ def receive(queue, event, payload, delivery_id):
         return ignored("ignored_event")
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise Blocked("Invalid exact-head commit")
+    if dependabot:
+        number = pr.get("number")
+        if type(number) is not int or number <= 0:
+            raise Blocked("Invalid dependency PR number")
+        return queue.enqueue_delivery(delivery_id, f"audit:{name}:{number}:{sha}",
+                                      {"repo": name, "head": sha, "pr_number": number})
     return queue.enqueue_delivery(delivery_id, "audit:" + name + ":" + sha,
                                   {"repo": name, "head": sha})
 
@@ -399,21 +410,74 @@ def work(job, auth, write_repos=frozenset()):
         meta = api.request("GET", "/repos/" + name)
         if meta.get("full_name") != name:
             raise Blocked("Repository identity mismatch")
-        prs = api.request("GET", f"/repos/{name}/pulls?state=open&per_page=15")
+        prs, coverage_complete = [], False
+        target = data.get("pr_number")
+        if target is not None:
+            if type(target) is not int or target <= 0:
+                raise Blocked("Invalid dependency PR number")
+            pr = api.request("GET", f"/repos/{name}/pulls/{target}")
+            if (pr.get("number") != target or pr.get("state") != "open" or
+                    pr.get("head", {}).get("sha") != data.get("head")):
+                return {"repo": name, "open_pr_sample": [], "audit_status": "superseded",
+                        "coverage_complete": False, "merge_ready": "unverified"}
+            prs = [pr]
+        else:
+            # Bounded scan; a full final page or duplicate PR means coverage is
+            # not established. This is read-only, never an integration gate.
+            seen = set()
+            for page in range(1, 6):
+                suffix = "" if page == 1 else f"&page={page}"
+                batch = api.request("GET", f"/repos/{name}/pulls?state=open&per_page=15" + suffix)
+                if not isinstance(batch, list) or len(batch) > 15:
+                    raise Blocked("Invalid pull request page")
+                for pr in batch:
+                    number = pr.get("number")
+                    if type(number) is not int or number in seen:
+                        raise Blocked("Duplicate or invalid pull request page record")
+                    seen.add(number)
+                    prs.append(pr)
+                if len(batch) < 15:
+                    coverage_complete = True
+                    break
         reports = []
-        for pr in prs[:15]:
+        for pr in prs:
             sha = pr.get("head", {}).get("sha", "")
             if not re.fullmatch(r"[0-9a-f]{40}", sha):
+                coverage_complete = False
                 continue
             checks = api.request("GET", f"/repos/{name}/commits/{sha}/check-runs?per_page=100")
             runs = checks.get("check_runs", [])
+            exact_checks = [{"name": c.get("name"), "status": c.get("status"),
+                             "conclusion": c.get("conclusion")}
+                            for c in runs if c.get("head_sha") == sha]
+            scope = None
+            author = (pr.get("user") or {}).get("login")
+            if author == "dependabot[bot]" and type(pr.get("number")) is int:
+                number = pr["number"]
+                endpoint = f"/repos/{name}/pulls/{number}"
+                # A bounded page is accepted only if the PR declares the same
+                # count and its head/base remain unchanged around the read.
+                before = api.request("GET", endpoint)
+                files = api.request("GET", endpoint + "/files?per_page=100")
+                after = api.request("GET", endpoint)
+                complete = (isinstance(files, list) and len(files) < 100 and
+                            before.get("state") == after.get("state") == "open" and
+                            before.get("head", {}).get("sha") ==
+                            after.get("head", {}).get("sha") == sha and
+                            before.get("base", {}).get("sha") ==
+                            after.get("base", {}).get("sha") == pr.get("base", {}).get("sha") and
+                            before.get("changed_files") == after.get("changed_files") == len(files))
+                scope = classify_dependency_scope(name, files, complete, exact_checks)
             reports.append({"number": pr.get("number"), "head_sha": sha, "draft": pr.get("draft"),
                             "base_sha": pr.get("base", {}).get("sha"),
                             "checks": [{"name": c.get("name"), "status": c.get("status"),
                                         "conclusion": c.get("conclusion")}
                                        for c in runs if c.get("head_sha") == sha],
-                            "checks_truncated": len(runs) >= 100, "merge_ready": None})
-        return {"repo": name, "open_pr_sample": reports, "merge_ready": "unverified"}
+                            "checks_truncated": len(runs) >= 100, "dependency_scope": scope,
+                            "merge_ready": None})
+        return {"repo": name, "open_pr_sample": reports, "coverage_complete": coverage_complete,
+                "audit_status": "targeted" if target is not None else "bounded_scan",
+                "merge_ready": "unverified"}
     if job["kind"] == "inference":
         from .providers import Registry  # local import: providers depends on core
         request = inference_ok(data)
