@@ -13,6 +13,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
+from .dependency_scope import classify as classify_dependency_scope
+
 APP_ID = 5861093
 OWNER = "AIFreedomTrustFederation"
 READ = {"contents": "read", "pull_requests": "read", "checks": "read"}
@@ -389,12 +391,34 @@ def work(job, auth, write_repos=frozenset()):
                 continue
             checks = api.request("GET", f"/repos/{name}/commits/{sha}/check-runs?per_page=100")
             runs = checks.get("check_runs", [])
+            exact_checks = [{"name": c.get("name"), "status": c.get("status"),
+                             "conclusion": c.get("conclusion")}
+                            for c in runs if c.get("head_sha") == sha]
+            scope = None
+            author = (pr.get("user") or {}).get("login")
+            if author == "dependabot[bot]" and type(pr.get("number")) is int:
+                number = pr["number"]
+                endpoint = f"/repos/{name}/pulls/{number}"
+                # A bounded page is accepted only if the PR declares the same
+                # count and its head/base remain unchanged around the read.
+                before = api.request("GET", endpoint)
+                files = api.request("GET", endpoint + "/files?per_page=100")
+                after = api.request("GET", endpoint)
+                complete = (isinstance(files, list) and len(files) < 100 and
+                            before.get("state") == after.get("state") == "open" and
+                            before.get("head", {}).get("sha") ==
+                            after.get("head", {}).get("sha") == sha and
+                            before.get("base", {}).get("sha") ==
+                            after.get("base", {}).get("sha") == pr.get("base", {}).get("sha") and
+                            before.get("changed_files") == after.get("changed_files") == len(files))
+                scope = classify_dependency_scope(name, files, complete, exact_checks)
             reports.append({"number": pr.get("number"), "head_sha": sha, "draft": pr.get("draft"),
                             "base_sha": pr.get("base", {}).get("sha"),
                             "checks": [{"name": c.get("name"), "status": c.get("status"),
                                         "conclusion": c.get("conclusion")}
                                        for c in runs if c.get("head_sha") == sha],
-                            "checks_truncated": len(runs) >= 100, "merge_ready": None})
+                            "checks_truncated": len(runs) >= 100, "dependency_scope": scope,
+                            "merge_ready": None})
         return {"repo": name, "open_pr_sample": reports, "merge_ready": "unverified"}
     if job["kind"] != "doc_format":
         raise Blocked("Unsupported operation")

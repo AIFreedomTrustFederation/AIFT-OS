@@ -231,6 +231,50 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertEqual(report["merge_ready"], "unverified")
         self.assertEqual(len(requested), 3)
 
+
+    def test_dependency_scope_fail_closed(self):
+        from federation_automation.dependency_scope import classify
+        def f(path):
+            return {"filename": path, "status": "modified"}
+        checks = [{"status": "completed", "conclusion": "success"}]
+        archived = f("reports/introspection/20260627-181154/nodes/local/repositories/biozone-harmony-boost/dependencies/package-lock.json")
+        active = f("artifacts/api-server/package.json")
+        self.assertEqual(classify(self.repo, [archived], True, checks), "STALE_SCOPE")
+        self.assertEqual(classify(self.repo, [archived, active], True, checks), "MIXED_SCOPE_REVIEW")
+        self.assertEqual(classify(self.repo, [active], True, checks), "ACTIVE_REVIEW_REQUIRED")
+        self.assertEqual(classify(self.repo, [active], True, []), "CI_BLOCKED")
+        self.assertEqual(classify(self.repo, [active], False, checks), "UNKNOWN_SCOPE")
+        self.assertEqual(classify(self.repo, [f("other/package.json")], True, checks), "UNKNOWN_SCOPE")
+        self.assertEqual(classify(self.repo, [f("lib/identity/package.json")], True, checks), "SECURITY_REVIEW_REQUIRED")
+        self.assertEqual(classify(self.repo, [f("reports/introspection/../package.json")], True, checks), "UNKNOWN_SCOPE")
+        self.assertEqual(classify(self.repo, [f("reports/diagnostics/old/log.txt")], True, checks), "UNKNOWN_SCOPE")
+
+    def test_dependency_audit_uses_exact_head_and_files(self):
+        sha, base = "a" * 40, "b" * 40
+        pr = {"number": 178, "state": "open", "changed_files": 1,
+              "user": {"login": "dependabot[bot]"},
+              "head": {"sha": sha}, "base": {"sha": base}}
+        class FakeAPI:
+            def request(self, method, path, body=None):
+                if method != "GET":
+                    raise AssertionError("Unexpected write")
+                if path.endswith("/AIFT-OS"):
+                    return {"full_name": "AIFreedomTrustFederation/AIFT-OS"}
+                if "/pulls?" in path:
+                    return [pr]
+                if "/check-runs?" in path:
+                    return {"check_runs": [{"head_sha": "c" * 40, "status": "completed", "conclusion": "success", "name": "test"}]}
+                if "/files?" in path:
+                    return [{"filename": "reports/introspection/old/dependencies/package-lock.json", "status": "modified"}]
+                return pr
+        class FakeAuth:
+            def token(self, repo, permissions):
+                return FakeAPI()
+        result = work(self.job(), FakeAuth())["open_pr_sample"][0]
+        self.assertEqual(result["dependency_scope"], "STALE_SCOPE")
+        self.assertEqual(result["checks"], [])
+        self.assertIsNone(result["merge_ready"])
+
     def test_proposals_off_until_explicit_opt_in(self):
         with patch.dict(os.environ, {"AIFT_ENABLE_DOC_PROPOSALS": "0"}):
             with self.assertRaises(Blocked):
