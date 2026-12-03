@@ -1,8 +1,13 @@
 package graph
 
 import (
+	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/workspace"
 )
 
 func TestSafeID(t *testing.T) {
@@ -250,5 +255,54 @@ func TestPrintMatchingStatus(t *testing.T) {
 	}
 	if matched != 2 {
 		t.Errorf("expected 2 matches for status=detected, got %d", matched)
+	}
+}
+
+func TestDeclaredRepositoryImpact(t *testing.T) {
+	b := builder{nodes: map[string]Node{}, edges: map[string]Edge{}}
+	declare := func(name, dependencies string) workspace.Repo {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), name)
+		if err := os.MkdirAll(filepath.Join(path, ".aift"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		body := `{"name":"` + name + `","role":"fixture","sovereign":true,"dependencies":` + dependencies + `}`
+		if err := os.WriteFile(filepath.Join(path, ".aift", "repo.json"), []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		b.addNode(Node{ID: "repo:" + name, Type: "Repository", Name: name, Repo: name, Status: "detected"})
+		return workspace.Repo{Name: name, Path: path}
+	}
+	repos := []workspace.Repo{declare("producer", "[]"), declare("consumer", `["producer","producer"]`),
+		declare("leaf", `["consumer"]`), declare("unrelated", "[]")}
+	for _, r := range repos {
+		b.discoverRepoDependencies(r)
+	}
+	order, err := RepositoryImpact(b.graph(), "producer")
+	if err != nil || !reflect.DeepEqual(order, []string{"producer", "consumer", "leaf"}) {
+		t.Fatalf("unexpected impact %v, %v", order, err)
+	}
+	if len(b.edges) != 2 {
+		t.Fatalf("duplicate declaration created edges: %d", len(b.edges))
+	}
+	b.addEdge("repo:producer", "repo:leaf", "depends_on", "cycle fixture")
+	if _, err := RepositoryImpact(b.graph(), "producer"); err == nil {
+		t.Fatal("cycle accepted")
+	}
+}
+
+func TestMissingOrUnverifiedPrerequisitesBlockImpact(t *testing.T) {
+	for _, node := range []Node{
+		{ID: "repo:missing", Type: "Repository", Status: "missing"},
+		{ID: "repo:missing", Type: "Repository", Status: "detected"},
+	} {
+		b := builder{nodes: map[string]Node{}, edges: map[string]Edge{}}
+		b.addNode(Node{ID: "repo:producer", Type: "Repository", Status: "detected",
+			Properties: map[string]string{"dependencyDeclaration": "declared"}})
+		b.addNode(node)
+		b.addEdge("repo:producer", "repo:missing", "depends_on", "fixture")
+		if _, err := RepositoryImpact(b.graph(), "producer"); err == nil {
+			t.Fatal("incomplete prerequisite accepted")
+		}
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -80,8 +81,18 @@ func Discover(cfg config.Config) (Graph, error) {
 		Evidence: "AIFT workspace root discovered",
 	})
 
+	seen := map[string]bool{}
 	for _, r := range repos {
+		if seen[r.Name] {
+			return Graph{}, fmt.Errorf("ambiguous workspace repository name: %s", r.Name)
+		}
+		seen[r.Name] = true
 		b.discoverRepo(cfg, r)
+	}
+	// Resolve repository declarations only after discovery, so a missing target
+	// cannot overwrite a real repository node merely due to traversal order.
+	for _, r := range repos {
+		b.discoverRepoDependencies(r)
 	}
 
 	return b.graph(), nil
@@ -115,6 +126,260 @@ func (b *builder) discoverRepo(cfg config.Config, r workspace.Repo) {
 	b.discoverManual(r, repoID)
 	b.discoverPackageScripts(r, repoID)
 	b.discoverGoModule(r, repoID)
+}
+
+var repoNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.-]+package graph
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/config"
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/events"
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/fsutil"
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/jsonfile"
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/sliceutil"
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/workspace"
+)
+
+type Node struct {
+	ID         string            `json:"id"`
+	Type       string            `json:"type"`
+	Name       string            `json:"name"`
+	Repo       string            `json:"repo,omitempty"`
+	Status     string            `json:"status"`
+	Evidence   string            `json:"evidence"`
+	Properties map[string]string `json:"properties,omitempty"`
+}
+
+type Edge struct {
+	From     string `json:"from"`
+	To       string `json:"to"`
+	Type     string `json:"type"`
+	Evidence string `json:"evidence"`
+}
+
+type Graph struct {
+	GeneratedAt string `json:"generatedAt"`
+	Nodes       []Node `json:"nodes"`
+	Edges       []Edge `json:"edges"`
+}
+
+type builder struct {
+	nodes map[string]Node
+	edges map[string]Edge
+}
+
+func Build(cfg config.Config) error {
+	g, err := Discover(cfg)
+	if err != nil {
+		return err
+	}
+
+	if err := writeAll(cfg, g); err != nil {
+		return err
+	}
+
+	return events.Emit(cfg, "graph.build", "graph", "federation graph built", map[string]string{
+		"nodes": fmt.Sprint(len(g.Nodes)),
+		"edges": fmt.Sprint(len(g.Edges)),
+	})
+}
+
+func Discover(cfg config.Config) (Graph, error) {
+	repos, err := workspace.FindRepos(cfg)
+	if err != nil {
+		return Graph{}, err
+	}
+
+	b := builder{
+		nodes: map[string]Node{},
+		edges: map[string]Edge{},
+	}
+
+	b.addNode(Node{
+		ID:       "federation:root",
+		Type:     "Federation",
+		Name:     "AI Freedom Trust Federation",
+		Status:   "detected",
+		Evidence: "AIFT workspace root discovered",
+	})
+
+	seen := map[string]bool{}
+	for _, r := range repos {
+		if seen[r.Name] {
+			return Graph{}, fmt.Errorf("ambiguous workspace repository name: %s", r.Name)
+		}
+		seen[r.Name] = true
+		b.discoverRepo(cfg, r)
+	}
+	// Resolve repository declarations only after discovery, so a missing target
+	// cannot overwrite a real repository node merely due to traversal order.
+	for _, r := range repos {
+		b.discoverRepoDependencies(r)
+	}
+
+	return b.graph(), nil
+}
+
+func (b *builder) discoverRepo(cfg config.Config, r workspace.Repo) {
+	repoID := "repo:" + r.Name
+
+	b.addNode(Node{
+		ID:       repoID,
+		Type:     "Repository",
+		Name:     r.Name,
+		Repo:     r.Name,
+		Status:   "detected",
+		Evidence: ".git directory discovered by workspace scanner",
+		Properties: map[string]string{
+			"path": r.Path,
+		},
+	})
+	b.addEdge("federation:root", repoID, "contains", "repository discovered under AIFT workspace")
+
+	b.fileNode(r, ".aift/repo.json", "Manifest", "repo-manifest", repoID, "declares")
+	b.fileNode(r, ".aift/capabilities.json", "CapabilitySet", "capabilities", repoID, "declares")
+	b.fileNode(r, ".aift/manual.json", "ManualContract", "manual-contract", repoID, "declares")
+	b.fileNode(r, "package.json", "Package", "npm-package", repoID, "contains")
+	b.fileNode(r, "go.mod", "Package", "go-module", repoID, "contains")
+	b.fileNode(r, "README.md", "ManualPage", "readme", repoID, "documents")
+	b.fileNode(r, "docs/manual/source/index.md", "Manual", "unix-manual-source", repoID, "documents")
+
+	b.discoverCapabilities(r, repoID)
+	b.discoverManual(r, repoID)
+	b.discoverPackageScripts(r, repoID)
+	b.discoverGoModule(r, repoID)
+}
+
+)
+
+func (b *builder) discoverRepoDependencies(r workspace.Repo) {
+	id := "repo:" + r.Name
+	node := b.nodes[id]
+	if node.Properties == nil {
+		node.Properties = map[string]string{}
+	}
+	node.Properties["dependencyDeclaration"] = "unverified"
+	b.nodes[id] = node
+	data, err := os.ReadFile(filepath.Join(r.Path, ".aift", "repo.json"))
+	if err != nil {
+		return
+	}
+	var manifest struct {
+		Name         string    `json:"name"`
+		Role         string    `json:"role"`
+		Sovereign    *bool     `json:"sovereign"`
+		Dependencies *[]string `json:"dependencies"`
+	}
+	if json.Unmarshal(data, &manifest) != nil || manifest.Name != r.Name ||
+		manifest.Role == "" || manifest.Sovereign == nil || !*manifest.Sovereign ||
+		manifest.Dependencies == nil {
+		return
+	}
+	for _, name := range *manifest.Dependencies {
+		if !repoNamePattern.MatchString(name) || name == "." || name == ".." {
+			return
+		}
+	}
+	node.Properties["dependencyDeclaration"] = "declared"
+	b.nodes[id] = node
+	for _, name := range *manifest.Dependencies {
+		target := "repo:" + name
+		if _, ok := b.nodes[target]; !ok {
+			b.addNode(Node{ID: target, Type: "Repository", Name: name, Repo: name,
+				Status: "missing", Evidence: "declared dependency absent from workspace"})
+		}
+		b.addEdge(id, target, "depends_on", ".aift/repo.json dependencies declaration")
+	}
+}
+
+// RepositoryImpact is advisory: producer first, then transitively affected
+// consumers. It never executes commands or grants integration authorization.
+// Missing prerequisites, ambiguous declarations and cycles fail closed.
+func RepositoryImpact(g Graph, producer string) ([]string, error) {
+	nodes := map[string]Node{}
+	for _, n := range g.Nodes {
+		if n.Type != "Repository" {
+			continue
+		}
+		if _, exists := nodes[n.ID]; exists {
+			return nil, fmt.Errorf("duplicate repository identity %s", n.ID)
+		}
+		nodes[n.ID] = n
+	}
+	root := "repo:" + producer
+	if _, ok := nodes[root]; !ok {
+		return nil, fmt.Errorf("repository not discovered: %s", producer)
+	}
+	deps, consumers := map[string][]string{}, map[string][]string{}
+	for _, e := range g.Edges {
+		if e.Type != "depends_on" || !strings.HasPrefix(e.To, "repo:") ||
+			!strings.HasPrefix(e.From, "repo:") {
+			continue
+		}
+		deps[e.From] = append(deps[e.From], e.To)
+		consumers[e.To] = append(consumers[e.To], e.From)
+	}
+	affected := map[string]bool{root: true}
+	pending := []string{root}
+	for len(pending) > 0 {
+		id := pending[0]
+		pending = pending[1:]
+		for _, consumer := range consumers[id] {
+			if !affected[consumer] {
+				affected[consumer] = true
+				pending = append(pending, consumer)
+			}
+		}
+	}
+	// Validate the complete prerequisite closure of the affected repositories,
+	// including unchanged dependencies outside the impact set.
+	visiting, visited := map[string]bool{}, map[string]bool{}
+	var order []string
+	var visit func(string) error
+	visit = func(id string) error {
+		if visiting[id] {
+			return fmt.Errorf("repository dependency cycle at %s", id)
+		}
+		if visited[id] {
+			return nil
+		}
+		node, ok := nodes[id]
+		if !ok || node.Status == "missing" || node.Properties["dependencyDeclaration"] != "declared" {
+			return fmt.Errorf("repository dependency evidence incomplete: %s", id)
+		}
+		visiting[id] = true
+		sort.Strings(deps[id])
+		for _, dep := range deps[id] {
+			if err := visit(dep); err != nil {
+				return err
+			}
+		}
+		visiting[id] = false
+		visited[id] = true
+		if affected[id] {
+			order = append(order, strings.TrimPrefix(id, "repo:"))
+		}
+		return nil
+	}
+	ids := make([]string, 0, len(affected))
+	for id := range affected {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		if err := visit(id); err != nil {
+			return nil, err
+		}
+	}
+	return order, nil
 }
 
 func (b *builder) fileNode(r workspace.Repo, rel string, typ string, name string, repoID string, edgeType string) {
@@ -572,6 +837,25 @@ func Query(cfg config.Config, args []string) error {
 	if len(args) == 0 {
 		return Build(cfg)
 	}
+	if args[0] == "impact" {
+		if len(args) != 2 {
+			return fmt.Errorf("usage: aift graph impact <repository>")
+		}
+		// Read current workspace declarations, not historical generated reports.
+		g, err := Discover(cfg)
+		if err != nil {
+			return err
+		}
+		order, err := RepositoryImpact(g, args[1])
+		if err != nil {
+			return err
+		}
+		fmt.Println("Advisory impact from declared dependencies only; no execution or merge authorization")
+		for _, name := range order {
+			fmt.Println(name)
+		}
+		return nil
+	}
 
 	data, err := os.ReadFile(filepath.Join(cfg.OSHome, "registry", "graph.json"))
 	if err != nil {
@@ -608,7 +892,7 @@ func Query(cfg config.Config, args []string) error {
 		}
 		return printMatching(g, "status", args[1])
 	default:
-		return fmt.Errorf("usage: aift graph [summary|repo|type|status]")
+		return fmt.Errorf("usage: aift graph [summary|repo|type|status|impact]")
 	}
 	return nil
 }
