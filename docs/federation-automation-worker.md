@@ -54,3 +54,7 @@ python3 -B -m unittest discover -s tests -p test_federation_automation_core.py -
 - [ ] Branch protection, rulesets, reviews, approval gating, logs and restoration verified.
 
 **No changes to GitHub App registration, branch protections, secrets, production routes or public deployments are performed in this branch.**
+
+## Dependency scope triage
+
+Read-only audit reports now classify Dependabot changes using actual changed-file paths, bounded file counts and before/after PR head/base readback. Historical `reports/introspection/` and `reports/diagnostics/` manifests are `STALE_SCOPE` and must be preserved; mixed scopes require review. Unknown or incomplete scopes fail closed. Active manifests are only candidates for review, not permission to merge: required checks, dependency version changes, base freshness and sensitive dependency identity still need independent verification. The worker never automatically closes or merges PRs. Periodic audits cover bot PRs even though bot webhooks are ignored. PR #178 is the regression example.
