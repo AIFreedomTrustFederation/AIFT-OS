@@ -736,6 +736,23 @@ func ResolveCapability(g Graph, name string) []Node {
 	return result
 }
 
+// impactObservation is an advisory view of the existing graph, not a new
+// execution contract. Unknown declarations are explicitly visible.
+func impactObservation(g Graph, producer string, order []string) map[string]interface{} {
+	unknown := []string{}
+	for _, n := range g.Nodes {
+		if n.Type == "Repository" && (n.Status == "missing" || n.Properties["dependencyDeclaration"] != "declared") {
+			unknown = append(unknown, n.Name)
+		}
+	}
+	sort.Strings(unknown)
+	return map[string]interface{}{
+		"producer": producer, "repositories": order, "unverifiedRepositories": unknown,
+		"coverage": "local workspace declarations only", "executionAuthorized": false,
+		"canonicalOwnerVerified": false,
+	}
+}
+
 func Query(cfg config.Config, args []string) error {
 	if len(args) == 0 {
 		return Build(cfg)
@@ -755,8 +772,8 @@ func Query(cfg config.Config, args []string) error {
 		})
 	}
 	if args[0] == "impact" {
-		if len(args) != 2 {
-			return fmt.Errorf("usage: aift graph impact <repository>")
+		if len(args) != 2 && !(len(args) == 3 && args[2] == "--json") {
+			return fmt.Errorf("usage: aift graph impact <repository> [--json]")
 		}
 		// Read current workspace declarations, not historical generated reports.
 		g, err := Discover(cfg)
@@ -766,6 +783,9 @@ func Query(cfg config.Config, args []string) error {
 		order, err := RepositoryImpact(g, args[1])
 		if err != nil {
 			return err
+		}
+		if len(args) == 3 {
+			return json.NewEncoder(os.Stdout).Encode(impactObservation(g, args[1], order))
 		}
 		fmt.Println("Advisory impact from declared dependencies only; no execution or merge authorization")
 		for _, name := range order {

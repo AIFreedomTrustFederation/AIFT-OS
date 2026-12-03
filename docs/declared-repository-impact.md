@@ -7,3 +7,5 @@ Use `aift graph impact <repository>` to compute a deterministic, advisory produc
 ## Capability resolver
 
 `aift graph resolve <capability>` returns JSON candidate providers from the same graph's `provides` edges, in deterministic order. Consumer references cannot overwrite provider declarations. The output intentionally removes executable commands and local paths, downgrades all candidate statuses to declared, and explicitly denies automatic execution and canonical ownership claims. Multiple providers are alternatives for investigation, not evidence of duplicate ownership. Verify the organization catalog, current source and authorized policy before choosing one. Empty results mean no matching declaration in the inspected workspace, not proof a capability is absent across the Federation.
+
+Use `aift graph impact <repository> --json` to emit a machine-readable advisory view of the same graph. It explicitly lists unverified repository declarations and denies execution and canonical ownership authorization. This view is suitable for read-only audit selection, not permission to dispatch arbitrary commands.

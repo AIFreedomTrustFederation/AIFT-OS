@@ -350,3 +350,15 @@ func TestConsumerManualCannotOverwriteProvider(t *testing.T) {
 		t.Fatalf("consumer replaced provider evidence: %+v", b.nodes[id])
 	}
 }
+
+func TestImpactObservationReportsUnknownCoverage(t *testing.T) {
+	g := Graph{Nodes: []Node{
+		{ID: "repo:a", Type: "Repository", Name: "a", Properties: map[string]string{"dependencyDeclaration": "declared"}},
+		{ID: "repo:b", Type: "Repository", Name: "b", Status: "detected"},
+	}}
+	got := impactObservation(g, "a", []string{"a"})
+	if !reflect.DeepEqual(got["unverifiedRepositories"], []string{"b"}) ||
+		got["executionAuthorized"] != false || got["canonicalOwnerVerified"] != false {
+		t.Fatalf("unexpected observation: %+v", got)
+	}
+}
