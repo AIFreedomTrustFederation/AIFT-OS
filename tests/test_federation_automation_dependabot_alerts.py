@@ -1,7 +1,9 @@
 """Regression tests for the read-only Dependabot inventory."""
+import json
 import unittest
+from unittest.mock import patch
 
-from federation_automation.core import Blocked
+from federation_automation.core import Blocked, READ, SECURITY_READ, work
 from federation_automation.dependabot_alerts import PAGE_SIZE, scan
 
 REPO = "AIFreedomTrustFederation/AIFT-Forge"
@@ -81,6 +83,44 @@ class DependabotScanTests(unittest.TestCase):
         del item["dependency"]["manifest_path"]
         with self.assertRaises(Blocked):
             scan(API({"high": [item]}), REPO)
+
+
+
+class IntegrationTests(unittest.TestCase):
+    def test_opt_in_uses_separate_read_only_token(self):
+        class RepoAPI:
+            def request(self, method, path):
+                if method != "GET":
+                    raise AssertionError("write attempted")
+                if path == "/repos/" + REPO:
+                    return {"full_name": REPO}
+                if "/pulls?" in path:
+                    return []
+                raise AssertionError(path)
+
+        class Auth:
+            def __init__(self):
+                self.grants = []
+
+            def token(self, repo, permissions):
+                self.grants.append((repo, permissions))
+                if permissions == READ:
+                    return RepoAPI()
+                if permissions == SECURITY_READ:
+                    return API({"high": [alert(1, "high")]})
+                raise AssertionError(permissions)
+
+        job = {"kind": "audit", "payload": json.dumps({"repo": REPO})}
+        auth = Auth()
+        with patch.dict("os.environ", {"AIFT_ENABLE_DEPENDABOT_DISCOVERY": "1"}):
+            outcome = work(job, auth)
+        self.assertEqual(outcome["dependabot"]["alerts"][0]["number"], 1)
+        self.assertEqual(auth.grants, [(REPO, READ), (REPO, SECURITY_READ)])
+        auth = Auth()
+        with patch.dict("os.environ", {"AIFT_ENABLE_DEPENDABOT_DISCOVERY": "0"}):
+            outcome = work(job, auth)
+        self.assertNotIn("dependabot", outcome)
+        self.assertEqual(auth.grants, [(REPO, READ)])
 
 
 if __name__ == "__main__":
