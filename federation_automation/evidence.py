@@ -23,10 +23,6 @@ import os
 import re
 import subprocess
 
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-from cryptography.hazmat.primitives.serialization import load_pem_public_key
-
 from .core import Blocked, read_private
 
 SCHEMA = "aift.operation-evidence/v1"
@@ -125,7 +121,11 @@ class TrustedKeys:
         return cls(pems)
 
     def verify(self, data, signature, kid):
-        """Verify an Ed25519 signature in-process. The public key never touches disk."""
+        """Verify an Ed25519 signature in-process. The public key never touches disk.
+
+        `cryptography` is imported lazily so a worker with no evidence key starts on the
+        standard library alone; verification fails closed (Blocked) when it is missing.
+        """
         pem = self.keys.get(kid)
         if pem is None:
             return False
@@ -135,6 +135,12 @@ class TrustedKeys:
             return False
         if len(raw) != 64:
             return False
+        try:
+            from cryptography.exceptions import InvalidSignature
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+            from cryptography.hazmat.primitives.serialization import load_pem_public_key
+        except ImportError:
+            raise Blocked("The cryptography package is required to verify evidence signatures") from None
         try:
             key = load_pem_public_key(pem)
         except ValueError:
