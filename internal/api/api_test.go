@@ -142,7 +142,7 @@ func TestNewWithoutEnvToken(t *testing.T) {
 
 	srv := New(cfg, ":9999")
 	if srv.Token != "" {
-		t.Errorf("Token = %q, want empty (will be generated on Serve)", srv.Token)
+		t.Errorf("Token = %q, want empty (protected endpoints disabled)", srv.Token)
 	}
 }
 
@@ -167,5 +167,41 @@ func testServer(t *testing.T) Server {
 		Config: config.Config{Root: dir, OSHome: dir},
 		Addr:   ":0",
 		Token:  "test-token-123",
+	}
+}
+
+func TestRequireAuthRejectsMalformedCredentials(t *testing.T) {
+	srv := testServer(t)
+	for _, header := range []string{"test-token-123", "Basic test-token-123", "Bearer", "Bearer test-token-123 extra"} {
+		req := httptest.NewRequest("GET", "/state", nil)
+		req.Header.Set("Authorization", header)
+		w := httptest.NewRecorder()
+		buildMux(srv).ServeHTTP(w, req)
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("malformed authorization accepted: status = %d", w.Code)
+		}
+	}
+}
+
+func TestRequireAuthRejectsDuplicateCredentials(t *testing.T) {
+	srv := testServer(t)
+	req := httptest.NewRequest("GET", "/state", nil)
+	req.Header.Add("Authorization", "Bearer test-token-123")
+	req.Header.Add("Authorization", "Bearer other")
+	w := httptest.NewRecorder()
+	buildMux(srv).ServeHTTP(w, req)
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("duplicate authorization: status = %d", w.Code)
+	}
+}
+
+func TestRequireAuthUnconfigured(t *testing.T) {
+	srv := testServer(t)
+	srv.Token = ""
+	req := httptest.NewRequest("GET", "/state", nil)
+	w := httptest.NewRecorder()
+	buildMux(srv).ServeHTTP(w, req)
+	if w.Code != http.StatusServiceUnavailable {
+		t.Errorf("unconfigured authentication: status = %d, want 503", w.Code)
 	}
 }

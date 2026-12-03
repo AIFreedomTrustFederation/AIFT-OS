@@ -1,9 +1,15 @@
 name: Federation automation offline worker tests
 on:
+  schedule:
+    - cron: '11 * * * *'
+  workflow_dispatch:
   pull_request:
     paths:
       - 'federation_automation/**'
       - 'tests/test_federation_automation_core.py'
+      - 'tests/test_federation_automation_supervisor.py'
+      - 'tests/test_execution_receipts.py'
+      - 'schemas/execution-receipt.v1.schema.json'
       - 'tests/test_bootstrap_local_app_key.py'
       - 'scripts/bootstrap_local_app_key.py'
       - 'scripts/setup_federation_evidence.py'
@@ -15,6 +21,9 @@ on:
     paths:
       - 'federation_automation/**'
       - 'tests/test_federation_automation_core.py'
+      - 'tests/test_federation_automation_supervisor.py'
+      - 'tests/test_execution_receipts.py'
+      - 'schemas/execution-receipt.v1.schema.json'
 permissions:
   contents: read
 jobs:
@@ -25,10 +34,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
+      - name: Verify exact execution source
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_SHA"
+          printf 'Verified source SHA: %s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
       - run: python -B -m unittest discover -s tests -p test_federation_automation_core.py -v
+      - run: python -B -m unittest discover -s tests -p test_federation_automation_supervisor.py -v
+      - run: python -B -m unittest discover -s tests -p test_execution_receipts.py -v
       - run: python -B -m unittest discover -s tests -p test_bootstrap_local_app_key.py -v
       - run: PYTHONPYCACHEPREFIX="$RUNNER_TEMP/aift-pyc" python -m compileall -q federation_automation
       - run: git diff --check && test -z "$(git status --porcelain)"

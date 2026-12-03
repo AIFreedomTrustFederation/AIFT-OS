@@ -15,7 +15,8 @@ class GuardianTests(unittest.TestCase):
             frozenset({"documentation"}), ("docs/guide.md",),
         )
         self.evidence = Evidence(A, B, {"verify": "success", "test": "success"},
-                                 True, True, True, True, True)
+                                 True, True, True, True, True,
+                                 frozenset({"verify", "test"}), A, True)
 
     def test_clean_routine_evidence_is_eligible(self):
         result = assess(self.candidate, self.evidence)
@@ -67,6 +68,26 @@ class GuardianTests(unittest.TestCase):
         for candidate in cases:
             with self.subTest(candidate=candidate):
                 self.assertFalse(assess(candidate, self.evidence).eligible)
+
+    def test_partial_green_checks_never_qualify(self):
+        for evidence in (
+            replace(self.evidence, required_checks={"verify": "success"}),
+            replace(self.evidence, expected_checks=frozenset()),
+            replace(self.evidence, check_head_sha=B),
+            replace(self.evidence, changed_paths_complete=False),
+            replace(self.evidence, evidence_trusted="true"),
+        ):
+            self.assertFalse(assess(self.candidate, evidence).eligible)
+
+    def test_routine_label_cannot_authorize_application_or_archive(self):
+        for path in ("src/app.py", "package.json", "reports/introspection/old/package-lock.json",
+                     "docs/AGENTS.md.exe", "docs/credential-notes.md", "docs\\guide.md"):
+            with self.subTest(path=path):
+                self.assertFalse(assess(replace(self.candidate, changed_paths=(path,)), self.evidence).eligible)
+
+    def test_malformed_paths_fail_without_exception(self):
+        for paths in ((None,), ("docs/guide.md", "docs/guide.md"), ("/docs/guide.md",), ("docs/../guide.md",)):
+            self.assertFalse(assess(replace(self.candidate, changed_paths=paths), self.evidence).eligible)
 
     def test_no_external_actions_or_mutations(self):
         before = (self.candidate, self.evidence)

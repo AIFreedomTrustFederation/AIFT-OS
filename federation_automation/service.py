@@ -1,14 +1,52 @@
 """Independent AIFT App worker; HTTPS proxy and deployment require operator approval."""
 import argparse
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import socket
 import threading
 import time
 
 from .core import (App, Blocked, OWNER, Queue, READ, doc_ok, read_private,
                    receive, repo_ok, signature_ok, work)
+from .receipts import Ledger, job_receipt, verify
+from .supervisor import supervised_work
+
+
+def worker_id():
+    configured = os.getenv("AIFT_WORKER_ID", "")
+    if configured:
+        return configured[:120]
+    return "worker-" + hashlib.sha256(socket.gethostname().encode()).hexdigest()[:12]
+
+
+def run_job(queue, ledger, job, auth, write_repos, worker, clock=time.time, executor=None):
+    """Execute one claimed job and record a self-verified execution receipt."""
+    started, outcome, error = clock(), None, None
+    try:
+        outcome = (executor or work)(job, auth, write_repos)
+    except Exception as caught:  # recorded as FAIL/BLOCKED/UNAVAILABLE, never as success
+        error = caught
+    recorded = []
+
+    def persist_receipt(connection, state):
+        # The queue and receipt ledger share the same SQLite database.
+        # Neither terminal job state nor receipt may survive alone.
+        tx_ledger = Ledger(None, clock=ledger.clock, connection=connection)
+        receipt = job_receipt(job, state, outcome, error, worker, tx_ledger.head(worker),
+                              started, clock())
+        verdict = verify(receipt, None, tx_ledger, now=clock(), record=False)
+        if verdict["verdict"] != "ACCEPTED" or verdict["credit"]:
+            raise Blocked("Local execution receipt not accepted without credit")
+        tx_ledger.record_in_transaction(receipt, verdict)
+        recorded.extend((receipt, verdict))
+
+    # An exception rolls back the status, audit entry and receipt together.
+    # The existing lease recovery mechanism will retry the unfinished job.
+    state = queue.finish(job, result=outcome, error=error, on_finish=persist_receipt)
+    return state, recorded[0], recorded[1]
 
 
 def make_handler(db_path, secret):
@@ -97,21 +135,28 @@ def daemon(args):
     write_repos = {repo_ok(s.strip()) for s in
                    os.getenv("AIFT_WRITE_REPOS", "").split(",") if s.strip()}
     queue = Queue(args.db)
+    ledger, worker = Ledger(args.db), worker_id()
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(args.db, secret))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     print(json.dumps({"event": "worker_started", "paused": queue.paused(),
                       "listen": "127.0.0.1", "port": args.port}), flush=True)
+    next_schedule_attempt = 0
     try:
         while True:
             try:
-                schedule(queue, auth, max(900, args.audit_interval))
+                if time.monotonic() >= next_schedule_attempt:
+                    try:
+                        schedule(queue, auth, max(900, args.audit_interval))
+                    except Exception as error:
+                        # Discovery failure must never starve already durable work.
+                        queue.log("schedule_error", "discovery", type(error).__name__)
+                        next_schedule_attempt = time.monotonic() + 60
                 job = queue.claim()
                 if job:
-                    try:
-                        queue.finish(job, result=work(job, auth, write_repos))
-                    except Exception as error:
-                        queue.finish(job, error=error)
+                    run_job(queue, ledger, job, auth, write_repos, worker,
+                            executor=lambda j, a, r: supervised_work(
+                                queue, j, a, r, timeout=args.job_timeout))
                 else:
                     time.sleep(3)
             except Exception:
@@ -127,8 +172,10 @@ def main(argv=None):
     parser.add_argument("--db", default="aift-worker.sqlite3")
     parser.add_argument("--port", type=int, default=8787)
     parser.add_argument("--audit-interval", type=int, default=3600)
+    parser.add_argument("--job-timeout", type=int, choices=range(30, 1801), default=300,
+                        metavar="30..1800", help="hard per-attempt deadline in seconds")
     sub = parser.add_subparsers(dest="action", required=True)
-    for cmd in ("run", "status", "pause", "resume", "check-auth"):
+    for cmd in ("run", "status", "pause", "resume", "check-auth", "receipts"):
         sub.add_parser(cmd)
     audit = sub.add_parser("enqueue-audit")
     audit.add_argument("--repo", required=True)
@@ -144,6 +191,15 @@ def main(argv=None):
                           "installation_id": install["id"], "installation_owner": OWNER,
                           "permission_names": sorted(install.get("permissions", {})),
                           "repository_selection": install.get("repository_selection")}))
+        return
+    if args.action == "receipts":
+        ledger = Ledger(args.db)
+        rows = ledger.db.execute(
+            "SELECT execution_id,classification,verdict,credit,digest FROM receipts"
+            " ORDER BY rowid DESC LIMIT 20").fetchall()
+        print(json.dumps({"chain_ok": ledger.verify_chain(),
+                          "recent": [dict(zip(("execution_id", "classification", "verdict",
+                                               "credit", "digest"), r)) for r in rows]}))
         return
     queue = Queue(args.db)
     if args.action == "pause":

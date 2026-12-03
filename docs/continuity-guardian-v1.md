@@ -30,3 +30,7 @@ SQLite worker queue, with adversarial tests for stale commits, partial check
 coverage, branch rules, race conditions, and restart recovery. Only then
 consider opt-in low-risk merging after independent review. Deployments,
 credentials, trust, safety, and recovery changes always remain separate.
+
+## Hardened eligibility boundary
+
+An independently collected expected required-check set must exactly equal the observed successful checks, and the check evidence must identify the candidate head. A complete changed-path inventory is mandatory. Only explicit Markdown documentation and Python test paths can qualify; archive manifests, arbitrary application files, configuration and sensitive paths fail closed. Boolean evidence flags must be literal true. This advisory decision does not replace the V10.1 live receipt and signed acceptance gates; no execution or integration credit is awarded by this module.

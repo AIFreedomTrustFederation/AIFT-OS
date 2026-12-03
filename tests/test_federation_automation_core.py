@@ -51,6 +51,22 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertTrue(self.q.delivery(delivery_id))
         self.assertFalse(self.q.delivery(delivery_id))
 
+    def test_periodic_audits_coalesce_without_losing_manual_or_head_jobs(self):
+        self.q.set("paused", "0")
+        self.assertTrue(self.q.enqueue("periodic:1:" + self.repo, "audit", {"repo": self.repo}))
+        self.assertFalse(self.q.enqueue("periodic:2:" + self.repo, "audit", {"repo": self.repo}))
+        self.assertTrue(self.q.enqueue("manual:audit:one", "audit", {"repo": self.repo}))
+        self.assertTrue(self.q.enqueue("audit:head", "audit", {"repo": self.repo, "head": "a" * 40}))
+        periodic = self.q.db.execute("SELECT id FROM jobs WHERE id LIKE 'periodic:%'").fetchall()
+        self.assertEqual(len(periodic), 1)
+
+    def test_full_queue_duplicate_remains_idempotent(self):
+        for index in range(300):
+            self.assertTrue(self.q.enqueue(str(index), "audit", {"repo": self.repo}))
+        self.assertFalse(self.q.enqueue("0", "audit", {"repo": self.repo}))
+        with self.assertRaises(Blocked):
+            self.q.enqueue("new", "audit", {"repo": self.repo})
+
     def test_worker_restart_lease_recovery(self):
         self.q.set("paused", "0")
         self.job()
@@ -61,15 +77,65 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertEqual(recovered["id"], "job")
         self.assertEqual(recovered["attempts"], 1)
 
-    def test_retry_backoff_and_dead_letter(self):
+    def test_crash_recovery_never_abandons_work(self):
+        self.q.set("paused", "0")
+        self.job()
+        job = self.q.claim()
+        for attempt in range(8):
+            self.assertEqual(job["attempts"], attempt)
+            self.now[0] += 241
+            restarted = Queue(self.path, clock=lambda: self.now[0])
+            job = restarted.claim()
+            if job is None:
+                self.now[0] += 3601
+                job = restarted.claim()
+            restarted.db.close()
+        self.assertEqual(job["attempts"], 8)
+        self.assertEqual(self.q.finish(job, result={}), "done")
+
+    def test_heartbeat_keeps_long_running_worker_current(self):
+        self.q.set("paused", "0")
+        self.job()
+        job = self.q.claim()
+        for _ in range(20):
+            self.now[0] += 30
+            self.assertTrue(self.q.renew(job))
+            self.assertIsNone(self.q.claim())
+        self.assertEqual(self.q.finish(job, result={}), "done")
+
+    def test_stale_worker_cannot_overwrite_recovered_attempt(self):
+        self.q.set("paused", "0")
+        self.job()
+        stale = self.q.claim()
+        self.now[0] += 241
+        other = Queue(self.path, clock=lambda: self.now[0])
+        self.addCleanup(other.db.close)
+        current = other.claim()
+        with self.assertRaises(Blocked):
+            self.q.finish(stale, result={"stale": True})
+        self.assertEqual(other.finish(current, result={"current": True}), "done")
+        with self.assertRaises(Blocked):
+            self.q.finish(stale, result={"stale": True})
+        self.assertEqual(self.q.recent()[0]["result"], {"current": True})
+
+    def test_expired_worker_cannot_finish_before_reclaim(self):
+        self.q.set("paused", "0")
+        self.job()
+        job = self.q.claim()
+        self.now[0] += 240
+        with self.assertRaises(Blocked):
+            self.q.finish(job, result={})
+        self.assertEqual(self.q.claim()["attempts"], 1)
+
+    def test_retry_backoff_without_abandonment(self):
         self.q.set("paused", "0")
         self.job()
         for attempt in range(4):
             job = self.q.claim()
             self.assertEqual(self.q.finish(job, error=Blocked("secret must not leak")),
-                             "dead" if attempt == 3 else "retry")
+                             "retry")
             self.now[0] += 4000
-        self.assertIsNone(self.q.claim())
+        self.assertIsNotNone(self.q.claim())
         stored = self.q.db.execute("SELECT result FROM jobs WHERE id='job'").fetchone()[0]
         self.assertNotIn("secret must not leak", stored)
         self.assertEqual(json.loads(stored)["error_type"], "Blocked")
@@ -94,6 +160,44 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertEqual(receive(self.q, "push", payload, d1), "queued")
         self.assertEqual(receive(self.q, "push", payload, d1), "duplicate_delivery")
         self.assertEqual(receive(self.q, "push", payload, d2), "duplicate_head")
+
+    def test_full_queue_webhook_can_be_redelivered_after_capacity_recovers(self):
+        for index in range(300):
+            self.q.enqueue(str(index), "audit", {"repo": self.repo})
+        sha = "b" * 40
+        payload = {"repository": {"full_name": self.repo, "default_branch": "main"},
+                   "sender": {"type": "User"}, "ref": "refs/heads/main", "after": sha}
+        delivery = "11223344-5566-7788-9900-aabbccddeeff"
+        with self.assertRaises(Blocked):
+            receive(self.q, "push", payload, delivery)
+        self.assertIsNone(self.q.db.execute(
+            "SELECT id FROM deliveries WHERE id=?", (delivery,)).fetchone())
+        self.q.set("paused", "0")
+        self.q.finish(self.q.claim(), result={})
+        restarted = Queue(self.path, clock=lambda: self.now[0])
+        self.addCleanup(restarted.db.close)
+        self.assertEqual(receive(restarted, "push", payload, delivery), "queued")
+        self.assertEqual(receive(self.q, "push", payload, delivery), "duplicate_delivery")
+        row = self.q.db.execute("SELECT payload FROM jobs WHERE id=?",
+                                ("audit:" + self.repo + ":" + sha,)).fetchone()
+        self.assertEqual(json.loads(row["payload"])["head"], sha)
+
+    def test_webhook_admission_rolls_back_job_and_delivery_on_audit_failure(self):
+        self.q.db.execute("CREATE TRIGGER fail_enqueue BEFORE INSERT ON audit "
+                          "WHEN NEW.event='enqueued' BEGIN SELECT RAISE(ABORT, 'fault'); END")
+        self.q.db.commit()
+        sha = "c" * 40
+        delivery = "aabbccdd-5566-7788-9900-aabbccddeeff"
+        payload = {"repository": {"full_name": self.repo, "default_branch": "main"},
+                   "sender": {"type": "User"}, "ref": "refs/heads/main", "after": sha}
+        import sqlite3
+        with self.assertRaises(sqlite3.IntegrityError):
+            receive(self.q, "push", payload, delivery)
+        self.assertEqual(self.q.db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 0)
+        self.assertEqual(self.q.db.execute("SELECT COUNT(*) FROM deliveries").fetchone()[0], 0)
+        self.q.db.execute("DROP TRIGGER fail_enqueue")
+        self.q.db.commit()
+        self.assertEqual(receive(self.q, "push", payload, delivery), "queued")
 
     def test_bot_and_nondefault_events_do_not_queue(self):
         payload = {"repository": {"full_name": self.repo, "default_branch": "main"},
@@ -126,6 +230,50 @@ class WorkerSafetyTests(unittest.TestCase):
         self.assertIsNone(report["open_pr_sample"][0]["merge_ready"])
         self.assertEqual(report["merge_ready"], "unverified")
         self.assertEqual(len(requested), 3)
+
+
+    def test_dependency_scope_fail_closed(self):
+        from federation_automation.dependency_scope import classify
+        def f(path):
+            return {"filename": path, "status": "modified"}
+        checks = [{"status": "completed", "conclusion": "success"}]
+        archived = f("reports/introspection/20260627-181154/nodes/local/repositories/biozone-harmony-boost/dependencies/package-lock.json")
+        active = f("artifacts/api-server/package.json")
+        self.assertEqual(classify(self.repo, [archived], True, checks), "STALE_SCOPE")
+        self.assertEqual(classify(self.repo, [archived, active], True, checks), "MIXED_SCOPE_REVIEW")
+        self.assertEqual(classify(self.repo, [active], True, checks), "ACTIVE_REVIEW_REQUIRED")
+        self.assertEqual(classify(self.repo, [active], True, []), "CI_BLOCKED")
+        self.assertEqual(classify(self.repo, [active], False, checks), "UNKNOWN_SCOPE")
+        self.assertEqual(classify(self.repo, [f("other/package.json")], True, checks), "UNKNOWN_SCOPE")
+        self.assertEqual(classify(self.repo, [f("lib/identity/package.json")], True, checks), "SECURITY_REVIEW_REQUIRED")
+        self.assertEqual(classify(self.repo, [f("reports/introspection/../package.json")], True, checks), "UNKNOWN_SCOPE")
+        self.assertEqual(classify(self.repo, [f("reports/diagnostics/old/log.txt")], True, checks), "UNKNOWN_SCOPE")
+
+    def test_dependency_audit_uses_exact_head_and_files(self):
+        sha, base = "a" * 40, "b" * 40
+        pr = {"number": 178, "state": "open", "changed_files": 1,
+              "user": {"login": "dependabot[bot]"},
+              "head": {"sha": sha}, "base": {"sha": base}}
+        class FakeAPI:
+            def request(self, method, path, body=None):
+                if method != "GET":
+                    raise AssertionError("Unexpected write")
+                if path.endswith("/AIFT-OS"):
+                    return {"full_name": "AIFreedomTrustFederation/AIFT-OS"}
+                if "/pulls?" in path:
+                    return [pr]
+                if "/check-runs?" in path:
+                    return {"check_runs": [{"head_sha": "c" * 40, "status": "completed", "conclusion": "success", "name": "test"}]}
+                if "/files?" in path:
+                    return [{"filename": "reports/introspection/old/dependencies/package-lock.json", "status": "modified"}]
+                return pr
+        class FakeAuth:
+            def token(self, repo, permissions):
+                return FakeAPI()
+        result = work(self.job(), FakeAuth())["open_pr_sample"][0]
+        self.assertEqual(result["dependency_scope"], "STALE_SCOPE")
+        self.assertEqual(result["checks"], [])
+        self.assertIsNone(result["merge_ready"])
 
     def test_proposals_off_until_explicit_opt_in(self):
         with patch.dict(os.environ, {"AIFT_ENABLE_DOC_PROPOSALS": "0"}):

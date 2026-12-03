@@ -28,7 +28,7 @@ type Server struct {
 	Config config.Config
 	Addr   string
 	// Token is used for Bearer authentication on mutating endpoints.
-	// If empty, a random token is generated and printed at startup.
+	// If empty, protected endpoints fail closed until a token is configured.
 	Token string
 }
 
@@ -39,9 +39,7 @@ func New(cfg config.Config, addr string) Server {
 
 func (s Server) Serve() error {
 	if s.Token == "" {
-		s.Token = generateToken()
-		fmt.Println("Generated API token (set AIFT_API_TOKEN to use a fixed value):")
-		fmt.Println(" ", s.Token)
+		log.Print("AIFT_API_TOKEN is not configured; protected API endpoints are disabled")
 	}
 
 	mux := http.NewServeMux()
@@ -151,13 +149,17 @@ func (s Server) action(fn func() error) http.HandlerFunc {
 // requireAuth wraps a handler with Bearer token authentication.
 func (s Server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		auth := r.Header.Get("Authorization")
-		if auth == "" {
+		if s.Token == "" {
+			http.Error(w, "API authentication is not configured", http.StatusServiceUnavailable)
+			return
+		}
+		parts := strings.Fields(r.Header.Get("Authorization"))
+		if len(r.Header.Values("Authorization")) != 1 || len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="aift-os"`)
 			http.Error(w, "authentication required", http.StatusUnauthorized)
 			return
 		}
-		token := strings.TrimPrefix(auth, "Bearer ")
+		token := parts[1]
 		if subtle.ConstantTimeCompare([]byte(token), []byte(s.Token)) != 1 {
 			http.Error(w, "invalid token", http.StatusForbidden)
 			return
