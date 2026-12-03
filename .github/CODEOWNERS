@@ -1,0 +1,3 @@
+# Trust root for evidence keys. Enrollment is operator-only: changes here need the
+# operator's review once "require code owner review" is on in ruleset 27999767.
+/config/trusted-evidence-keys/ @AIFreedomTrustFederation
