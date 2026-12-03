@@ -320,18 +320,19 @@ class EvidenceAndRecoveryTests(EvidenceBase):
         self.now[0] += 241
         self.assertEqual(self.q.claim()["id"], "inf")  # recovered after lease expiry
 
-    def test_independent_acceptance_verdicts(self):
+    def test_acceptance_without_attestation_is_unauthenticated_not_a_crash(self):
         fake = self.server()
         with self.env(fake.url):
             self.execute(self.inference_job(), work)
         self.q.enqueue("plain", "audit", {"repo": REPO})
         self.execute(self.q.claim(), lambda *_: {"repo": REPO}, signer=None)  # unsigned receipt
-        result = accept(self.db, self.trusted, "host-b")
-        self.assertEqual(result["verdict"], "PASS", result)
-        self.assertEqual([a["execution_id"] for a in result["authenticated"]], ["inf:attempt-1"])
-        self.assertEqual(result["unverified"], ["plain:attempt-1"])
-        self.assertFalse(any(a["credit"] for a in result["authenticated"]))
-        self.assertEqual(accept(self.db, self.trusted, "host-a")["verdict"], "SELF_CHECK")
+        for claimed in (None, "host-b", "host-a"):
+            result = accept(self.db, self.trusted, claimed)
+            self.assertEqual(result["verdict"], "UNAUTHENTICATED", result)
+            self.assertEqual([a["execution_id"] for a in result["authenticated"]], ["inf:attempt-1"])
+            self.assertEqual(result["unverified"], ["plain:attempt-1"])
+            self.assertFalse(any(a["independent"] or a["completed"] or a["credit"]
+                                 for a in result["authenticated"]))
         other = evidence.TrustedKeys([self.ed25519("other").public_pem])
         self.assertEqual(accept(self.db, other, "host-b")["verdict"], "FAIL")
 
@@ -813,27 +814,169 @@ class VerifierSignatureMustFailRegressions(HostKeyBase):
             hostkey.attest_receipt(str(self.vkey), self.r, bad, str(self.registry))
 
 
-class EnrolledAcceptanceTests(EvidenceBase):
-    def test_completed_only_for_enrolled_independent_execution(self):
-        registry = self.dir / "registry"
-        registry.mkdir()
-        (registry / "host-a.pem").write_bytes(self.signer.public_pem)
-        trusted = evidence.TrustedKeys.from_dir(registry)
+class AcceptanceAttestationTests(EvidenceBase):
+    """GPT Release V10.1-ACCEPTANCE-AUTH-01: independence only from signed, enrolled attestations."""
+
+    def setUp(self):
+        super().setUp()
+        self.registry = self.dir / "registry"
+        self.registry.mkdir()
+        self.vsigner = self.ed25519("verifier")
+        (self.registry / "host-a.pem").write_bytes(self.signer.public_pem)
+        (self.registry / "host-b.pem").write_bytes(self.vsigner.public_pem)
+        self.enrolled = evidence.TrustedKeys.from_dir(self.registry)
         fake = self.server()
         with self.env(fake.url):
             self.execute(self.inference_job(), work)
         with patch.dict(os.environ, {"AIFT_ENGINE_DISPATCH": "gpt"}):
             self.execute(self.inference_job("h", provider="engine:gpt"), work)
-        result = accept(self.db, trusted, "host-b")
-        entries = {a["execution_id"]: a for a in result["authenticated"]}
-        self.assertEqual(result["verdict"], "PASS")
+
+    def rows(self):
+        con = sqlite3.connect(self.db)
+        receipts = {json.loads(b)["execution_id"]: json.loads(b)
+                    for (b,) in con.execute("SELECT body FROM receipts")}
+        out = [(receipts[e], {"statement": json.loads(s), "signature": g})
+               for e, s, g in con.execute("SELECT execution_id,statement,signature FROM operation_evidence")]
+        con.close()
+        return out
+
+    def attestations(self, signer=None, **changes):
+        signer = signer or self.vsigner
+        out = {}
+        for receipt, env in self.rows():
+            stmt = dict(evidence.verifier_statement(receipt, env, signer.key_id), **changes)
+            out[receipt["execution_id"]] = {"statement": stmt,
+                                            "signature": signer.sign(evidence.canonical(stmt))}
+        return out
+
+    def entries(self, result):
+        return {a["execution_id"]: a for a in result["authenticated"]}
+
+    def assertNotAuthenticated(self, result):
+        self.assertNotEqual(result["verdict"], "PASS", result)
+        self.assertFalse(any(a["independent"] or a["completed"] or a["credit"]
+                             for a in result["authenticated"]), result)
+
+    def test_positive_enrolled_independent_attestation_passes(self):
+        result = accept(self.db, self.enrolled, None, self.attestations())
+        entries = self.entries(result)
+        self.assertEqual(result["verdict"], "PASS", result)
+        self.assertTrue(entries["inf:attempt-1"]["independent"])
         self.assertTrue(entries["inf:attempt-1"]["completed"])
         self.assertFalse(entries["h:attempt-1"]["completed"])  # handoff never completes
         self.assertFalse(any(a["credit"] for a in result["authenticated"]))  # no claim made
-        self_check = accept(self.db, trusted, "host-a")
-        self.assertFalse(any(a["completed"] for a in self_check["authenticated"]))
-        unenrolled = accept(self.db, self.trusted, "host-b")
-        self.assertFalse(any(a["completed"] for a in unenrolled["authenticated"]))
+        listed = list(self.attestations().values())  # CLI-style list input
+        self.assertEqual(accept(self.db, self.enrolled, "host-b", listed)["verdict"], "PASS")
+
+    def test_must_fail_claimed_only_identity(self):
+        for claimed in ("host-b", "host-c", "anything"):
+            with self.subTest(claimed=claimed):
+                self.assertNotAuthenticated(accept(self.db, self.enrolled, claimed, ()))
+        wrong_claim = accept(self.db, self.enrolled, "host-c", self.attestations())
+        self.assertNotAuthenticated(wrong_claim)  # claim must equal the enrolled attester host
+
+    def test_must_fail_self_verification(self):
+        result = accept(self.db, self.enrolled, None, self.attestations(self.signer))
+        self.assertEqual(result["verdict"], "SELF_CHECK", result)
+        self.assertNotAuthenticated(result)
+
+    def test_must_fail_unenrolled_verifier(self):
+        rogue = self.ed25519("rogue")
+        result = accept(self.db, self.enrolled, None, self.attestations(rogue))
+        self.assertNotAuthenticated(result)
+        loose = evidence.TrustedKeys(list(self.enrolled.keys.values()) + [rogue.public_pem])
+        loose.hosts.update(self.enrolled.hosts)
+        self.assertNotAuthenticated(accept(self.db, loose, None, self.attestations(rogue)))
+
+    def test_must_fail_producer_key_not_enrolled_for_its_worker(self):
+        elsewhere = self.dir / "elsewhere"
+        elsewhere.mkdir()
+        (elsewhere / "host-z.pem").write_bytes(self.signer.public_pem)  # wrong host for host-a
+        (elsewhere / "host-b.pem").write_bytes(self.vsigner.public_pem)
+        trusted = evidence.TrustedKeys.from_dir(elsewhere)
+        result = accept(self.db, trusted, None, self.attestations())
+        self.assertNotAuthenticated(result)
+        self.assertFalse(any(a["enrolled_for_worker"] for a in result["authenticated"]))
+
+    def test_must_fail_replay_to_another_operation(self):
+        mine = self.attestations()
+        swapped = {"inf:attempt-1": mine["h:attempt-1"], "h:attempt-1": mine["inf:attempt-1"]}
+        result = accept(self.db, self.enrolled, None, swapped)
+        self.assertNotAuthenticated(result)
+        self.assertTrue(all(a["attestation_errors"] for a in result["authenticated"]), result)
+        relabeled = {}
+        for eid, att in mine.items():
+            other = "h:attempt-1" if eid == "inf:attempt-1" else "inf:attempt-1"
+            relabeled[eid] = {"statement": dict(att["statement"], execution_id=other),
+                              "signature": att["signature"]}
+        self.assertNotAuthenticated(accept(self.db, self.enrolled, None, relabeled))
+        resigned = accept(self.db, self.enrolled, None,
+                          self.attestations(operation_kind="test"))
+        self.assertNotAuthenticated(resigned)
+
+    def test_must_fail_replay_to_another_sha(self):
+        for field in ("source_sha", "result_sha"):
+            with self.subTest(field=field):
+                self.assertNotAuthenticated(accept(
+                    self.db, self.enrolled, None, self.attestations(**{field: "f" * 40})))
+        mine = self.attestations()
+        tampered = {e: {"statement": dict(a["statement"], source_sha="f" * 40),
+                        "signature": a["signature"]} for e, a in mine.items()}
+        self.assertNotAuthenticated(accept(self.db, self.enrolled, None, tampered))
+        self.assertNotAuthenticated(accept(
+            self.db, self.enrolled, None, self.attestations(evidence_signature_sha256="0" * 64)))
+
+    def test_offline_recovery_still_reports_not_authenticated(self):
+        # Copy of the worker database with no attestation file: reads fine, earns nothing.
+        copy = str(self.dir / "copy.db")
+        src = sqlite3.connect(self.db)
+        dst = sqlite3.connect(copy)
+        src.backup(dst)
+        src.close(); dst.close()
+        result = accept(copy, self.enrolled, "host-b")
+        self.assertEqual(result["verdict"], "UNAUTHENTICATED", result)
+        self.assertFalse(any(a["completed"] or a["credit"] for a in result["authenticated"]))
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(
+            accept(copy, self.enrolled, None, [{"statement": "junk"}, 5, None])["verdict"],
+            "UNAUTHENTICATED")  # malformed attestations never crash acceptance
+
+    def test_credit_follows_attestation_for_a_completion_claim(self):
+        db = str(self.dir / "credit.db")
+        ledger = Ledger(db, clock=lambda: RNOW)
+        r = engine_receipt()  # worker vps-1, repo_modification, claims completion
+        (self.registry / "vps-1.pem").write_bytes(self.signer.public_pem)
+        trusted = evidence.TrustedKeys.from_dir(self.registry)
+        stmt = evidence.statement_for_receipt(r, self.signer.key_id)
+        env = {"statement": stmt, "signature": self.signer.sign(evidence.canonical(stmt))}
+        evidence.ensure_table(ledger.db)
+        ledger.db.commit()
+        ledger.db.execute("BEGIN IMMEDIATE")
+        ledger.record_in_transaction(r, {"verdict": "ACCEPTED", "credit": False})
+        evidence.record_in_transaction(ledger.db, stmt, env["signature"])
+        ledger.db.commit()
+        vstmt = evidence.verifier_statement(r, env, self.vsigner.key_id)
+        att = {"statement": vstmt, "signature": self.vsigner.sign(evidence.canonical(vstmt))}
+        good = accept(db, trusted, None, [att])
+        self.assertEqual((good["verdict"], good["authenticated"][0]["credit"]), ("PASS", True), good)
+        for claimed, atts in (("host-b", ()), (None, [])):
+            bad = accept(db, trusted, claimed, atts)
+            self.assertEqual(bad["verdict"], "UNAUTHENTICATED", bad)
+            self.assertFalse(bad["authenticated"][0]["credit"])
+        self_signed = evidence.verifier_statement(r, env, self.signer.key_id)
+        mine = {"statement": self_signed,
+                "signature": self.signer.sign(evidence.canonical(self_signed))}
+        out = accept(db, trusted, None, [mine])
+        self.assertEqual(out["verdict"], "SELF_CHECK", out)
+        self.assertFalse(out["authenticated"][0]["credit"])
+
+    def test_cli_requires_attestation_file_for_pass(self):
+        from federation_automation import acceptance
+        att = self.dir / "att.json"
+        att.write_text(json.dumps(list(self.attestations().values())))
+        base = ["--db", self.db, "--trusted-keys-dir", str(self.registry)]
+        self.assertEqual(acceptance.main(base + ["--verifier-id", "host-b"]), 5)
+        self.assertEqual(acceptance.main(base + ["--verifier-attestations", str(att)]), 0)
 
 
 if __name__ == "__main__":

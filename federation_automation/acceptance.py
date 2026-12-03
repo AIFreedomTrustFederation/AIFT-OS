@@ -1,19 +1,26 @@
 """Independent host acceptance and execution-before-reporting.
 
 Run on a *different* host from the worker, against a copy of the worker's
-SQLite database and only the worker's public evidence key(s):
+SQLite database, the enrolled public keys, and signed verifier attestations
+(made on an independent enrolled host with `hostkey attest-receipt`):
 
     python3 -B -m federation_automation.acceptance --db copy.sqlite3 \
-        --trusted-keys-dir config/trusted-evidence-keys --verifier-id <this host>
+        --trusted-keys-dir config/trusted-evidence-keys \
+        --verifier-attestations attestations.json
+
+Independence is never taken from a claimed identifier. An execution is
+independent only when an attestation signed by an enrolled verifier key, bound
+to its receipt, operation, exact SHA and producer evidence, passes the same
+`evidence.verifier_errors` rules the receipt credit gate uses.
 
 Verdicts:
-  PASS        ledger chain intact, every receipt structurally valid, every
-              evidence row authentic and bound to its receipt, at least one
-              authenticated execution, and the verifier is not a producer.
-  SELF_CHECK  all checks passed, but the verifier is one of the producers, so
-              this is not independent acceptance.
-  PENDING     nothing failed, but no authenticated execution exists yet.
-  FAIL        any tampering, broken chain, invalid signature or mismatch.
+  PASS            ledger chain intact, every evidence row authentic, and at least one
+                  execution carries a valid independent verifier attestation.
+  SELF_CHECK      attestations exist but were made by the producer (its key or host).
+  UNAUTHENTICATED structurally valid and producer-signed, but no valid independent
+                  attestation: nothing is `completed` and nothing earns credit.
+  PENDING         nothing failed, but no authenticated execution exists yet.
+  FAIL            any tampering, broken chain, invalid signature or mismatch.
 
 Scope: offline evidence acceptance of recorded executions only. It is not a
 live-host, deployment or physical-device acceptance. Reports list only
@@ -27,14 +34,22 @@ import json
 import sqlite3
 import sys
 
-from .evidence import TrustedKeys, verify_statement
+from .evidence import TrustedKeys, verifier_errors, verify_statement
 from .receipts import CREDIT_KINDS, seal, structure
 
 
-def accept(db_path, trusted, verifier_id):
+def accept(db_path, trusted, verifier_id=None, attestations=()):
     db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    if isinstance(attestations, dict):  # explicit execution id -> attestation mapping
+        by_execution = dict(attestations)
+    else:
+        by_execution = {}
+        for item in attestations or ():
+            stmt = item.get("statement") if isinstance(item, dict) else None
+            if isinstance(stmt, dict) and isinstance(stmt.get("execution_id"), str):
+                by_execution[stmt["execution_id"]] = item
     out = {"verdict": "FAIL", "scope": "offline evidence acceptance; not live host, deployment "
-           "or physical acceptance", "verifier": verifier_id,
+           "or physical acceptance", "claimed_verifier": verifier_id,
            "errors": [], "authenticated": [], "unverified": [], "producers": []}
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     if "receipts" not in tables:
@@ -55,7 +70,7 @@ def accept(db_path, trusted, verifier_id):
         producers.add(worker)
         receipts[r.get("execution_id")] = r
     out["producers"] = sorted(producers)
-    evidenced = set()
+    evidenced, self_check = set(), False
     if "operation_evidence" in tables:
         for execution_id, rdigest, kid, stmt_text, signature in db.execute(
                 "SELECT execution_id,receipt_digest,key_id,statement,signature FROM operation_evidence"):
@@ -79,29 +94,37 @@ def accept(db_path, trusted, verifier_id):
             provider = stmt.get("provider")
             executed = not isinstance(provider, dict) or provider.get("executed") is True
             enrolled = trusted.host_of(kid) == receipt["worker"]
-            independent = verifier_id != receipt["worker"]
+            attestation_errors = verifier_errors(
+                receipt, {"statement": stmt, "signature": signature},
+                by_execution.get(execution_id), trusted, verifier_id)
+            independent = enrolled and not attestation_errors
+            if any("producing worker" in e or "producer's key" in e for e in attestation_errors):
+                self_check = True
             out["authenticated"].append({
                 "execution_id": execution_id, "classification": receipt["classification"],
                 "operation": receipt["operation"]["kind"], "provider": receipt["provider"],
                 "repository": receipt["repository"], "receipt_digest": receipt["digest"],
                 "key_id": kid, "enrolled_for_worker": enrolled,
-                # An executed result (local or external) counts as completed only when
-                # signed, enrolled and independently verified; handoffs never do.
-                "completed": receipt["classification"] == "PASS" and executed
-                             and enrolled and independent,
+                # Never from a claimed id: only an enrolled, signed, bound attestation.
+                "independent": independent, "attestation_errors": attestation_errors,
+                # An executed result counts as completed only when signed, enrolled and
+                # independently attested; handoffs never do.
+                "completed": receipt["classification"] == "PASS" and executed and independent,
                 # Engineering credit additionally needs a completion claim of a credit kind.
-                "credit": receipt["classification"] == "PASS" and executed and enrolled
-                          and independent and receipt["claims_completion"] is True
+                "credit": receipt["classification"] == "PASS" and executed and independent
+                          and receipt["claims_completion"] is True
                           and receipt["operation"]["kind"] in CREDIT_KINDS})
     out["unverified"] = sorted(e for e in receipts if e not in evidenced)
     if out["errors"]:
         return out
     if not out["authenticated"]:
         out["verdict"] = "PENDING"
-    elif verifier_id in producers:
+    elif any(a["independent"] for a in out["authenticated"]):
+        out["verdict"] = "PASS"
+    elif self_check:
         out["verdict"] = "SELF_CHECK"
     else:
-        out["verdict"] = "PASS"
+        out["verdict"] = "UNAUTHENTICATED"
     return out
 
 
@@ -110,11 +133,21 @@ def main(argv=None):
     parser.add_argument("--db", required=True)
     parser.add_argument("--trusted-keys-dir", required=True,
                         help="enrolled registry of <host-id>.pem public keys")
-    parser.add_argument("--verifier-id", required=True)
+    parser.add_argument("--verifier-id", help="optional claimed host id; must equal the enrolled "
+                        "host of each attestation key, and never grants independence by itself")
+    parser.add_argument("--verifier-attestations",
+                        help="JSON list of signed verifier attestation envelopes")
     args = parser.parse_args(argv)
-    result = accept(args.db, TrustedKeys.from_dir(args.trusted_keys_dir), args.verifier_id[:120])
+    attestations = []
+    if args.verifier_attestations:
+        with open(args.verifier_attestations, encoding="utf-8") as handle:
+            attestations = json.loads(handle.read(4 * 1024 * 1024))
+        if not isinstance(attestations, list):
+            attestations = [attestations]
+    result = accept(args.db, TrustedKeys.from_dir(args.trusted_keys_dir),
+                    args.verifier_id[:120] if args.verifier_id else None, attestations)
     print(json.dumps(result, sort_keys=True))
-    return {"PASS": 0, "SELF_CHECK": 4, "PENDING": 3}.get(result["verdict"], 1)
+    return {"PASS": 0, "SELF_CHECK": 4, "PENDING": 3, "UNAUTHENTICATED": 5}.get(result["verdict"], 1)
 
 
 if __name__ == "__main__":
