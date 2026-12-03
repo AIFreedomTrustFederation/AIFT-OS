@@ -2,6 +2,10 @@ version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
+    # Preserve historical evidence; maintain dependencies in their source repositories.
+    exclude-paths:
+      - "reports/introspection/**"
+      - "reports/diagnostics/**"
     schedule:
       interval: "weekly"
       day: "monday"
