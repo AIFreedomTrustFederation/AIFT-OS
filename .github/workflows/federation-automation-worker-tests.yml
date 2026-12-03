@@ -8,9 +8,12 @@ on:
       - 'federation_automation/**'
       - 'tests/test_federation_automation_core.py'
       - 'tests/test_federation_automation_supervisor.py'
+      - 'tests/test_federation_automation_v101.py'
+      - 'tests/test_dependency_reconciliation.py'
       - 'tests/test_execution_receipts.py'
       - 'schemas/execution-receipt.v1.schema.json'
       - 'tests/test_bootstrap_local_app_key.py'
+      - 'config/trusted-evidence-keys/**'
       - 'scripts/bootstrap_local_app_key.py'
       - 'scripts/setup_federation_evidence.py'
       - 'docs/federation-automation-worker.md'
@@ -22,6 +25,8 @@ on:
       - 'federation_automation/**'
       - 'tests/test_federation_automation_core.py'
       - 'tests/test_federation_automation_supervisor.py'
+      - 'tests/test_federation_automation_v101.py'
+      - 'tests/test_dependency_reconciliation.py'
       - 'tests/test_execution_receipts.py'
       - 'schemas/execution-receipt.v1.schema.json'
 permissions:
@@ -46,8 +51,12 @@ jobs:
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_SHA"
           printf 'Verified source SHA: %s\n' "$actual" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install cryptography (in-process Ed25519 verify; no key temp files)
+        run: python -m pip install --disable-pip-version-check 'cryptography>=42,<47'
       - run: python -B -m unittest discover -s tests -p test_federation_automation_core.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_supervisor.py -v
+      - run: python -B -m unittest discover -s tests -p test_federation_automation_v101.py -v
+      - run: python -B -m unittest discover -s tests -p test_dependency_reconciliation.py -v
       - run: python -B -m unittest discover -s tests -p test_execution_receipts.py -v
       - run: python -B -m unittest discover -s tests -p test_bootstrap_local_app_key.py -v
       - run: PYTHONPYCACHEPREFIX="$RUNNER_TEMP/aift-pyc" python -m compileall -q federation_automation

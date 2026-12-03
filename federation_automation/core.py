@@ -25,6 +25,20 @@ DOC = re.compile(r"docs/[A-Za-z0-9_./-]+\.md\Z")
 SENSITIVE = re.compile(r"governan|doctrin|constitut|trust|identit|secur|policy|credential|deploy|finance|legal|auth|secret", re.I)
 
 
+JOB_KINDS = ("audit", "doc_format", "inference", "reconcile")
+EXTERNAL_ATTEMPT_LIMIT = 3
+EXTERNAL_PROVIDER_NAMES = frozenset(("openai", "anthropic"))
+
+
+def external_job(job):
+    return job["kind"] == "inference" and json.loads(job["payload"]).get("provider") in EXTERNAL_PROVIDER_NAMES
+
+
+def bounded_job(job):
+    return job["kind"] == "reconcile" or external_job(job)
+PROVIDER = re.compile(r"aetherion-local|openai|anthropic|engine:(?:gpt|claude)\Z")
+
+
 class Blocked(Exception):
     pass
 
@@ -46,6 +60,18 @@ def doc_ok(path):
             ".." in path.split("/") or SENSITIVE.search(path)):
         raise Blocked("Not approved for routine Markdown formatting")
     return path
+
+
+def inference_ok(payload):
+    """Bounded local inference request; providers are allow-listed, never arbitrary URLs."""
+    if (not isinstance(payload, dict) or set(payload) - {"repo", "prompt", "provider", "max_tokens"}
+            or not isinstance(payload.get("prompt"), str) or not 0 < len(payload["prompt"]) <= 32768
+            or not PROVIDER.fullmatch(str(payload.get("provider", "aetherion-local")))):
+        raise Blocked("Invalid inference request")
+    tokens = payload.get("max_tokens", 512)
+    if not isinstance(tokens, int) or isinstance(tokens, bool) or not 1 <= tokens <= 4096:
+        raise Blocked("Invalid inference request")
+    return payload
 
 
 def signature_ok(secret, body, header):
@@ -207,9 +233,18 @@ class Queue:
 
     def _enqueue(self, ident, kind, payload):
         """Admit a job inside the caller's serialized transaction."""
-        if kind not in ("audit", "doc_format") or not isinstance(ident, str) or len(ident) > 180:
+        if kind not in JOB_KINDS or not isinstance(ident, str) or len(ident) > 180:
             raise Blocked("Unknown job")
         repo_ok(payload["repo"])
+        if kind == "inference":
+            inference_ok(payload)
+        if kind == "reconcile":
+            from .reconciliation import validate_job
+            validate_job(payload)
+            pending = self.db.execute("SELECT payload FROM jobs WHERE kind='reconcile'"
+                                      " AND state IN ('queued','retry','running')").fetchall()
+            if any(json.loads(row["payload"])["pr_number"] == payload["pr_number"] for row in pending):
+                return False
         if self.db.execute("SELECT 1 FROM jobs WHERE id=?", (ident,)).fetchone():
             return False
         # Coalesce recurring audits while the previous window is still unresolved.
@@ -259,15 +294,24 @@ class Queue:
             if self.paused():
                 return None
             expired = self.db.execute(
-                "SELECT id,attempts FROM jobs WHERE state='running' AND lease<=?", (now,)).fetchall()
+                "SELECT id,kind,payload,attempts FROM jobs WHERE state='running' AND lease<=?", (now,)).fetchall()
             for item in expired:
-                state = "retry"
+                state = "dead" if bounded_job(item) and item["attempts"] >= EXTERNAL_ATTEMPT_LIMIT else "retry"
                 self.db.execute(
                     "UPDATE jobs SET state=?,due=?,lease=0,updated=?,result=? WHERE id=?",
-                    (state, now + (0 if item["attempts"] == 1 else min(3600, 10 * 2 ** min(9, item["attempts"] - 1))), now,
+                    (state, now + (0 if state == "dead" or item["attempts"] == 1 else min(3600, 10 * 2 ** min(9, item["attempts"] - 1))), now,
                      json.dumps({"error_type": "WorkerInterrupted"}), item["id"]))
                 self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
                                 (now, state, item["id"], "WorkerInterrupted"))
+            # Imported or pre-upgrade external jobs must obey the same durable cap.
+            for item in self.db.execute("SELECT id,kind,payload,attempts FROM jobs"
+                                        " WHERE kind IN ('inference','reconcile') AND state IN ('queued','retry')"
+                                        " AND attempts>=?", (EXTERNAL_ATTEMPT_LIMIT,)).fetchall():
+                if bounded_job(item):
+                    self.db.execute("UPDATE jobs SET state='dead',lease=0,due=?,updated=?,result=? WHERE id=?",
+                                    (now, now, json.dumps({"error_type": "AttemptLimitReached"}), item["id"]))
+                    self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                                    (now, "dead", item["id"], "AttemptLimitReached"))
             row = self.db.execute(
                 "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?"
                 " ORDER BY due,id LIMIT 1", (now,)).fetchone()
@@ -289,7 +333,13 @@ class Queue:
     def finish(self, job, result=None, error=None, on_finish=None):
         attempt = job["attempts"] + 1
         state = "done" if error is None else "retry"
-        delay = 0 if error is None else min(3600, 10 * 2 ** min(9, attempt - 1))
+        # A non-network Blocked result is deterministic (policy, auth, malformed
+        # response). Stop immediately; transient/ambiguous errors consume the cap.
+        if error is not None and bounded_job(job) and (
+                attempt >= EXTERNAL_ATTEMPT_LIMIT or
+                (isinstance(error, Blocked) and "network" not in str(error).lower())):
+            state = "dead"
+        delay = min(3600, 10 * 2 ** min(9, attempt - 1)) if state == "retry" else 0
         safe = result if error is None else {"error_type": type(error).__name__,
                                               "http_status": getattr(error, "status", None)}
         now = self.clock()
@@ -330,7 +380,10 @@ def receive(queue, event, payload, delivery_id):
         return reason if queue.delivery(delivery_id) else "duplicate_delivery"
 
     sender = payload.get("sender") or {}
-    if sender.get("type") == "Bot" or str(sender.get("login", "")).endswith("[bot]"):
+    pr = payload.get("pull_request") or {}
+    dependabot = (event == "pull_request" and sender.get("login") == "dependabot[bot]"
+                  and (pr.get("user") or {}).get("login") == "dependabot[bot]")
+    if not dependabot and (sender.get("type") == "Bot" or str(sender.get("login", "")).endswith("[bot]")):
         return ignored("bot_ignored")
     name = repo_ok((payload.get("repository") or {}).get("full_name"))
     if event == "push":
@@ -345,6 +398,12 @@ def receive(queue, event, payload, delivery_id):
         return ignored("ignored_event")
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise Blocked("Invalid exact-head commit")
+    if dependabot:
+        number = pr.get("number")
+        if type(number) is not int or number <= 0:
+            raise Blocked("Invalid dependency PR number")
+        return queue.enqueue_delivery(delivery_id, f"audit:{name}:{number}:{sha}",
+                                      {"repo": name, "head": sha, "pr_number": number})
     return queue.enqueue_delivery(delivery_id, "audit:" + name + ":" + sha,
                                   {"repo": name, "head": sha})
 
@@ -378,23 +437,57 @@ def instruction_sources(api, repo, path, base):
 def work(job, auth, write_repos=frozenset()):
     data = json.loads(job["payload"])
     name = repo_ok(data["repo"])
+    if job["kind"] == "reconcile":
+        from .reconciliation import collect, validate_job
+        validate_job(data)
+        return collect(auth, data["pr_number"], data["head"], data["base"])
     if job["kind"] == "audit":
+        from .reconciliation import candidate_path
         api = auth.token(name, READ)
         meta = api.request("GET", "/repos/" + name)
         if meta.get("full_name") != name:
             raise Blocked("Repository identity mismatch")
-        prs = api.request("GET", f"/repos/{name}/pulls?state=open&per_page=15")
+        prs, coverage_complete = [], False
+        target = data.get("pr_number")
+        if target is not None:
+            if type(target) is not int or target <= 0:
+                raise Blocked("Invalid dependency PR number")
+            pr = api.request("GET", f"/repos/{name}/pulls/{target}")
+            if (pr.get("number") != target or pr.get("state") != "open" or
+                    pr.get("head", {}).get("sha") != data.get("head")):
+                return {"repo": name, "open_pr_sample": [], "audit_status": "superseded",
+                        "coverage_complete": False, "merge_ready": "unverified"}
+            prs = [pr]
+        else:
+            # Bounded scan; a full final page or duplicate PR means coverage is
+            # not established. This is read-only, never an integration gate.
+            seen = set()
+            for page in range(1, 6):
+                suffix = "" if page == 1 else f"&page={page}"
+                batch = api.request("GET", f"/repos/{name}/pulls?state=open&per_page=15" + suffix)
+                if not isinstance(batch, list) or len(batch) > 15:
+                    raise Blocked("Invalid pull request page")
+                for pr in batch:
+                    number = pr.get("number")
+                    if type(number) is not int or number in seen:
+                        raise Blocked("Duplicate or invalid pull request page record")
+                    seen.add(number)
+                    prs.append(pr)
+                if len(batch) < 15:
+                    coverage_complete = True
+                    break
         reports = []
-        for pr in prs[:15]:
+        for pr in prs:
             sha = pr.get("head", {}).get("sha", "")
             if not re.fullmatch(r"[0-9a-f]{40}", sha):
+                coverage_complete = False
                 continue
             checks = api.request("GET", f"/repos/{name}/commits/{sha}/check-runs?per_page=100")
             runs = checks.get("check_runs", [])
             exact_checks = [{"name": c.get("name"), "status": c.get("status"),
                              "conclusion": c.get("conclusion")}
                             for c in runs if c.get("head_sha") == sha]
-            scope = None
+            scope, reconcile = None, False
             author = (pr.get("user") or {}).get("login")
             if author == "dependabot[bot]" and type(pr.get("number")) is int:
                 number = pr["number"]
@@ -412,14 +505,27 @@ def work(job, auth, write_repos=frozenset()):
                             after.get("base", {}).get("sha") == pr.get("base", {}).get("sha") and
                             before.get("changed_files") == after.get("changed_files") == len(files))
                 scope = classify_dependency_scope(name, files, complete, exact_checks)
+                reconcile = candidate_path(name, files, scope)
             reports.append({"number": pr.get("number"), "head_sha": sha, "draft": pr.get("draft"),
                             "base_sha": pr.get("base", {}).get("sha"),
                             "checks": [{"name": c.get("name"), "status": c.get("status"),
                                         "conclusion": c.get("conclusion")}
                                        for c in runs if c.get("head_sha") == sha],
                             "checks_truncated": len(runs) >= 100, "dependency_scope": scope,
+                            "reconciliation_candidate": reconcile,
                             "merge_ready": None})
-        return {"repo": name, "open_pr_sample": reports, "merge_ready": "unverified"}
+        return {"repo": name, "open_pr_sample": reports, "coverage_complete": coverage_complete,
+                "audit_status": "targeted" if target is not None else "bounded_scan",
+                "merge_ready": "unverified"}
+    if job["kind"] == "inference":
+        from .providers import Registry  # local import: providers depends on core
+        request = inference_ok(data)
+        # No fallback: the job runs only on the provider it names (default local).
+        provider = Registry.from_env().get(request.get("provider", "aetherion-local"), name)
+        result = provider.complete(request["prompt"], request.get("max_tokens", 512))
+        if isinstance(result.get("content"), str):
+            result["content"] = result["content"][:8192]  # bounded durable evidence
+        return {"repo": name, **result}
     if job["kind"] != "doc_format":
         raise Blocked("Unsupported operation")
     if os.getenv("AIFT_ENABLE_DOC_PROPOSALS") != "1" or name not in write_repos:
@@ -443,22 +549,66 @@ def work(job, auth, write_repos=frozenset()):
     head = "aift-automation/docfmt-" + hashlib.sha256(
         (name + ":" + path + ":" + base).encode()).hexdigest()[:16]
     write = auth.token(name, WRITE)
+    proposal = {"name": name, "branch": branch, "head": head, "base": base, "path": path,
+                "fixed": fixed, "blob": item["sha"], "sources": sources}
     try:
         write.request("POST", f"/repos/{name}/git/refs",
                       {"ref": "refs/heads/" + head, "sha": base})
     except ApiError as error:
-        if error.status == 422:
-            return {"outcome": "already_proposed", "branch": head}
-        raise
-    write.request("PUT", f"/repos/{name}/contents/{quote(path)}", {
+        if error.status != 422:
+            raise
+        # The deterministic branch already exists: an earlier attempt may have
+        # stopped after creating the ref, after the commit, or after the PR.
+        return resume_proposal(read, write, proposal)
+    _commit_fix(write, proposal)
+    return _open_draft(write, proposal, "draft_pr")
+
+
+def _commit_fix(write, p):
+    write.request("PUT", f"/repos/{p['name']}/contents/{quote(p['path'])}", {
         "message": "docs: normalize Markdown trailing whitespace",
-        "branch": head, "sha": item["sha"],
-        "content": base64.b64encode(fixed.encode()).decode()})
-    pr = write.request("POST", f"/repos/{name}/pulls", {
-        "head": head, "base": branch, "draft": True,
+        "branch": p["head"], "sha": p["blob"],
+        "content": base64.b64encode(p["fixed"].encode()).decode()})
+
+
+def _open_draft(write, p, outcome):
+    pr = write.request("POST", f"/repos/{p['name']}/pulls", {
+        "head": p["head"], "base": p["branch"], "draft": True,
         "title": "docs: normalize safe Markdown whitespace",
-        "body": "Bounded whitespace-only automation; exact-head CI and human review required. No merge/deploy. Verified instruction SHA sources: " + json.dumps(sources, sort_keys=True)})
+        "body": "Bounded whitespace-only automation; exact-head CI and human review required. No merge/deploy. Verified instruction SHA sources: " + json.dumps(p["sources"], sort_keys=True)})
     if not pr.get("draft") or not pr.get("html_url"):
         raise Blocked("Draft PR could not be verified")
-    return {"outcome": "draft_pr", "url": pr["html_url"], "number": pr.get("number"),
-            "base_sha": base}
+    return {"outcome": outcome, "url": pr["html_url"], "number": pr.get("number"),
+            "base_sha": p["base"]}
+
+
+def resume_proposal(read, write, p):
+    """Idempotently finish an interrupted draft proposal; never overwrite divergent work."""
+    name, head, base = p["name"], p["head"], p["base"]
+    pulls = read.request("GET", f"/repos/{name}/pulls?state=all&per_page=5&head="
+                         + quote(OWNER + ":" + head, safe=""))
+    for pr in pulls if isinstance(pulls, list) else []:
+        if (pr.get("head") or {}).get("ref") != head:
+            continue
+        # A closed proposal is a human decision: report it, never reopen or recreate it.
+        return {"outcome": "already_proposed", "branch": head, "url": pr.get("html_url"),
+                "number": pr.get("number"), "state": pr.get("state"), "base_sha": base}
+    ref = read.request("GET", f"/repos/{name}/git/ref/heads/{quote(head, safe='/')}")
+    tip = (ref.get("object") or {}).get("sha", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", tip):
+        raise Blocked("Existing proposal branch could not be verified")
+    if tip == base:  # Ref created, commit never written.
+        _commit_fix(write, p)
+        return _open_draft(write, p, "draft_pr_recovered")
+    cmp_ = read.request("GET", f"/repos/{name}/compare/{base}...{tip}")
+    files = [f.get("filename") for f in cmp_.get("files") or []]
+    if cmp_.get("status") != "ahead" or cmp_.get("ahead_by") != 1 or files != [p["path"]]:
+        raise Blocked("Existing proposal branch diverged; human review required")
+    item = read.request("GET", f"/repos/{name}/contents/{quote(p['path'])}?ref={tip}")
+    try:
+        current = base64.b64decode(item["content"]).decode("utf-8")
+    except (KeyError, TypeError, UnicodeError, ValueError):
+        raise Blocked("Existing proposal content could not be verified") from None
+    if current != p["fixed"]:
+        raise Blocked("Existing proposal branch diverged; human review required")
+    return _open_draft(write, p, "draft_pr_recovered")

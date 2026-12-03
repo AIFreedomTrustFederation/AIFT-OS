@@ -9,8 +9,10 @@ import socket
 import threading
 import time
 
-from .core import (App, Blocked, OWNER, Queue, READ, doc_ok, read_private,
+from .core import (App, Blocked, OWNER, Queue, READ, doc_ok, inference_ok, read_private,
                    receive, repo_ok, signature_ok, work)
+from . import evidence, reconciliation
+from .checkpoint import export_checkpoint, import_checkpoint
 from .receipts import Ledger, job_receipt, verify
 from .supervisor import supervised_work
 
@@ -22,8 +24,14 @@ def worker_id():
     return "worker-" + hashlib.sha256(socket.gethostname().encode()).hexdigest()[:12]
 
 
-def run_job(queue, ledger, job, auth, write_repos, worker, clock=time.time, executor=None):
-    """Execute one claimed job and record a self-verified execution receipt."""
+def run_job(queue, ledger, job, auth, write_repos, worker, clock=time.time, executor=None,
+            signer=None):
+    """Execute one claimed job, then record its receipt (and signed evidence) atomically.
+
+    Execution happens before any report exists: the receipt and, when a host
+    evidence key is configured, the operation-bound signature are created only
+    from the finished attempt, inside the same transaction as the job state.
+    """
     started, outcome, error = clock(), None, None
     try:
         outcome = (executor or work)(job, auth, write_repos)
@@ -41,9 +49,20 @@ def run_job(queue, ledger, job, auth, write_repos, worker, clock=time.time, exec
         if verdict["verdict"] != "ACCEPTED" or verdict["credit"]:
             raise Blocked("Local execution receipt not accepted without credit")
         tx_ledger.record_in_transaction(receipt, verdict)
+        if signer is not None:
+            stmt = evidence.statement(receipt, job, outcome, signer.key_id)
+            evidence.record_in_transaction(connection, stmt,
+                                           signer.sign(evidence.canonical(stmt)))
+        if state == "done" and error is None:
+            if job["kind"] == "audit":
+                reconciliation.enqueue_from_audit(queue, outcome)
+            elif job["kind"] == "reconcile":
+                reconciliation.record_in_transaction(connection, outcome)
         recorded.extend((receipt, verdict))
 
-    # An exception rolls back the status, audit entry and receipt together.
+    if signer is not None:
+        evidence.ensure_table(queue.db)  # DDL must run outside the job transaction
+    # An exception rolls back the status, audit entry, receipt and evidence together.
     # The existing lease recovery mechanism will retry the unfinished job.
     state = queue.finish(job, result=outcome, error=error, on_finish=persist_receipt)
     return state, recorded[0], recorded[1]
@@ -126,6 +145,11 @@ def schedule(queue, auth, seconds):
     queue.set("last_scheduled", time.time())
 
 
+def load_signer():
+    path = os.getenv("AIFT_EVIDENCE_KEY_FILE", "")
+    return evidence.Signer(path) if path else None
+
+
 def daemon(args):
     secret = read_private(os.getenv("AIFT_WEBHOOK_SECRET_FILE", "")).rstrip(b"\r\n")
     if not 32 <= len(secret) <= 256:
@@ -136,6 +160,7 @@ def daemon(args):
                    os.getenv("AIFT_WRITE_REPOS", "").split(",") if s.strip()}
     queue = Queue(args.db)
     ledger, worker = Ledger(args.db), worker_id()
+    signer = load_signer()  # optional; a configured but invalid key fails closed here
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(args.db, secret))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -156,7 +181,8 @@ def daemon(args):
                 if job:
                     run_job(queue, ledger, job, auth, write_repos, worker,
                             executor=lambda j, a, r: supervised_work(
-                                queue, j, a, r, timeout=args.job_timeout))
+                                queue, j, a, r, timeout=args.job_timeout),
+                            signer=signer)
                 else:
                     time.sleep(3)
             except Exception:
@@ -175,8 +201,18 @@ def main(argv=None):
     parser.add_argument("--job-timeout", type=int, choices=range(30, 1801), default=300,
                         metavar="30..1800", help="hard per-attempt deadline in seconds")
     sub = parser.add_subparsers(dest="action", required=True)
-    for cmd in ("run", "status", "pause", "resume", "check-auth", "receipts"):
+    for cmd in ("run", "status", "pause", "resume", "check-auth", "receipts",
+                "evidence-public-key", "providers"):
         sub.add_parser(cmd)
+    infer = sub.add_parser("enqueue-inference")
+    infer.add_argument("--repo", required=True)
+    infer.add_argument("--prompt-file", required=True)
+    infer.add_argument("--provider", default="aetherion-local")
+    infer.add_argument("--max-tokens", type=int, default=512)
+    sub.add_parser("checkpoint-export").add_argument("--out", required=True)
+    imp = sub.add_parser("checkpoint-import")
+    imp.add_argument("--file", required=True)
+    imp.add_argument("--trusted-keys-dir", default="config/trusted-evidence-keys")
     audit = sub.add_parser("enqueue-audit")
     audit.add_argument("--repo", required=True)
     docs = sub.add_parser("enqueue-doc-format")
@@ -201,7 +237,34 @@ def main(argv=None):
                           "recent": [dict(zip(("execution_id", "classification", "verdict",
                                                "credit", "digest"), r)) for r in rows]}))
         return
+    if args.action == "evidence-public-key":
+        signer = load_signer()
+        if signer is None:
+            raise Blocked("AIFT_EVIDENCE_KEY_FILE not configured")
+        print(json.dumps({"key_id": signer.key_id, "public_pem": signer.public_pem.decode()}))
+        return
+    if args.action == "providers":
+        from .providers import Registry
+        print(json.dumps(Registry.from_env().status(), sort_keys=True))
+        return
     queue = Queue(args.db)
+    if args.action == "checkpoint-export":
+        signer = load_signer()
+        if signer is None:
+            raise Blocked("AIFT_EVIDENCE_KEY_FILE not configured")
+        envelope = export_checkpoint(queue, signer, worker_id())
+        fd = os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as handle:
+            json.dump(envelope, handle, sort_keys=True)
+        print(json.dumps({"exported": len(envelope["bundle"]["jobs"]),
+                          "key_id": envelope["bundle"]["key_id"]}))
+        return
+    if args.action == "checkpoint-import":
+        with open(args.file, encoding="utf-8") as handle:
+            envelope = json.loads(handle.read(4 * 1024 * 1024))
+        print(json.dumps(import_checkpoint(
+            queue, envelope, evidence.TrustedKeys.from_dir(args.trusted_keys_dir))))
+        return
     if args.action == "pause":
         queue.set("paused", "1")
     elif args.action == "resume":
@@ -210,6 +273,13 @@ def main(argv=None):
         name = repo_ok(args.repo)
         queue.enqueue("manual:audit:" + name + ":" + str(time.time_ns()),
                       "audit", {"repo": name})
+    elif args.action == "enqueue-inference":
+        with open(args.prompt_file, encoding="utf-8") as handle:
+            prompt = handle.read(32769)
+        payload = inference_ok({"repo": repo_ok(args.repo), "prompt": prompt,
+                                "provider": args.provider, "max_tokens": args.max_tokens})
+        queue.enqueue("manual:inference:" + payload["repo"] + ":" + str(time.time_ns()),
+                      "inference", payload)
     elif args.action == "enqueue-doc-format":
         name, path = repo_ok(args.repo), doc_ok(args.path)
         queue.enqueue("manual:docfmt:" + name + ":" + path + ":" + str(time.time_ns()),
