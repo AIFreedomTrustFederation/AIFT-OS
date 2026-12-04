@@ -117,5 +117,44 @@ class PlatformCompatibilityTests(unittest.TestCase):
         )
 
 
+    def test_atomic_publication_without_os_link(self):
+        """Exercise Android fallback even on Linux."""
+        from unittest.mock import patch
+
+        source = self.root / "fallback-source"
+        target = self.root / "fallback-target"
+
+        source.write_bytes(b"original")
+        source.chmod(0o600)
+
+        with patch.object(os, "link", None, create=True):
+
+            hostkey._publish_key_noreplace(
+                source, target
+            )
+
+            self.assertEqual(
+                target.read_bytes(), b"original"
+            )
+
+            self.assertEqual(
+                target.stat().st_mode & 0o777,
+                0o600
+            )
+
+            replacement = self.root / "fallback-new"
+            replacement.write_bytes(b"replacement")
+
+            with self.assertRaises(FileExistsError):
+
+                hostkey._publish_key_noreplace(
+                    replacement, target
+                )
+
+            self.assertEqual(
+                target.read_bytes(), b"original"
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
