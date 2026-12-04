@@ -504,33 +504,7 @@ def loose_plan(root):
             require(gittext(repo, 'rev-parse', '--show-object-format') == 'sha1', 'unsupported object format')
             # Do not walk partial clones: missing trees might trigger a fetch
             # on older Git versions despite GIT_NO_LAZY_FETCH.
-            partial = git(repo, 'config', '--get-regexp', r'^(extensions\.partialclone|remote\..*\.promisor)
-    parser=argparse.ArgumentParser(description='AIFT V24 bounded incremental source publication (no automatic merges or pulls).')
-    subs=parser.add_subparsers(dest='command',required=True)
-    p=subs.add_parser('plan');p.add_argument('--root',type=Path,default=Path.home()/'AIFT-Federation/repos');p.add_argument('--repo');p.add_argument('--path',action='append',help='Select exact path; requires --repo')
-    p=subs.add_parser('loose-plan');p.add_argument('--root',type=Path,default=Path.home()/'AIFT-Federation/repos')
-    p=subs.add_parser('publish');p.add_argument('approval_sha256')
-    p=subs.add_parser('commissioning');p.add_argument('--reviewed',action='store_true')
-    args=parser.parse_args()
-    if args.command=='loose-plan':
-        return loose_plan(args.root)
-    if args.command=='commissioning':
-        sys.argv=[sys.argv[0]]+(['--reviewed'] if args.reviewed else [])
-        return main()
-    path=plan_path(); lock=path.with_suffix('.lock')
-    fd=os.open(lock,os.O_RDWR|os.O_CREAT|getattr(os,'O_NOFOLLOW',0),0o600)
-    with os.fdopen(fd,'w') as stream:
-        fcntl.flock(stream,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        if args.command=='plan':
-            require(not args.path or args.repo,'--path requires --repo')
-            write_plan(args.root.resolve(),args.repo,args.path);return 0
-        return publish_plan(args.approval_sha256)
-
-if __name__=='__main__':
-    try: sys.exit(v24_main())
-    except (Blocked,OSError,ValueError,KeyError,subprocess.SubprocessError,SyntaxError) as exc:
-        print('BLOCKED:',str(exc) if isinstance(exc,Blocked) else type(exc).__name__,file=sys.stderr);sys.exit(2)
-, check=False)
+            partial = git(repo, 'config', '--get-regexp', r'^(extensions\.partialclone|remote\..*\.promisor)$', check=False)
             require(partial.returncode == 1, 'partial clone or config check failed')
             symbolic = git(repo, 'symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD', check=False)
             if symbolic.returncode == 0:
@@ -575,9 +549,12 @@ def v24_main():
     parser=argparse.ArgumentParser(description='AIFT V24 bounded incremental source publication (no automatic merges or pulls).')
     subs=parser.add_subparsers(dest='command',required=True)
     p=subs.add_parser('plan');p.add_argument('--root',type=Path,default=Path.home()/'AIFT-Federation/repos');p.add_argument('--repo');p.add_argument('--path',action='append',help='Select exact path; requires --repo')
+    p=subs.add_parser('loose-plan');p.add_argument('--root',type=Path,default=Path.home()/'AIFT-Federation/repos')
     p=subs.add_parser('publish');p.add_argument('approval_sha256')
     p=subs.add_parser('commissioning');p.add_argument('--reviewed',action='store_true')
     args=parser.parse_args()
+    if args.command=='loose-plan':
+        return loose_plan(args.root)
     if args.command=='commissioning':
         sys.argv=[sys.argv[0]]+(['--reviewed'] if args.reviewed else [])
         return main()
