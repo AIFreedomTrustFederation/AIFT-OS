@@ -456,7 +456,7 @@ def publish_plan(approval):
     return 2 if any(x['status']=='HELD' for x in results) else 0
 
 
-def loose_plan(root):
+def loose_plan(root, emit=True):
     """Compare small loose sources to cached default-branch Git blob IDs.
 
     Local evidence only: matching blob IDs are candidates, not authorization
@@ -537,11 +537,199 @@ def loose_plan(root):
         item['same_loose_content'] = [p for p in by_hash[item['sha256']] if p != item['path']]
         item['status'] = 'CACHED_GIT_MATCH' if item['matches'] else 'OWNERSHIP_REVIEW'
         item.pop('blob')
-    print(json.dumps({'status': 'LOOSE_PLAN_ONLY', 'repos_scanned': scanned,
-                      'repos_skipped': skipped, 'source_bytes': total,
-                      'candidates': candidates, 'held': held,
-                      'remote_verified': False, 'files_deleted': False,
-                      'uploads': 0}, indent=2))
+    report = {'status': 'LOOSE_PLAN_ONLY', 'repos_scanned': scanned,
+              'repos_skipped': skipped, 'source_bytes': total,
+              'candidates': candidates, 'held': held,
+              'remote_verified': False, 'files_deleted': False, 'uploads': 0}
+    if not emit:
+        return report
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+# Proposed ownership of reviewable source only. No destructive repair, credential
+# setup, reports, or running service files are automatically selected.
+IMPORT_OWNERS = {
+    'aift-discover.sh': 'AIFT-OS',
+    'aift-federation-audit.sh': 'AIFT-OS',
+    'aift-healthcheck.sh': 'AIFT-OS',
+    'aift-sync-all.sh': 'AIFT-OS',
+    'aift-v21-sync.sh': 'AIFT-OS',
+    'aift-v21-verify.sh': 'AIFT-OS',
+    'install-aift-aliases.sh': 'AIFT-OS',
+    'install-aift-cli.sh': 'AIFT-OS',
+    'install-aift-federation-command.sh': 'AIFT-OS',
+    'upgrade-aift-cli.sh': 'AIFT-OS',
+    'aift-tools/aift-repo-review.sh': 'AIFT-OS',
+    'aift-ci-runner-v3.sh': 'AIFT-Forge',
+    'aift-ci-termux.sh': 'AIFT-Forge',
+    'aift-bootstrap.sh': 'AIFT-Genesis',
+    'bootstrap_aift_genesis.sh': 'AIFT-Genesis',
+    'setup-aetherion-tools.sh': 'AIFT-Runtime',
+    'aift-tools/aift-storage-review.sh': 'VPS',
+    'aift-tools/aift-storage-audit.sh': 'VPS',
+    'wire-aift-federation-metadata.sh': '.github',
+    'aift-pages-auto.sh': 'www.aifreedomtrust.com',
+    'setup-federation-pages-termux.sh': 'www.aifreedomtrust.com',
+}
+
+
+def ownership_batch(root, selected):
+    """Plan new archive paths, not replacement or activation of operational code."""
+    audit = loose_plan(root, emit=False)
+    by_path = {x['path']: x for x in audit['candidates']}
+    scanned = {x['repo']: x['commit'] for x in audit['repos_scanned']}
+    proposals = []
+    for item in audit['candidates']:
+        owner = IMPORT_OWNERS.get(item['path'])
+        status = 'CACHED_GIT_MATCH' if item['matches'] else (
+            'PROPOSED' if owner else 'MANUAL_REVIEW')
+        proposals.append({'source': item['path'], 'sha256': item['sha256'],
+                          'bytes': item['bytes'], 'owner': owner, 'status': status})
+    require(len(selected) == len(set(selected)), 'duplicate selection')
+    require(len(selected) <= COUNT_LIMIT, 'too many selections')
+    if selected:
+        require(not audit['repos_skipped'], 'incomplete duplicate inventory')
+    groups = {}
+    seen = set()
+    total = 0
+    for name in sorted(selected):
+        require(name in IMPORT_OWNERS and name in by_path, 'unmapped or held source: '+name)
+        item = by_path[name]
+        require(not item['matches'], 'cached canonical copy exists: '+name)
+        require(not item['same_loose_content'], 'ambiguous loose duplicate: '+name)
+        raw, _ = read_candidate(Path.home(), name)
+        require(sha(raw) == item['sha256'] and len(raw) == item['bytes'], 'source changed')
+        source_scan(name, raw)
+        require(blob_id(raw) not in seen, 'duplicate source content')
+        seen.add(blob_id(raw))
+        total += len(raw)
+        require(total <= LIMIT, 'source batch limit exceeded')
+        owner = IMPORT_OWNERS[name]
+        identity = OWNER+'/'+owner
+        require(identity in scanned, 'owner repository not audited')
+        repo = root/owner
+        require(not repo.is_symlink() and repo.is_dir(), 'unsafe owner workspace')
+        if identity not in groups:
+            info = repo_plan(repo)
+            require(not info.get('blocked') and info['repo'] == identity and info['base'] == scanned[identity], 'owner checkout requires reconciliation')
+            groups[identity] = {k: info[k] for k in ('repo', 'base', 'branch', 'local_head')}
+            groups[identity]['files'] = []
+        group = groups[identity]
+        target = 'scripts/termux-imports/'+Path(name).name
+        require(safe_path(target), 'unsafe import target')
+        require(base_entry(repo, group['base'], target) is None, 'destination already tracked')
+        require(base_entry(repo, group['local_head'], target) is None, 'destination exists in local history')
+        base_parents(repo, group['base'], target)
+        require(not os.path.lexists(repo/target), 'destination exists locally')
+        require(all(x['path'] != target for x in group['files']), 'destination collision')
+        group['files'].append({'path': target, 'source': name, 'sha256': sha(raw),
+                               'blob': blob_id(raw), 'bytes': len(raw), 'mode': '100644'})
+    plan = {'version': 1, 'kind': 'ownership', 'root': str(root.resolve()),
+            'groups': list(groups.values()), 'bytes': total, 'files': len(selected)}
+    return plan, proposals, audit['held']
+
+
+def ownership_plan(root, selected):
+    plan, proposals, held = ownership_batch(root, selected)
+    print(json.dumps({'status': 'OWNERSHIP_PLAN_ONLY', 'proposals': proposals,
+                      'held': held, 'batch': plan, 'approval_sha256': sha(canonical(plan)),
+                      'uploads': 0, 'files_deleted': False}, indent=2))
+    return 0
+
+
+def guard_import_prs(group):
+    """Reject overlapping pending sync proposals; bounded metadata requests."""
+    repo = group['repo']
+    fingerprint = sha(canonical({'base': group['base'], 'files': group['files']}))[:24]
+    branch = 'aift/termux-sync-'+fingerprint
+    paths = {item['path'] for item in group['files']}
+    blobs = {item['blob'] for item in group['files']}
+    prs = repo_api(repo, 'pulls?state=open&per_page=100')
+    require(isinstance(prs, list) and len(prs) < 100, 'open PR inventory exceeds budget')
+    pending = [p for p in prs if p['head']['ref'].startswith('aift/termux-sync-')
+               and p['head']['ref'] != branch]
+    require(len(pending) <= 12, 'pending sync PR budget exceeded')
+    for pr in pending:
+        files = repo_api(repo, 'pulls/'+str(pr['number'])+'/files?per_page=100')
+        require(isinstance(files, list) and len(files) < 100, 'pending PR file budget exceeded')
+        require(not any(f['filename'] in paths or f.get('sha') in blobs for f in files),
+                'overlap with existing sync proposal; reconcile first')
+
+
+def ownership_publish(root, selected, approval):
+    require(bool(selected), 'select explicit reviewed sources')
+    plan, _, _ = ownership_batch(root, selected)
+    require(sha(canonical(plan)) == approval, 'approval mismatch; review fresh plan')
+    prepared = []
+    for group in plan['groups']:
+        entries = []
+        for item in group['files']:
+            raw, _ = read_candidate(Path.home(), item['source'])
+            require(sha(raw) == item['sha256'] and len(raw) == item['bytes'], 'source changed after approval')
+            entries.append((item, raw))
+        prepared.append((group, entries))
+    # Validate all bases before any upload. publish_group rechecks each base.
+    for group, _ in prepared:
+        remote_base(group)
+        guard_import_prs(group)
+    results = []
+    for group, entries in prepared:
+        try:
+            result = publish_group(group, entries)
+        except (Blocked, KeyError, ValueError, OSError, subprocess.SubprocessError) as exc:
+            result = {'repo': group['repo'], 'status': 'HELD',
+                      'reason': str(exc) if isinstance(exc, Blocked) else type(exc).__name__}
+        results.append(result)
+    partial = any(x['status'] == 'HELD' for x in results)
+    print(json.dumps({'status': 'PARTIAL' if partial else 'PUBLISHED', 'results': results,
+                      'source_bytes_reviewed': plan['bytes'], 'files_deleted': False,
+                      'local_checkout_modified': False, 'main_modified': False}, indent=2))
+    return 2 if partial else 0
+
+
+def inbound_plan(root, live=False):
+    """Inspect local state and optionally query remote refs; never fetch objects."""
+    require(root.is_dir() and not root.is_symlink(), 'unsafe workspace')
+    results = []
+    for repo in sorted(root.iterdir()):
+        if repo.is_symlink() or not repo.is_dir() or not (repo/'.git').exists():
+            continue
+        item = {'repo': repo.name}
+        try:
+            require(gittext(repo, 'rev-parse', '--show-toplevel') == str(repo.resolve()), 'not canonical checkout')
+            identity = remote_identity(gittext(repo, 'remote', 'get-url', 'origin'))
+            require(identity is not None and identity.split('/')[1].lower() == repo.name.lower(), 'origin mismatch')
+            partial = git(repo, 'config', '--get-regexp', r'^(extensions\.partialclone|remote\..*\.promisor)$', check=False)
+            require(partial.returncode == 1, 'partial clone or config check failed')
+            info = repo_plan(repo)
+            require('base' in info and 'branch' in info and 'local_head' in info, 'missing cached default branch')
+            head, cached = info['local_head'], info['base']
+            dirty = bool(git(repo, 'status', '--porcelain', '--untracked-files=normal', '-z').stdout)
+            target = cached
+            if live:
+                meta = api('repos/'+identity)
+                require(meta['full_name'].lower() == identity.lower() and meta['default_branch'] == info['branch'] and not meta.get('archived'), 'remote identity or branch changed')
+                target = repo_api(identity, 'git/ref/heads/'+urllib.parse.quote(info['branch'], safe='/'))['object']['sha']
+                require(re.fullmatch('[0-9a-f]{40}', target) is not None, 'invalid remote commit')
+            item.update(repo=identity, local_head=head, cached_head=cached, target=target, dirty=dirty)
+            if dirty or info.get('blocked') and 'local history diverged or behind' not in info['blocked']:
+                status = 'HOLD_LOCAL_WORK'
+            elif target == head:
+                status = 'CURRENT' if live else 'CACHED_CURRENT'
+            elif git(repo, 'cat-file', '-e', target+'^{commit}', check=False).returncode != 0:
+                status = 'HOLD_OBJECTS_NOT_LOCAL'
+            elif git(repo, 'merge-base', '--is-ancestor', head, target, check=False).returncode == 0:
+                status = 'FAST_FORWARD_CANDIDATE'
+            else:
+                status = 'HOLD_DIVERGENCE_OR_AHEAD'
+            item['status'] = status
+        except (Blocked, KeyError, OSError, ValueError, subprocess.SubprocessError) as exc:
+            item.update(status='HELD', reason=str(exc) if isinstance(exc, Blocked) else type(exc).__name__)
+        results.append(item)
+    print(json.dumps({'status': 'INBOUND_PLAN_ONLY', 'live_refs_requested': live,
+                      'repositories': results, 'objects_fetched': False,
+                      'local_checkout_modified': False}, indent=2))
     return 0
 
 
@@ -550,11 +738,19 @@ def v24_main():
     subs=parser.add_subparsers(dest='command',required=True)
     p=subs.add_parser('plan');p.add_argument('--root',type=Path,default=Path.home()/'AIFT-Federation/repos');p.add_argument('--repo');p.add_argument('--path',action='append',help='Select exact path; requires --repo')
     p=subs.add_parser('loose-plan');p.add_argument('--root',type=Path,default=Path.home()/'AIFT-Federation/repos')
+    for command in ('ownership-plan', 'ownership-publish'):
+        p=subs.add_parser(command);p.add_argument('--root',type=Path,default=Path.home()/'AIFT-Federation/repos');p.add_argument('--select',action='append',default=[])
+        if command == 'ownership-publish': p.add_argument('approval_sha256')
+    p=subs.add_parser('inbound-plan');p.add_argument('--root',type=Path,default=Path.home()/'AIFT-Federation/repos');p.add_argument('--live',action='store_true')
     p=subs.add_parser('publish');p.add_argument('approval_sha256')
     p=subs.add_parser('commissioning');p.add_argument('--reviewed',action='store_true')
     args=parser.parse_args()
     if args.command=='loose-plan':
         return loose_plan(args.root)
+    if args.command=='ownership-plan':
+        return ownership_plan(args.root,args.select)
+    if args.command=='inbound-plan':
+        return inbound_plan(args.root,args.live)
     if args.command=='commissioning':
         sys.argv=[sys.argv[0]]+(['--reviewed'] if args.reviewed else [])
         return main()
@@ -565,6 +761,8 @@ def v24_main():
         if args.command=='plan':
             require(not args.path or args.repo,'--path requires --repo')
             write_plan(args.root.resolve(),args.repo,args.path);return 0
+        if args.command=='ownership-publish':
+            return ownership_publish(args.root,args.select,args.approval_sha256)
         return publish_plan(args.approval_sha256)
 
 if __name__=='__main__':
