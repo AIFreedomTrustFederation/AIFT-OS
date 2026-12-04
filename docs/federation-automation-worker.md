@@ -78,3 +78,25 @@ Independent host signatures authenticate the recorded operation, but do not inde
 ### External retry and disclosure boundary
 
 External inference jobs have a durable maximum of three claimed attempts, with at most three HTTP requests per attempt (initial plus two retries). Deterministic blocked errors, including malformed/oversized replies, authorization or prompt-policy failures, terminate immediately. Expired leases and imported/pre-upgrade retry jobs cannot bypass the attempt cap. A terminal completed attempt records an exhausted recovery receipt without credit; an interrupted attempt with no verified outcome records a durable queue audit event, not a fabricated receipt. Other local and audit retry behavior is unchanged. An operator must explicitly submit new work after exhaustion; this is a per-job cap, not a global provider spend budget. The external prompt guard rejects common Bearer and credential-assignment forms in addition to known token shapes; this heuristic is not proof of absence of sensitive data. External dispatch remains off by default.
+
+
+## Android and Termux worker compatibility
+
+Evidence signing uses in-process Ed25519 through the
+cryptography package. Existing signature formats, key
+identifiers, independent verifier requirements and
+operation-bound evidence contracts are preserved.
+
+Private-key publication retains atomic no-overwrite
+semantics. Where Python does not expose os.link,
+the implementation requires renameat2 with
+RENAME_NOREPLACE. Unsupported operations fail closed.
+
+The cryptography dependency is required for evidence
+signing and verification, but remains lazily imported.
+
+The Android compatibility regression suite covers
+signature interoperability, changed-key rejection,
+existing-file protection and symlink protection.
+Passing offline tests does not constitute production
+deployment or independent execution acceptance.
