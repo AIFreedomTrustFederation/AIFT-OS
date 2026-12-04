@@ -455,6 +455,122 @@ def publish_plan(approval):
     print(json.dumps({'status':'PARTIAL' if any(x['status']=='HELD' for x in results) else 'PUBLISHED','source_bytes_reviewed':total,'results':results,'local_checkout_modified':False,'files_deleted':False,'main_modified':False},indent=2))
     return 2 if any(x['status']=='HELD' for x in results) else 0
 
+
+def loose_plan(root):
+    """Compare small loose sources to cached default-branch Git blob IDs.
+
+    Local evidence only: matching blob IDs are candidates, not authorization
+    to delete or proof of current remote publication. No network or writes.
+    """
+    require(root.is_dir() and not root.is_symlink(), 'workspace missing or symlink')
+    home = Path.home()
+    candidates = []
+    held = []
+    total = 0
+    for directory in (home, home/'aift-tools'):
+        if not directory.is_dir() or directory.is_symlink():
+            continue
+        for entry in sorted(directory.iterdir()):
+            if entry.name.startswith('.') or entry.is_symlink() or not entry.is_file():
+                continue
+            name = entry.relative_to(home).as_posix()
+            if name == BUNDLE or (directory.name == 'aift-tools' and entry.name in NAMES):
+                continue
+            if not safe_path(name):
+                continue
+            try:
+                size = entry.stat().st_size
+                require(0 < size <= FILE_LIMIT, 'outside small-source limit')
+                require(len(candidates) < 128 and total + size <= LIMIT, 'audit budget reached')
+                raw, _ = read_candidate(home, name)
+                require(len(raw) == size and total + len(raw) <= LIMIT, 'source size changed')
+                candidates.append({'path': name, 'bytes': len(raw), 'sha256': sha(raw),
+                                   'blob': blob_id(raw), 'matches': []})
+                total += len(raw)
+            except (Blocked, OSError, UnicodeError) as exc:
+                held.append({'path': name, 'reason': str(exc) if isinstance(exc, Blocked) else 'unreadable or nontext'})
+    by_blob = {}
+    for item in candidates:
+        by_blob.setdefault(item['blob'], []).append(item)
+    scanned = []
+    skipped = []
+    for repo in sorted(root.iterdir()):
+        if not repo.is_dir() or repo.is_symlink() or not (repo/'.git').exists():
+            continue
+        try:
+            require(gittext(repo, 'rev-parse', '--show-toplevel') == str(repo.resolve()), 'not canonical checkout')
+            identity = remote_identity(gittext(repo, 'remote', 'get-url', 'origin'))
+            require(identity is not None and identity.split('/')[1].lower() == repo.name.lower(), 'origin mismatch')
+            require(gittext(repo, 'rev-parse', '--show-object-format') == 'sha1', 'unsupported object format')
+            # Do not walk partial clones: missing trees might trigger a fetch
+            # on older Git versions despite GIT_NO_LAZY_FETCH.
+            partial = git(repo, 'config', '--get-regexp', r'^(extensions\.partialclone|remote\..*\.promisor)
+    parser=argparse.ArgumentParser(description='AIFT V24 bounded incremental source publication (no automatic merges or pulls).')
+    subs=parser.add_subparsers(dest='command',required=True)
+    p=subs.add_parser('plan');p.add_argument('--root',type=Path,default=Path.home()/'AIFT-Federation/repos');p.add_argument('--repo');p.add_argument('--path',action='append',help='Select exact path; requires --repo')
+    p=subs.add_parser('loose-plan');p.add_argument('--root',type=Path,default=Path.home()/'AIFT-Federation/repos')
+    p=subs.add_parser('publish');p.add_argument('approval_sha256')
+    p=subs.add_parser('commissioning');p.add_argument('--reviewed',action='store_true')
+    args=parser.parse_args()
+    if args.command=='loose-plan':
+        return loose_plan(args.root)
+    if args.command=='commissioning':
+        sys.argv=[sys.argv[0]]+(['--reviewed'] if args.reviewed else [])
+        return main()
+    path=plan_path(); lock=path.with_suffix('.lock')
+    fd=os.open(lock,os.O_RDWR|os.O_CREAT|getattr(os,'O_NOFOLLOW',0),0o600)
+    with os.fdopen(fd,'w') as stream:
+        fcntl.flock(stream,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if args.command=='plan':
+            require(not args.path or args.repo,'--path requires --repo')
+            write_plan(args.root.resolve(),args.repo,args.path);return 0
+        return publish_plan(args.approval_sha256)
+
+if __name__=='__main__':
+    try: sys.exit(v24_main())
+    except (Blocked,OSError,ValueError,KeyError,subprocess.SubprocessError,SyntaxError) as exc:
+        print('BLOCKED:',str(exc) if isinstance(exc,Blocked) else type(exc).__name__,file=sys.stderr);sys.exit(2)
+, check=False)
+            require(partial.returncode == 1, 'partial clone or config check failed')
+            symbolic = git(repo, 'symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD', check=False)
+            if symbolic.returncode == 0:
+                ref = symbolic.stdout.decode().strip()
+                require(ref.startswith('refs/remotes/origin/'), 'invalid default ref')
+            else:
+                refs = ['refs/remotes/origin/'+b for b in ('main', 'master')
+                        if git(repo, 'show-ref', '--verify', '--quiet', 'refs/remotes/origin/'+b, check=False).returncode == 0]
+                require(len(refs) == 1, 'ambiguous default ref')
+                ref = refs[0]
+            base = gittext(repo, 'rev-parse', ref)
+            require(re.fullmatch('[0-9a-f]{40}', base) is not None, 'invalid cached commit')
+            rows = zero(git(repo, 'ls-tree', '-r', '-z', base).stdout)
+            pending = []
+            for row in rows:
+                meta, path = row.split('\t', 1)
+                mode, kind, obj = meta.split()
+                if kind == 'blob' and mode in ('100644', '100755') and obj in by_blob and safe_path(path):
+                    pending.append((obj, {'repo': identity, 'commit': base, 'path': path}))
+            for obj, match in pending:
+                for item in by_blob[obj]:
+                    item['matches'].append(match)
+            scanned.append({'repo': identity, 'commit': base})
+        except (Blocked, OSError, UnicodeError, ValueError) as exc:
+            skipped.append({'repo': repo.name, 'reason': str(exc) if isinstance(exc, Blocked) else 'local tree unavailable'})
+    by_hash = {}
+    for item in candidates:
+        by_hash.setdefault(item['sha256'], []).append(item['path'])
+    for item in candidates:
+        item['same_loose_content'] = [p for p in by_hash[item['sha256']] if p != item['path']]
+        item['status'] = 'CACHED_GIT_MATCH' if item['matches'] else 'OWNERSHIP_REVIEW'
+        item.pop('blob')
+    print(json.dumps({'status': 'LOOSE_PLAN_ONLY', 'repos_scanned': scanned,
+                      'repos_skipped': skipped, 'source_bytes': total,
+                      'candidates': candidates, 'held': held,
+                      'remote_verified': False, 'files_deleted': False,
+                      'uploads': 0}, indent=2))
+    return 0
+
+
 def v24_main():
     parser=argparse.ArgumentParser(description='AIFT V24 bounded incremental source publication (no automatic merges or pulls).')
     subs=parser.add_subparsers(dest='command',required=True)
