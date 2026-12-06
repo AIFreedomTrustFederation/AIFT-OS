@@ -44,6 +44,11 @@ func LocalAccessHandler(next http.Handler, listenAddr, token string) (http.Handl
 			http.Error(w, "cross-site request not allowed", http.StatusForbidden)
 			return
 		}
+		// The desktop bridge is never exposed in trusted-local compatibility mode.
+		if r.URL.Path == "/v1/automation/status" && token == "" {
+			http.Error(w, "owner authentication required", http.StatusUnauthorized)
+			return
+		}
 		if token == "" || (r.URL.Path == "/health" && (r.Method == http.MethodGet || r.Method == http.MethodHead)) {
 			next.ServeHTTP(w, r)
 			return

@@ -80,6 +80,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /world", s.handleWorldGame)
 	s.mux.HandleFunc("GET /expedition", func(w http.ResponseWriter, r *http.Request) { writeHTML(w, expeditionHTML) })
 	s.mux.HandleFunc("GET /v1/system", s.handleSystem)
+	s.mux.HandleFunc("GET /v1/automation/status", s.handleAutomationStatus)
 	s.mux.HandleFunc("GET /v1/repositories", s.handleRepositories)
 	s.mux.HandleFunc("GET /v1/adapters", s.handleAdapters)
 	s.mux.HandleFunc("GET /v1/sources", s.handleSources)
@@ -117,6 +118,14 @@ func (s *Server) handleTreeGame(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleWorldGame(w http.ResponseWriter, r *http.Request) {
 	writeHTML(w, worldGameHTML)
+}
+
+// The desktop gateway consumes only this versioned aggregate, never the full system view.
+func (s *Server) handleAutomationStatus(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"protocol":   "aift-os-automation/1",
+		"automation": automationstatus.Observe(r.Context(), os.Getenv("AIFT_AUTOMATION_URL")),
+	})
 }
 
 func (s *Server) handleSystem(w http.ResponseWriter, r *http.Request) {
