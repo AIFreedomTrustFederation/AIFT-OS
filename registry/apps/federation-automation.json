@@ -1,0 +1,25 @@
+{
+  "id": "federation-automation",
+  "name": "Federation Automation",
+  "description": "Existing App 5861093 worker; read-only OS status integration.",
+  "status": "implemented",
+  "runtime": "python-service",
+  "command": [
+    "python3",
+    "-m",
+    "federation_automation.service",
+    "run"
+  ],
+  "working_dir": ".",
+  "metadata": {
+    "app_id": 5861093,
+    "status_command": [
+      "aift",
+      "automation",
+      "status"
+    ],
+    "configuration": "AIFT_AUTOMATION_URL",
+    "identity": "not verified by health endpoint",
+    "launch": "owner-supervised; registry launch remains plan-only"
+  }
+}

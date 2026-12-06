@@ -111,6 +111,7 @@ func stripArgv0(args []string) []string {
 
 func commands() []Command {
 	cmds := []Command{
+		{"automation", "Observe the existing Federation automation worker.", "aift automation status", nil, "active", runAutomation},
 		{"apps", "Discover and inspect truthful AIFT app manifests.", "aift apps <list|inspect|launch>", nil, "active", runApps},
 		{"help", "Show available commands.", "aift help", []string{"--help", "-h"}, "active", runHelp},
 		{"status", "Inspect the real local repository status.", "aift status", []string{"doctor"}, "active", runStatus},
