@@ -29,6 +29,12 @@ def checkout(root, expected, env):
         raise ValueError("input checkout does not match expected commit")
     if status.returncode or status.stdout:
         raise ValueError("input checkout must be clean")
+    flags = execute(["git", "ls-files", "-v", "-z"], root, env)
+    if flags.returncode or any(entry and not entry.startswith("H ") for entry in flags.stdout.split("\0")):
+        raise ValueError("input checkout has hidden index state")
+    replacements = execute(["git", "replace", "-l"], root, env)
+    if replacements.returncode or replacements.stdout.strip():
+        raise ValueError("input checkout has replacement refs")
 
 
 def run(runtime, forge, runtime_sha, forge_sha):
