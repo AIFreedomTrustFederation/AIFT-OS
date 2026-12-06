@@ -11,6 +11,8 @@ import (
 )
 
 func TestObserveContract(t *testing.T) {
+	valid := `{"service":"aift-automation","status":{"paused":false,"jobs":{"queued":0},"last_scheduled":null}}`
+	padded := func(size int) string { return valid + strings.Repeat(" ", size-len(valid)) }
 	for _, tc := range []struct{ name, body, want string }{
 		{"healthy", `{"service":"aift-automation","status":{"paused":false,"jobs":{"queued":2,"running":1},"last_scheduled":1}}`, "observed"},
 		{"paused", `{"service":"aift-automation","status":{"paused":true,"jobs":{},"last_scheduled":0}}`, "observed"},
@@ -19,7 +21,10 @@ func TestObserveContract(t *testing.T) {
 		{"negative", `{"service":"aift-automation","status":{"paused":false,"jobs":{"queued":-1}}}`, "invalid_response"},
 		{"unexpected state", `{"service":"aift-automation","status":{"paused":false,"jobs":{"private":1}}}`, "invalid_response"},
 		{"malformed", "{", "invalid_response"},
-		{"oversized", strings.Repeat("x", 16385), "invalid_response"},
+		{"null count", `{"service":"aift-automation","status":{"paused":false,"jobs":{"queued":null}}}`, "invalid_response"},
+		{"zero count", valid, "observed"},
+		{"size limit", padded(16384), "observed"},
+		{"oversized", padded(16385), "invalid_response"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -35,6 +40,11 @@ func TestObserveContract(t *testing.T) {
 			}
 			if tc.want == "observed" && got.Paused == nil {
 				t.Fatal("missing observed paused state")
+			}
+			if tc.name == "zero count" || tc.name == "size limit" {
+				if count, ok := got.Jobs["queued"]; !ok || count != 0 || got.LastScheduled != nil {
+					t.Fatalf("explicit zero or null schedule lost: %+v", got)
+				}
 			}
 		})
 	}
