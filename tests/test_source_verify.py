@@ -173,12 +173,8 @@ class SourceAttemptFenceTests(unittest.TestCase):
             with self.assertRaises(Blocked):
                 self.queue.finish(job, result={"outcome": "verified"})
             self.restart()
-            self.queue.claim() if attempt == 3 else None
-            if attempt < 3:
-                # Expiry is processed on claim; make the next retry due.
-                if attempt == 1:
-                    # The first retry is immediately due; do not consume it here.
-                    continue
+            if attempt >= 2:
+                # Expiry is processed on claim; later retries have backoff.
                 self.assertIsNone(self.queue.claim())
                 self.now += 3601
         self.assertIsNone(self.queue.claim())
