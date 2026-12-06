@@ -24,3 +24,16 @@ is introduced. App registry launch remains plan-only.
 
 Rollback: revert the integration commit through the existing review process,
 or unset AIFT_AUTOMATION_URL to disable observation. No queue data is changed.
+
+## Optional paired Universal Desktop bridge
+
+The dedicated GET /v1/automation/status endpoint returns protocol
+aift-os-automation/1 and only the aggregate observation. It is disabled
+unless the daemon is configured with its existing owner credential and a
+distinct AIFT_OS_STATUS_TOKEN (32–512 printable non-space ASCII characters).
+Provision a high-entropy status-only secret through the protected service
+environment; never reuse AIFT_UXI_TOKEN. The status credential cannot access
+any other authenticated route, and the owner credential cannot access this
+dedicated route. The gateway uses the same status-only secret in a private
+0600 file, never the OS owner credential. No browser directly accesses this
+endpoint. No CORS changes. Existing local console and CLI behavior is unchanged.

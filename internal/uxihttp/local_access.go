@@ -14,6 +14,18 @@ import (
 // UXI route is dispatched. A configured credential enables owner authentication;
 // the empty-token compatibility mode is not per-user authentication.
 func LocalAccessHandler(next http.Handler, listenAddr, token string) (http.Handler, error) {
+	return LocalAccessHandlerWithAutomationToken(next, listenAddr, token, "")
+}
+
+// LocalAccessHandlerWithAutomationToken permits the separately provisioned
+// bearer credential on the exact aggregate route only. The owner credential
+// remains mandatory for the rest of the authenticated service.
+func LocalAccessHandlerWithAutomationToken(next http.Handler, listenAddr, token, automationToken string) (http.Handler, error) {
+	if automationToken != "" && (token == "" || len(automationToken) < 32 || len(automationToken) > 512 || automationToken == token ||
+		strings.IndexFunc(automationToken, func(r rune) bool { return r < 33 || r > 126 }) >= 0) {
+		return nil, fmt.Errorf("invalid separate automation status credential")
+	}
+	automationDigest := sha256.Sum256([]byte(automationToken))
 	_, port, err := net.SplitHostPort(listenAddr)
 	if err != nil {
 		return nil, fmt.Errorf("invalid UXI listener: %w", err)
@@ -44,9 +56,19 @@ func LocalAccessHandler(next http.Handler, listenAddr, token string) (http.Handl
 			http.Error(w, "cross-site request not allowed", http.StatusForbidden)
 			return
 		}
-		// The desktop bridge is never exposed in trusted-local compatibility mode.
-		if r.URL.Path == "/v1/automation/status" && token == "" {
-			http.Error(w, "owner authentication required", http.StatusUnauthorized)
+		// No owner-token fallback and no status-token access to other routes.
+		if r.URL.Path == "/v1/automation/status" {
+			if automationToken != "" && r.Method == http.MethodGet && len(r.Header.Values("Authorization")) == 1 {
+				parts := strings.Fields(r.Header.Get("Authorization"))
+				if len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") {
+					candidate := sha256.Sum256([]byte(parts[1]))
+					if subtle.ConstantTimeCompare(candidate[:], automationDigest[:]) == 1 {
+						next.ServeHTTP(w, r)
+						return
+					}
+				}
+			}
+			http.Error(w, "automation status authentication required", http.StatusUnauthorized)
 			return
 		}
 		if token == "" || (r.URL.Path == "/health" && (r.Method == http.MethodGet || r.Method == http.MethodHead)) {

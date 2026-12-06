@@ -50,7 +50,7 @@ func main() {
 	if accessToken == "" {
 		log.Print("AIFT_UXI_TOKEN is not configured; UXI remains in trusted-local compatibility mode")
 	}
-	accessHandler, err := uxihttp.LocalAccessHandler(uxiServer.Handler(), *addr, accessToken)
+	accessHandler, err := uxihttp.LocalAccessHandlerWithAutomationToken(uxiServer.Handler(), *addr, accessToken, os.Getenv("AIFT_OS_STATUS_TOKEN"))
 	if err != nil {
 		log.Fatal(err)
 	}
