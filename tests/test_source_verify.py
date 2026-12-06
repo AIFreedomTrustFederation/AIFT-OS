@@ -68,5 +68,63 @@ class SourceVerifyTests(unittest.TestCase):
             verify(self, self.p)
 
 
+class DurableSourceVerifyTests(SourceVerifyTests):
+    """Actual queue, worker dispatch, atomic receipt and restart; only API transport is fake."""
+    def test_durable_admission_receipt_and_recovery(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from federation_automation.core import Queue, READ, Blocked, work
+        from federation_automation.receipts import Ledger
+        from federation_automation.service import run_job
+
+        api = self
+
+        class Auth:
+            def token(self, repo, permissions):
+                api.assertEqual(repo, api.p["repo"])
+                api.assertEqual(permissions, READ)
+                return api
+
+        with TemporaryDirectory() as temp:
+            path = str(Path(temp) / "queue.db")
+            now = [1000.0]
+            q = Queue(path, clock=lambda: now[0])
+            with self.assertRaises(Blocked):
+                q.enqueue("invalid", "source_verify", dict(self.p, path=".env"))
+            self.assertTrue(q.enqueue("source-1", "source_verify", self.p))
+            self.assertFalse(q.enqueue("source-1", "source_verify", self.p))
+            q.set("paused", "0")
+            stale = q.claim()
+            q.db.close()
+            now[0] += 241
+            q = Queue(path, clock=lambda: now[0])
+            fresh = q.claim()
+            self.assertEqual(fresh["id"], stale["id"])
+            with self.assertRaises(Blocked):
+                q.finish(stale, result={"outcome": "verified"})
+            ledger = Ledger(path, clock=lambda: now[0])
+            state, receipt, verdict = run_job(q, ledger, fresh, Auth(), set(), "fixture-worker",
+                                              clock=lambda: now[0])
+            self.assertEqual(state, "done")
+            self.assertEqual(receipt["classification"], "PASS")
+            self.assertEqual(receipt["source_sha"], self.head)
+            self.assertFalse(verdict["credit"])
+            self.assertEqual(receipt["operation"]["kind"], "api_read")
+            result = json.loads(q.db.execute("SELECT result FROM jobs WHERE id='source-1'").fetchone()[0])
+            self.assertEqual(result["outcome"], "verified")
+            self.assertEqual(result["actual_sha256"], self.p["sha256"])
+
+            self.assertTrue(q.enqueue("source-2", "source_verify", dict(self.p, sha256="0" * 64)))
+            state, receipt, verdict = run_job(q, ledger, q.claim(), Auth(), set(), "fixture-worker",
+                                              clock=lambda: now[0])
+            self.assertEqual(state, "done")  # completed comparison, NOT acceptance
+            self.assertEqual(receipt["classification"], "FAIL")
+            self.assertFalse(verdict["credit"])
+            self.assertTrue(ledger.verify_chain())
+            ledger.db.close()
+            q.db.close()
+
+
 if __name__ == "__main__":
     unittest.main()
