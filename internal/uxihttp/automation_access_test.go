@@ -11,7 +11,7 @@ func TestAutomationStatusRequiresSeparateAuthentication(t *testing.T) {
 	secret := strings.Repeat("a", 40)
 	for _, tc := range []struct {
 		name, path, method, statusToken, supplied, origin string
-		want                                             int
+		want                                              int
 	}{
 		{"disabled", "/v1/automation/status", "GET", "", "Bearer " + secret, "", 401},
 		{"missing token", "/v1/automation/status", "GET", secret, "", "", 401},
