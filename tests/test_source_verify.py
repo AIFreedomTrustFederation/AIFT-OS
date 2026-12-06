@@ -126,5 +126,77 @@ class DurableSourceVerifyTests(SourceVerifyTests):
             q.db.close()
 
 
+
+class SourceAttemptFenceTests(unittest.TestCase):
+    def setUp(self):
+        from federation_automation.core import Queue
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        self.temp = TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = str(Path(self.temp.name) / "queue.db")
+        self.now = 1000.0
+        self.queue = Queue(self.path, clock=lambda: self.now)
+        self.addCleanup(lambda: self.queue.db.close())
+        self.queue.set("paused", "0")
+        self.payload = {"repo": "AIFreedomTrustFederation/AIFT-OS",
+                        "head": "a" * 40, "path": "README.md", "sha256": "b" * 64}
+        self.queue.enqueue("source-fence", "source_verify", self.payload)
+
+    def state(self):
+        return tuple(self.queue.db.execute(
+            "SELECT state,attempts FROM jobs WHERE id='source-fence'").fetchone())
+
+    def restart(self):
+        from federation_automation.core import Queue
+        self.queue.db.close()
+        self.queue = Queue(self.path, clock=lambda: self.now)
+
+    def test_network_failures_stop_after_three_attempts(self):
+        from federation_automation.core import Blocked
+        for attempt in range(1, 4):
+            job = self.queue.claim()
+            self.assertEqual(job["attempts"], attempt - 1)
+            self.assertEqual(self.queue.finish(job, error=Blocked("network unavailable")),
+                             "retry" if attempt < 3 else "dead")
+            self.now += 3601
+            self.restart()
+        self.assertIsNone(self.queue.claim())
+        self.assertEqual(self.state(), ("dead", 3))
+
+    def test_interrupted_leases_stop_after_three_attempts(self):
+        from federation_automation.core import Blocked
+        for attempt in range(1, 4):
+            job = self.queue.claim()
+            self.assertEqual(job["attempts"], attempt - 1)
+            self.now += 241
+            with self.assertRaises(Blocked):
+                self.queue.finish(job, result={"outcome": "verified"})
+            self.restart()
+            self.queue.claim() if attempt == 3 else None
+            if attempt < 3:
+                # Expiry is processed on claim; make the next retry due.
+                if attempt == 1:
+                    # The first retry is immediately due; do not consume it here.
+                    continue
+                self.assertIsNone(self.queue.claim())
+                self.now += 3601
+        self.assertIsNone(self.queue.claim())
+        self.assertEqual(self.state(), ("dead", 3))
+
+    def test_imported_exhausted_job_never_claimed(self):
+        with self.queue.db:
+            self.queue.db.execute("UPDATE jobs SET attempts=3 WHERE id='source-fence'")
+        self.restart()
+        self.assertIsNone(self.queue.claim())
+        self.assertEqual(self.state(), ("dead", 3))
+
+    def test_non_source_audit_policy_unchanged(self):
+        self.queue.enqueue("audit-fence", "audit", {"repo": self.payload["repo"]})
+        with self.queue.db:
+            self.queue.db.execute("UPDATE jobs SET attempts=3 WHERE id='audit-fence'")
+        self.assertEqual(self.queue.claim()["id"], "audit-fence")
+
+
 if __name__ == "__main__":
     unittest.main()
