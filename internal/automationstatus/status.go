@@ -76,28 +76,30 @@ func Observe(ctx context.Context, raw string) Snapshot {
 	var wire struct {
 		Service string `json:"service"`
 		Status  struct {
-			Paused        *bool            `json:"paused"`
-			Jobs          map[string]int64 `json:"jobs"`
-			LastScheduled *float64         `json:"last_scheduled"`
+			Paused        *bool             `json:"paused"`
+			Jobs          map[string]*int64 `json:"jobs"`
+			LastScheduled *float64          `json:"last_scheduled"`
 		} `json:"status"`
 	}
 	if json.Unmarshal(body, &wire) != nil || wire.Service != "aift-automation" ||
 		wire.Status.Paused == nil || wire.Status.Jobs == nil {
 		return Snapshot{State: "invalid_response"}
 	}
+	jobs := make(map[string]int64, len(wire.Status.Jobs))
 	for state, count := range wire.Status.Jobs {
 		switch state {
 		case "queued", "retry", "running", "done", "dead":
 		default:
 			return Snapshot{State: "invalid_response"}
 		}
-		if count < 0 {
+		if count == nil || *count < 0 {
 			return Snapshot{State: "invalid_response"}
 		}
+		jobs[state] = *count
 	}
 	if wire.Status.LastScheduled != nil && *wire.Status.LastScheduled < 0 {
 		return Snapshot{State: "invalid_response"}
 	}
-	return Snapshot{State: "observed", Paused: wire.Status.Paused, Jobs: wire.Status.Jobs,
+	return Snapshot{State: "observed", Paused: wire.Status.Paused, Jobs: jobs,
 		LastScheduled: wire.Status.LastScheduled}
 }
