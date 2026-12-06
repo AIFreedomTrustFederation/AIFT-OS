@@ -7,9 +7,11 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/automationstatus"
 	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/uxi"
 )
 
@@ -130,6 +132,7 @@ func (s *Server) handleSystem(w http.ResponseWriter, r *http.Request) {
 		"data_root":        s.Engine.Store.Root(),
 		"repository_count": len(repos),
 		"truth_contract":   "observed evidence outranks generated claims",
+		"automation":       automationstatus.Observe(r.Context(), os.Getenv("AIFT_AUTOMATION_URL")),
 	})
 }
 
