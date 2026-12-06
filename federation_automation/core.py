@@ -314,7 +314,8 @@ class Queue:
             # Imported or pre-upgrade bounded jobs must obey the same durable cap.
             for item in self.db.execute("SELECT id,kind,payload,attempts FROM jobs"
                                         " WHERE kind IN ('inference','source_verify')"
-                                        " AND state IN ('queued','retry')").fetchall():
+                                        " AND state IN ('queued','retry') AND attempts>=?",
+                                        (min(EXTERNAL_ATTEMPT_LIMIT, SOURCE_VERIFY_ATTEMPT_LIMIT),)).fetchall():
                 limit = attempt_limit(item)
                 if limit is not None and item["attempts"] >= limit:
                     self.db.execute("UPDATE jobs SET state='dead',lease=0,due=?,updated=?,result=? WHERE id=?",
