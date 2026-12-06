@@ -7,23 +7,31 @@ Configure AIFT_AUTOMATION_URL in the CLI environment and the owner-managed
 aiftd process environment to the worker's actual literal loopback HTTP origin,
 with explicit port. No endpoint is assumed. The worker and aiftd both have
 historically defaulted to 8787; use distinct operator-confirmed ports if
-co-located. Do not change or restart existing services merely to enable this
-feature. Never expose the worker health or jobs API publicly.
+co-located. A running aiftd process cannot pick up a changed service environment
+until its owner authorizes and performs a restart or replacement. Defer the
+feature until that maintenance is approved; never restart the worker merely to
+enable observation. Never expose the worker health or jobs API publicly.
 
 After configuration, run aift automation status. The existing Console system
 panel uses the same observer via GET /v1/system. A missing or unavailable
 worker is represented explicitly, and CLI status returns nonzero. The observer
 does not use proxies, follow redirects, accept remote hosts or request job
-payloads. It has a two-second deadline and bounded response size.
+payloads. It has a two-second deadline and bounded response size. The Console
+labels the result as a page-load snapshot, not a continuously refreshed status.
 
 An observed queue is not authenticated App identity or completed engineering.
 Identity verification remains false. Use the existing worker check-auth
 procedure and independently verify receipts on the authorized worker host.
-No new permission, launch authority, credentials or production configuration
-is introduced. App registry launch remains plan-only.
+The observer introduces no credentials, permission or launch authority. The
+optional paired bridge below requires its own status-only credential; no live
+credential or production configuration is changed by this implementation.
+App registry launch remains plan-only.
 
 Rollback: revert the integration commit through the existing review process,
-or unset AIFT_AUTOMATION_URL to disable observation. No queue data is changed.
+or unset AIFT_AUTOMATION_URL to disable observation. Disable the optional
+bridge by unsetting AIFT_OS_STATUS_TOKEN. Running daemons require an
+owner-authorized restart or replacement to apply either environment change.
+No queue data is changed.
 
 ## Optional paired Universal Desktop bridge
 
