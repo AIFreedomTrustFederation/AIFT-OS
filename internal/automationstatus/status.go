@@ -14,11 +14,11 @@ import (
 
 // Snapshot is deliberately aggregate-only: no job payloads, repository names or credentials.
 type Snapshot struct {
-	State string `json:"state"`
-	Paused *bool `json:"paused,omitempty"`
-	Jobs map[string]int64 `json:"jobs,omitempty"`
-	LastScheduled *float64 `json:"last_scheduled,omitempty"`
-	IdentityVerified bool `json:"identity_verified"`
+	State            string           `json:"state"`
+	Paused           *bool            `json:"paused,omitempty"`
+	Jobs             map[string]int64 `json:"jobs,omitempty"`
+	LastScheduled    *float64         `json:"last_scheduled,omitempty"`
+	IdentityVerified bool             `json:"identity_verified"`
 }
 
 func endpoint(raw string) (string, bool) {
@@ -75,10 +75,10 @@ func Observe(ctx context.Context, raw string) Snapshot {
 	}
 	var wire struct {
 		Service string `json:"service"`
-		Status struct {
-			Paused *bool `json:"paused"`
-			Jobs map[string]int64 `json:"jobs"`
-			LastScheduled *float64 `json:"last_scheduled"`
+		Status  struct {
+			Paused        *bool            `json:"paused"`
+			Jobs          map[string]int64 `json:"jobs"`
+			LastScheduled *float64         `json:"last_scheduled"`
 		} `json:"status"`
 	}
 	if json.Unmarshal(body, &wire) != nil || wire.Service != "aift-automation" ||
