@@ -27,11 +27,19 @@ SENSITIVE = re.compile(r"governan|doctrin|constitut|trust|identit|secur|policy|c
 
 JOB_KINDS = ("audit", "doc_format", "inference", "source_verify")
 EXTERNAL_ATTEMPT_LIMIT = 3
+SOURCE_VERIFY_ATTEMPT_LIMIT = 3
 EXTERNAL_PROVIDER_NAMES = frozenset(("openai", "anthropic"))
 
 
 def external_job(job):
     return job["kind"] == "inference" and json.loads(job["payload"]).get("provider") in EXTERNAL_PROVIDER_NAMES
+
+
+def attempt_limit(job):
+    """Finite durable attempts for externally dispatched and source verification jobs."""
+    if job["kind"] == "source_verify":
+        return SOURCE_VERIFY_ATTEMPT_LIMIT
+    return EXTERNAL_ATTEMPT_LIMIT if external_job(job) else None
 PROVIDER = re.compile(r"aetherion-local|openai|anthropic|engine:(?:gpt|claude)\Z")
 
 
@@ -295,18 +303,20 @@ class Queue:
             expired = self.db.execute(
                 "SELECT id,kind,payload,attempts FROM jobs WHERE state='running' AND lease<=?", (now,)).fetchall()
             for item in expired:
-                state = "dead" if external_job(item) and item["attempts"] >= EXTERNAL_ATTEMPT_LIMIT else "retry"
+                limit = attempt_limit(item)
+                state = "dead" if limit is not None and item["attempts"] >= limit else "retry"
                 self.db.execute(
                     "UPDATE jobs SET state=?,due=?,lease=0,updated=?,result=? WHERE id=?",
                     (state, now + (0 if state == "dead" or item["attempts"] == 1 else min(3600, 10 * 2 ** min(9, item["attempts"] - 1))), now,
                      json.dumps({"error_type": "WorkerInterrupted"}), item["id"]))
                 self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
                                 (now, state, item["id"], "WorkerInterrupted"))
-            # Imported or pre-upgrade external jobs must obey the same durable cap.
+            # Imported or pre-upgrade bounded jobs must obey the same durable cap.
             for item in self.db.execute("SELECT id,kind,payload,attempts FROM jobs"
-                                        " WHERE kind='inference' AND state IN ('queued','retry')"
-                                        " AND attempts>=?", (EXTERNAL_ATTEMPT_LIMIT,)).fetchall():
-                if external_job(item):
+                                        " WHERE kind IN ('inference','source_verify')"
+                                        " AND state IN ('queued','retry')").fetchall():
+                limit = attempt_limit(item)
+                if limit is not None and item["attempts"] >= limit:
                     self.db.execute("UPDATE jobs SET state='dead',lease=0,due=?,updated=?,result=? WHERE id=?",
                                     (now, now, json.dumps({"error_type": "AttemptLimitReached"}), item["id"]))
                     self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
@@ -343,7 +353,8 @@ class Queue:
         if error is not None and job["kind"] == "source_verify":
             transient = (isinstance(error, ApiError) and
                          (error.status in (403, 408, 429) or error.status >= 500))
-            if isinstance(error, Blocked) and not transient and "network" not in str(error).lower():
+            if (attempt >= SOURCE_VERIFY_ATTEMPT_LIMIT or
+                    (isinstance(error, Blocked) and not transient and "network" not in str(error).lower())):
                 state = "dead"
         delay = min(3600, 10 * 2 ** min(9, attempt - 1)) if state == "retry" else 0
         safe = result if error is None else {"error_type": type(error).__name__,
