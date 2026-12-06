@@ -492,6 +492,8 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
     provider = "deterministic"
     if job["kind"] == "audit":
         kind, action = "api_read", "GET pulls + check-runs (read-only audit)"
+    elif job["kind"] == "source_verify":
+        kind, action = "api_read", "GET commit/tree/blob; compare SHA-256"
     elif job["kind"] == "inference":
         provider = str(payload.get("provider", "aetherion-local"))
         executed = isinstance(outcome, dict) and outcome.get("executed") is True
@@ -509,6 +511,11 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
         unavailable = ((isinstance(error, ApiError) and error.status >= 500) or
                        (isinstance(error, Blocked) and "network" in str(error).lower()))
         cls = "UNAVAILABLE" if unavailable else ("BLOCKED" if isinstance(error, Blocked) else "FAIL")
+    elif job["kind"] == "source_verify" and (
+            not isinstance(outcome, dict) or outcome.get("outcome") != "verified"
+            or outcome.get("actual_sha256") != payload.get("sha256")
+            or outcome.get("source_sha") != head or outcome.get("path") != payload.get("path")):
+        cls = "FAIL"
     elif isinstance(outcome, dict) and outcome.get("outcome") in ("no_change", "already_proposed"):
         cls = "NO_ELIGIBLE_WORK"
     else:

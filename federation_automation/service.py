@@ -210,6 +210,11 @@ def main(argv=None):
     imp.add_argument("--trusted-keys-dir", default="config/trusted-evidence-keys")
     audit = sub.add_parser("enqueue-audit")
     audit.add_argument("--repo", required=True)
+    source = sub.add_parser("enqueue-source-verify")
+    source.add_argument("--repo", required=True)
+    source.add_argument("--head", required=True)
+    source.add_argument("--path", required=True)
+    source.add_argument("--sha256", required=True)
     docs = sub.add_parser("enqueue-doc-format")
     docs.add_argument("--repo", required=True)
     docs.add_argument("--path", required=True)
@@ -275,6 +280,16 @@ def main(argv=None):
                                 "provider": args.provider, "max_tokens": args.max_tokens})
         queue.enqueue("manual:inference:" + payload["repo"] + ":" + str(time.time_ns()),
                       "inference", payload)
+    elif args.action == "enqueue-source-verify":
+        from .core import source_verify_ok
+        payload = source_verify_ok({"repo": args.repo, "head": args.head,
+                                    "path": args.path, "sha256": args.sha256})
+        ident = "source-verify:" + hashlib.sha256(
+            json.dumps(payload, sort_keys=True).encode()).hexdigest()
+        admitted = queue.enqueue(ident, "source_verify", payload)
+        print(json.dumps({"job_id": ident, "admitted": admitted,
+                          "status": queue.status()}, sort_keys=True))
+        return
     elif args.action == "enqueue-doc-format":
         name, path = repo_ok(args.repo), doc_ok(args.path)
         queue.enqueue("manual:docfmt:" + name + ":" + path + ":" + str(time.time_ns()),

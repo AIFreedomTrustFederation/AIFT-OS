@@ -25,7 +25,7 @@ DOC = re.compile(r"docs/[A-Za-z0-9_./-]+\.md\Z")
 SENSITIVE = re.compile(r"governan|doctrin|constitut|trust|identit|secur|policy|credential|deploy|finance|legal|auth|secret", re.I)
 
 
-JOB_KINDS = ("audit", "doc_format", "inference")
+JOB_KINDS = ("audit", "doc_format", "inference", "source_verify")
 EXTERNAL_ATTEMPT_LIMIT = 3
 EXTERNAL_PROVIDER_NAMES = frozenset(("openai", "anthropic"))
 
@@ -56,6 +56,14 @@ def doc_ok(path):
             ".." in path.split("/") or SENSITIVE.search(path)):
         raise Blocked("Not approved for routine Markdown formatting")
     return path
+
+
+def source_verify_ok(payload):
+    from .source_verify import validate
+    try:
+        return validate(payload)
+    except ValueError as error:
+        raise Blocked(str(error)) from None
 
 
 def inference_ok(payload):
@@ -231,6 +239,8 @@ class Queue:
         """Admit a job inside the caller's serialized transaction."""
         if kind not in JOB_KINDS or not isinstance(ident, str) or len(ident) > 180:
             raise Blocked("Unknown job")
+        if kind == "source_verify":
+            source_verify_ok(payload)
         repo_ok(payload["repo"])
         if kind == "inference":
             inference_ok(payload)
@@ -328,6 +338,13 @@ class Queue:
                 attempt >= EXTERNAL_ATTEMPT_LIMIT or
                 (isinstance(error, Blocked) and "network" not in str(error).lower())):
             state = "dead"
+        # Permanent invalid source or denied access is a retained failed job,
+        # not an endless retry. Network/rate-limit failures remain recoverable.
+        if error is not None and job["kind"] == "source_verify":
+            transient = (isinstance(error, ApiError) and
+                         (error.status in (403, 408, 429) or error.status >= 500))
+            if isinstance(error, Blocked) and not transient and "network" not in str(error).lower():
+                state = "dead"
         delay = min(3600, 10 * 2 ** min(9, attempt - 1)) if state == "retry" else 0
         safe = result if error is None else {"error_type": type(error).__name__,
                                               "http_status": getattr(error, "status", None)}
@@ -426,6 +443,14 @@ def instruction_sources(api, repo, path, base):
 def work(job, auth, write_repos=frozenset()):
     data = json.loads(job["payload"])
     name = repo_ok(data["repo"])
+    if job["kind"] == "source_verify":
+        from .source_verify import verify
+        source_verify_ok(data)
+        # Existing installation-scoped read grant; no source bytes enter results.
+        try:
+            return verify(auth.token(name, READ), data)
+        except ValueError as error:
+            raise Blocked(str(error)) from None
     if job["kind"] == "audit":
         api = auth.token(name, READ)
         meta = api.request("GET", "/repos/" + name)
