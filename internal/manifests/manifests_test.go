@@ -178,3 +178,59 @@ func TestManifestJSON(t *testing.T) {
 		t.Errorf("round-trip mismatch: %+v", decoded)
 	}
 }
+
+func writeManifest(t *testing.T, dir, rel, body string) {
+	t.Helper()
+	path := filepath.Join(dir, rel)
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestValidAcceptsRootManifest(t *testing.T) {
+	dir := t.TempDir()
+	writeManifest(t, dir, "aift.repo.json", `{"name":"test","role":"sovereign-repository"}`)
+	if !Valid(dir) {
+		t.Error("Valid should accept a root-level manifest")
+	}
+}
+
+func TestValidAcceptsHiddenManifestWhenRootIsInvalid(t *testing.T) {
+	dir := t.TempDir()
+	writeManifest(t, dir, "aift.repo.json", "not json")
+	writeManifest(t, dir, ".aift/repo.json", `{"name":"test","role":"sovereign-repository"}`)
+	if !Valid(dir) {
+		t.Error("Valid should accept the hidden manifest when the root manifest is invalid")
+	}
+}
+
+func TestPathPrefersRootManifest(t *testing.T) {
+	dir := t.TempDir()
+	writeManifest(t, dir, "aift.repo.json", `{"name":"root","role":"r"}`)
+	writeManifest(t, dir, ".aift/repo.json", `{"name":"hidden","role":"r"}`)
+	if got, want := Path(dir), filepath.Join(dir, "aift.repo.json"); got != want {
+		t.Errorf("Path = %q, want %q", got, want)
+	}
+}
+
+func TestEnsureDoesNotDuplicateRootManifest(t *testing.T) {
+	dir := t.TempDir()
+	body := `{"name":"root","role":"r"}`
+	writeManifest(t, dir, "aift.repo.json", body)
+
+	Ensure(workspace.Repo{Name: "test-repo", Path: dir})
+
+	data, err := os.ReadFile(filepath.Join(dir, "aift.repo.json"))
+	if err != nil {
+		t.Fatalf("root manifest disappeared: %v", err)
+	}
+	if string(data) != body {
+		t.Error("Ensure modified the existing root manifest")
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".aift", "repo.json")); !os.IsNotExist(err) {
+		t.Error("Ensure created a duplicate hidden manifest")
+	}
+}

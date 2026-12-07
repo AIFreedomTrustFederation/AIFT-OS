@@ -19,7 +19,48 @@ type Manifest struct {
 	CommandsPath string   `json:"commandsPath"`
 }
 
+// ManifestPaths lists the supported lifecycle manifest locations, in
+// precedence order. The root form is the documented/public layout; the .aift
+// form is used by organization metadata repositories and by the CLI creator.
+var ManifestPaths = []string{"aift.repo.json", filepath.Join(".aift", "repo.json")}
+
+// validManifest reports whether path holds a manifest with a name and role.
+func validManifest(path string) bool {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+
+	var m Manifest
+	if json.Unmarshal(data, &m) != nil {
+		return false
+	}
+
+	return m.Name != "" && m.Role != ""
+}
+
+// Exists reports whether either supported manifest path exists, even when its
+// contents are not yet valid. It lets creation avoid duplicating a manifest
+// that already lives in the other layout.
+func Exists(repo string) bool {
+	for _, rel := range ManifestPaths {
+		info, err := os.Stat(filepath.Join(repo, rel))
+		if err == nil && !info.IsDir() {
+			return true
+		}
+	}
+	return false
+}
+
+// Path returns an existing supported manifest path, preferring the root form,
+// or the canonical .aift creation path when neither exists.
 func Path(repo string) string {
+	for _, rel := range ManifestPaths {
+		path := filepath.Join(repo, rel)
+		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+			return path
+		}
+	}
 	return filepath.Join(repo, ".aift", "repo.json")
 }
 
@@ -45,7 +86,7 @@ func Ensure(repo workspace.Repo) error {
 	}
 
 	path := Path(repo.Path)
-	if _, err := os.Stat(path); err == nil {
+	if Exists(repo.Path) {
 		return nil
 	}
 
@@ -72,16 +113,13 @@ func Ensure(repo workspace.Repo) error {
 	return os.WriteFile(path, append(data, '\n'), 0644)
 }
 
+// Valid reports whether the repository has a well-formed manifest at either
+// supported path.
 func Valid(repoPath string) bool {
-	data, err := os.ReadFile(Path(repoPath))
-	if err != nil {
-		return false
+	for _, rel := range ManifestPaths {
+		if validManifest(filepath.Join(repoPath, rel)) {
+			return true
+		}
 	}
-
-	var m Manifest
-	if json.Unmarshal(data, &m) != nil {
-		return false
-	}
-
-	return m.Name != "" && m.Role != ""
+	return false
 }
