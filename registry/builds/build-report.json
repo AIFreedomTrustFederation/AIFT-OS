@@ -5,11 +5,11 @@
     "Private repository inventory and operational evidence are retained in authorized private evidence storage."
   ],
   "last_accepted": {
-    "commit": "7dfe51c0004e759221c54383df79606a77220ecd",
-    "pr": 205,
-    "tree": "09a7e2438b2398474aef11969d4d0f565381f024"
+    "commit": "a5b7d22ac99bd2dcb2194be95a4f78c9caa72959",
+    "pr": 204,
+    "tree": "83087a4dbc64942587169454d5b31eaee9ba0720"
   },
-  "pr204_sanitized_ci": "pending",
+  "pr204_sanitized_ci": "passed",
   "steps": [
     {
       "command": "pnpm install --frozen-lockfile --ignore-scripts",
@@ -60,14 +60,13 @@
       "tail": "test 2m6s SUCCESS; bootstrap/collector/CodeQL pass; main merge 7dfe51c/tree 09a7e243"
     },
     {
-      "blocked": true,
       "command": "gh pr checks 204",
-      "detail": "sanitized registry commit CI pending; update this report after the check completes",
-      "exit": null,
-      "name": "PR #204 sanitized CI"
+      "exit": 0,
+      "name": "PR #204 GitHub CI",
+      "tail": "test/bootstrap/collector/CodeQL/CodeRabbit/Devin SUCCESS; verify skipped by PR design; merged as a5b7d22"
     }
   ],
-  "time": "2026-12-07T04:27:39Z",
+  "time": "2026-12-07T05:57:00Z",
   "verified": true,
-  "verified_scope": "AIFT-OS build verified by full Python suite 511/511, PR #205 CI test job, local pnpm typecheck and local make verify (Go 1.22.12, pnpm 11.25.0, Node 26.12.1). Full ecosystem lifecycle is partial."
+  "verified_scope": "AIFT-OS build verified by full Python suite 511/511, V6 negative controls 4/4 expected failures, PR #205 CI, PR #204 CI, local pnpm typecheck and local make verify (Go 1.22.12, pnpm 11.25.0, Node 26.12.1). Registry: 23 identities, 19 public entries and 4 redacted private placeholders; private inventory retained in authorized private evidence storage. Full ecosystem lifecycle is partial."
 }
