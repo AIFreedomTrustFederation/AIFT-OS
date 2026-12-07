@@ -1,0 +1,6153 @@
+{
+  "counts": {
+    "blocked": 1,
+    "classified": 21,
+    "commands": 382,
+    "dependency_declarations": 432,
+    "executed": 1,
+    "forks": 3,
+    "manifests_missing": 2,
+    "manifests_valid": 21,
+    "modules": 54,
+    "private_commands": 21,
+    "private_dependency_declarations": 154,
+    "private_forks": 0,
+    "private_manifests_missing": 1,
+    "private_manifests_valid": 3,
+    "private_modules": 3,
+    "private_redacted": 4,
+    "private_repositories": 4,
+    "private_service_contracts": 3,
+    "public_blocked": 1,
+    "public_classified": 17,
+    "public_commands": 361,
+    "public_dependency_declarations": 278,
+    "public_executed": 1,
+    "public_forks": 3,
+    "public_manifests_missing": 1,
+    "public_manifests_valid": 18,
+    "public_modules": 51,
+    "public_repositories": 19,
+    "public_service_contracts": 18,
+    "service_contracts": 21,
+    "total_repositories": 23
+  },
+  "generated_utc": "2026-12-07T04:26:50Z",
+  "privacy": {
+    "note": "This public registry contains 19 publication-eligible repository entries with details and 4 redacted private placeholders. Private repository names, heads, paths, dependencies, services and operational evidence are retained only in the authorized private evidence bundle.",
+    "private_evidence": "authorized private evidence storage",
+    "public_entries": 19,
+    "redacted_private_entries": 4
+  },
+  "public_repositories": [
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": null,
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Organization metadata/workflows; no build target in this phase. Preserve as configuration/documentation.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "documentation/workflows; no build target",
+        "status": "classified"
+      },
+      "federation": null,
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/.github",
+      "head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+      "health": "unknown",
+      "layer": null,
+      "manifest": "missing",
+      "manifest_path": null,
+      "name": ".github",
+      "private": false,
+      "publication_eligibility": "documentation/workflows; no build target",
+      "recovery_checkpoint": {
+        "head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+      "role": null,
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for .github",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": ".github.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": null
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "git status --short"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AI-Freedom-Trust",
+      "head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+      "health": "unknown",
+      "layer": "doctrine",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AI-Freedom-Trust",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+      "role": "doctrine, trust research, alignment papers, and constitutional philosophy",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for AI-Freedom-Trust",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "AI-Freedom-Trust.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run qa:local"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint",
+          "version": "^9.0.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "5.9.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "vitest",
+          "version": "^2.0.0"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AIFT-Forge",
+      "head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+      "health": "unknown",
+      "layer": "forge",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AIFT-Forge",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+      "role": "technical coordination core, repo/build/package/agent orchestration",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for AIFT-Forge",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "forge",
+          "name": "AIFT-Forge.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "python3 -B -m unittest discover -s tests -v && python3 -B tools/validation/validate_tree.py && python3 -B tools/validation/validate_atlas.py && python3 -B tools/tree/render_tree.py --check"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AIFT-Genesis",
+      "head": "78f36a238a454138821a847b80c14011d6cd110a",
+      "health": "unknown",
+      "layer": "genesis",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AIFT-Genesis",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "78f36a238a454138821a847b80c14011d6cd110a",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "78f36a238a454138821a847b80c14011d6cd110a",
+      "role": "trust identity, constitution, civilization genome",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for AIFT-Genesis",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "AIFT-Genesis.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "go.mod",
+        "package.json",
+        "Makefile"
+      ],
+      "build_systems": [
+        "go",
+        "make",
+        "npm"
+      ],
+      "commands": null,
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "prettier",
+          "version": "^3.8.4"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "~5.9.3"
+        }
+      ],
+      "execution": {
+        "detail": "Full Python suite 511/511 OK (111.132s) at tree feada6f4; GitHub CI test job passed (pnpm typecheck, make verify, full suite); PR #201 squash-merged e58b0bab/tree feada6f4.",
+        "evidence": [
+          "GitHub Actions CI run 47743145209 (test job, PR #201)",
+          "Full Python suite 511/511",
+          "PR #201 merge e58b0bab/tree feada6f4"
+        ],
+        "health": "healthy",
+        "publication_eligibility": "merged",
+        "status": "executed"
+      },
+      "federation": null,
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AIFT-OS",
+      "head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+      "health": "healthy",
+      "layer": "operating-system",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AIFT-OS",
+      "private": false,
+      "publication_eligibility": "merged",
+      "recovery_checkpoint": {
+        "head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+      "role": "federation control plane, runtime, registry, intelligence, dashboards, and orchestration",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for AIFT-OS",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "control-plane",
+          "name": "AIFT-OS.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": null
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "bootstrap": "./bootstrap.sh",
+        "doctor": "bash -c 'source \"$HOME/AIFT/runtime/common.sh\" && source ./runtime/doctor.sh && aift_doctor'",
+        "health": "./health.sh",
+        "status": "bash -c 'source \"$HOME/AIFT/runtime/common.sh\" && source ./runtime/status.sh && aift_status'",
+        "verify": "bash -c 'source ./runtime/verify.sh && aift_verify'"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Termux-only runtime: health.sh shebang /data/data/com.termux/filesauthorized local path redacted runtime/verify.sh sources $HOME/AIFT/runtime/common.sh. Not executable in this Linux host. Preserve on the existing Termux host; portability is a separate change.",
+        "evidence": [
+          "Public aift.repo.json manifest",
+          "Termux host execution required; not run on this Linux host"
+        ],
+        "health": "blocked",
+        "publication_eligibility": "registered; Termux host required",
+        "status": "blocked"
+      },
+      "federation": {
+        "controlPlane": "AIFT-OS",
+        "doctrine": "AI-Freedom-Trust/SOP-ALOHA-001.md",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AIFT-Runtime",
+      "head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+      "health": "blocked",
+      "layer": "runtime",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AIFT-Runtime",
+      "private": false,
+      "publication_eligibility": "registered; Termux host required",
+      "recovery_checkpoint": {
+        "head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+      "role": "local runtime intelligence, repository awareness, graph, health, governed synchronization, and execution services",
+      "service_contracts": [],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true,
+        "verifyBeforeMutation": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run lint --if-present && npm run typecheck --if-present && npm run test --if-present && npm run build --if-present"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@ethersproject/units",
+          "version": "^5.8.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@hookform/resolvers",
+          "version": "5.2.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@jridgewell/sourcemap-codec",
+          "version": "^1.5.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@jridgewell/trace-mapping",
+          "version": "^0.3.25"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@monaco-editor/react",
+          "version": "^4.7.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@neondatabase/serverless",
+          "version": "^0.10.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-accordion",
+          "version": "^1.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-alert-dialog",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-aspect-ratio",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-avatar",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-checkbox",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-collapsible",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-context-menu",
+          "version": "^2.2.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-dialog",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-dropdown-menu",
+          "version": "^2.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-hover-card",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-label",
+          "version": "^2.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-menubar",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-navigation-menu",
+          "version": "^1.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-popover",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-progress",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-radio-group",
+          "version": "^1.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-scroll-area",
+          "version": "^1.2.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-select",
+          "version": "^2.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-separator",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-slider",
+          "version": "^1.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-slot",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-switch",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-tabs",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toast",
+          "version": "^1.2.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toggle",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toggle-group",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-tooltip",
+          "version": "^1.1.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@replit/vite-plugin-shadcn-theme-json",
+          "version": "^0.0.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@rollup/plugin-inject",
+          "version": "^5.0.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@stripe/react-stripe-js",
+          "version": "^3.6.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@stripe/stripe-js",
+          "version": "^7.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@tanstack/react-query",
+          "version": "^5.60.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/bcryptjs",
+          "version": "^2.4.6"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/cors",
+          "version": "^2.8.17"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/crypto-js",
+          "version": "^4.2.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/diff",
+          "version": "^7.0.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/helmet",
+          "version": "^0.0.48"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/http-proxy-middleware",
+          "version": "^0.19.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/multer",
+          "version": "^1.4.12"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/pg",
+          "version": "^8.11.11"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/react-helmet",
+          "version": "^6.1.11"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/uuid",
+          "version": "^10.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@web3-react/core",
+          "version": "^8.2.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@web3-react/injected-connector",
+          "version": "^6.0.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@web3-storage/w3up-client",
+          "version": "^17.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "autoevals",
+          "version": "0.4.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "bcryptjs",
+          "version": "^3.0.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "braintrust",
+          "version": "3.43.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "browserify-buffer",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "browserify-zlib",
+          "version": "^0.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "buffer",
+          "version": "^6.0.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "chart.js",
+          "version": "^4.4.8"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "class-variance-authority",
+          "version": "^0.7.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "clsx",
+          "version": "2.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "cmdk",
+          "version": "^1.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "concat-stream",
+          "version": "2.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "connect-pg-simple",
+          "version": "^10.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "cors",
+          "version": "^2.8.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "crypto-js",
+          "version": "^4.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "date-fns",
+          "version": "^3.6.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "diff",
+          "version": "^7.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "dompurify",
+          "version": "^3.2.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "dotenv",
+          "version": "16.4.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "drizzle-orm",
+          "version": "0.45.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "drizzle-zod",
+          "version": "0.8.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "embla-carousel-react",
+          "version": "^8.3.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "ethers",
+          "version": "^6.13.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "events",
+          "version": "^3.3.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "express",
+          "version": "^4.21.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "express-rate-limit",
+          "version": "^7.5.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "express-session",
+          "version": "^1.18.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "firebase",
+          "version": "11.6.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "framer-motion",
+          "version": "^11.18.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "glob",
+          "version": "^9.3.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "helmet",
+          "version": "^8.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "http-proxy-middleware",
+          "version": "^3.0.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "input-otp",
+          "version": "^1.2.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "jspdf",
+          "version": "4.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "lucide-react",
+          "version": "^0.453.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "marked",
+          "version": "^15.0.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "matrix-js-sdk",
+          "version": "^37.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "memorystore",
+          "version": "^1.6.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "monaco-editor",
+          "version": "^0.52.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "multer",
+          "version": "^1.4.5-lts.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "node-fetch",
+          "version": "^3.3.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "openai",
+          "version": "6.49.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "passport",
+          "version": "^0.7.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "passport-local",
+          "version": "^1.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "pg",
+          "version": "^8.14.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "postgres",
+          "version": "^3.4.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "process",
+          "version": "^0.11.10"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "qr",
+          "version": "^0.4.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "qrcode.react",
+          "version": "^4.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react",
+          "version": "^18.3.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-chartjs-2",
+          "version": "^5.3.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-chatbot-kit",
+          "version": "^2.2.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-confetti",
+          "version": "^6.4.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-day-picker",
+          "version": "^8.10.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dnd",
+          "version": "^16.0.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dnd-html5-backend",
+          "version": "^16.0.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dom",
+          "version": "^18.3.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-helmet",
+          "version": "6.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-helmet-async",
+          "version": "^2.0.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-hook-form",
+          "version": "^7.53.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-icons",
+          "version": "^5.4.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-markdown",
+          "version": "^10.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-resizable",
+          "version": "^3.0.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-resizable-panels",
+          "version": "^2.1.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-router-dom",
+          "version": "7.18.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-speech-recognition",
+          "version": "^4.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-tabs",
+          "version": "6.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "recharts",
+          "version": "^2.13.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "rimraf",
+          "version": "6.1.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "secure-web-storage",
+          "version": "^1.0.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "simple-peer",
+          "version": "^9.11.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "socket.io-client",
+          "version": "^4.8.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "sonner",
+          "version": "2.0.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "stream-browserify",
+          "version": "^3.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "stripe",
+          "version": "^18.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "tailwind-merge",
+          "version": "^2.5.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "tailwindcss-animate",
+          "version": "^1.0.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "twilio",
+          "version": "^5.5.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "util",
+          "version": "^0.12.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "uuid",
+          "version": "^11.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "vaul",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "viem",
+          "version": "^2.26.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "vite-plugin-node-polyfills",
+          "version": "^0.23.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "web-vitals",
+          "version": "^4.2.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "wouter",
+          "version": "^3.3.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "ws",
+          "version": "^8.18.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "zod",
+          "version": "4.6.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "zod-validation-error",
+          "version": "5.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "zustand",
+          "version": "^5.0.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@playwright/test",
+          "version": "1.65.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@replit/vite-plugin-cartographer",
+          "version": "^0.0.11"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@replit/vite-plugin-runtime-error-modal",
+          "version": "^0.0.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@tailwindcss/typography",
+          "version": "^0.5.15"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@tailwindcss/vite",
+          "version": "4.1.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/connect-pg-simple",
+          "version": "^7.0.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/express",
+          "version": "^4.17.21"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/express-session",
+          "version": "^1.18.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/node",
+          "version": "20.16.11"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/passport",
+          "version": "^1.0.16"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/passport-local",
+          "version": "^1.0.38"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react",
+          "version": "^18.3.11"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-dom",
+          "version": "^18.3.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-router-dom",
+          "version": "5.3.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-tabs",
+          "version": "5.0.4"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/ws",
+          "version": "^8.5.13"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@vitejs/plugin-react",
+          "version": "4.3.4"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "autoprefixer",
+          "version": "10.4.21"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "drizzle-kit",
+          "version": "^0.30.6"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "esbuild",
+          "version": "^0.25.2"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "postcss",
+          "version": "8.5.32"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tailwindcss",
+          "version": "3.4.17"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tsx",
+          "version": "^4.19.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "^5.6.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "vite",
+          "version": "6.4.6"
+        },
+        {
+          "kind": "optionalDependencies",
+          "manager": "npm",
+          "name": "bufferutil",
+          "version": "^4.0.8"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/Aether_Coin_biozonecurrency",
+      "head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+      "health": "unknown",
+      "layer": "economy",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "Aether_Coin_biozonecurrency",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+      "role": "economic layer, DynastyLink, AetherCoin, and biozoecurrency systems",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for Aether_Coin_biozonecurrency",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "web-app",
+          "name": "Aether_Coin_biozonecurrency.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": ".aift/commands/verify.sh"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "doctrine": "AI-Freedom-Trust/SOP-ALOHA-001.md",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AetherianGovernance",
+      "head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+      "health": "unknown",
+      "layer": "governance",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AetherianGovernance",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+      "role": "Aetherian governance, delegated authority, policy, consent, decision records, and constitutional governance interfaces",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for AetherianGovernance",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "AetherianGovernance.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "humanAuthorityForHighImpactDecisions": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "corepack pnpm run lint && corepack pnpm run typecheck && corepack pnpm -r --if-present test && corepack pnpm run build && node scripts/smoke-web-home.mjs"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "^5.6.0"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/BookSmith-Federation-OS",
+      "head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+      "health": "unknown",
+      "layer": "publishing",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "BookSmith-Federation-OS",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+      "role": "book operating system and publishing federation layer",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for BookSmith-Federation-OS",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "publishing",
+          "name": "BookSmith-Federation-OS.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "Makefile",
+        "requirements.txt"
+      ],
+      "build_systems": [
+        "make",
+        "python"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "git status --short"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "pyyaml",
+          "version": "pyyaml>=6.0"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "pydantic",
+          "version": "pydantic>=2.0"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "jsonschema",
+          "version": "jsonschema>=4.20"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "python-dotenv",
+          "version": "python-dotenv>=1.0"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "Pillow",
+          "version": "Pillow>=10.0"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "numpy",
+          "version": "numpy>=1.26"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "requests",
+          "version": "requests>=2.31"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "google-auth",
+          "version": "google-auth>=2.0       # service-account auth for Google TTS + Imagen (Vertex AI)"
+        }
+      ],
+      "execution": {
+        "detail": "Fork; classification only. Upstream/variant review and build/test are queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "fork; upstream/variant review required",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": true,
+      "full_name": "AIFreedomTrustFederation/OpenMontage",
+      "head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+      "health": "unknown",
+      "layer": "applied-business",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "OpenMontage",
+      "private": false,
+      "publication_eligibility": "fork; upstream/variant review required",
+      "recovery_checkpoint": {
+        "head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+      "role": "federated repository participating in the AIFT operating system",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for OpenMontage",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "OpenMontage.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "python3 scripts/validate_manifest.py"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/TheMindofAll",
+      "head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+      "health": "unknown",
+      "layer": "consciousness",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "TheMindofAll",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+      "role": "consciousness, metaphysics, and unified theory layer",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for TheMindofAll",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "TheMindofAll.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run lint --if-present && npm run typecheck --if-present && npm run test --if-present && npm run build --if-present"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/VPS",
+      "head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+      "health": "unknown",
+      "layer": "infrastructure",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "VPS",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+      "role": "infrastructure, nodes, deployment, relay, and server systems",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for VPS",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "infrastructure",
+          "name": "VPS.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": ".aift/commands/verify.sh"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "missionPortal": "www.aifreedomtrust.com",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/aifreedomtrustfederation.github.io",
+      "head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+      "health": "unknown",
+      "layer": "portal-index",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "aifreedomtrustfederation.github.io",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+      "role": "root GitHub Pages landing map and public router for federation project surfaces",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for aifreedomtrustfederation.github.io",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "website",
+          "name": "aifreedomtrustfederation.github.io.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "routeToProjectSourceOfTruth": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run lint --if-present && npm run typecheck --if-present && npm run test --if-present && npm run build --if-present"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@hookform/resolvers",
+          "version": "^3.9.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-accordion",
+          "version": "^1.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-alert-dialog",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-aspect-ratio",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-avatar",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-checkbox",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-collapsible",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-context-menu",
+          "version": "^2.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-dialog",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-dropdown-menu",
+          "version": "^2.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-hover-card",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-label",
+          "version": "^2.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-menubar",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-navigation-menu",
+          "version": "^1.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-popover",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-progress",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-radio-group",
+          "version": "^1.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-scroll-area",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-select",
+          "version": "^2.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-separator",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-slider",
+          "version": "^1.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-slot",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-switch",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-tabs",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toast",
+          "version": "^1.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toggle",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toggle-group",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-tooltip",
+          "version": "^1.1.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@tanstack/react-query",
+          "version": "^5.56.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "axios",
+          "version": "^1.6.8"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "class-variance-authority",
+          "version": "^0.7.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "clsx",
+          "version": "^2.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "cmdk",
+          "version": "^1.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "date-fns",
+          "version": "^3.6.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "embla-carousel-react",
+          "version": "^8.3.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "framer-motion",
+          "version": "^11.18.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "input-otp",
+          "version": "^1.2.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "lucide-react",
+          "version": "^0.462.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "next-themes",
+          "version": "^0.3.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react",
+          "version": "^18.3.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-day-picker",
+          "version": "^8.10.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dom",
+          "version": "^18.3.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-hook-form",
+          "version": "^7.53.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-resizable-panels",
+          "version": "^2.1.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-router-dom",
+          "version": "^6.26.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "recharts",
+          "version": "^2.12.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "sonner",
+          "version": "^1.5.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "tailwind-merge",
+          "version": "^2.5.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "tailwindcss-animate",
+          "version": "^1.0.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "vaul",
+          "version": "^0.9.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "zod",
+          "version": "^3.23.8"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@eslint/js",
+          "version": "^9.9.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@tailwindcss/typography",
+          "version": "^0.5.15"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/node",
+          "version": "^22.5.5"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react",
+          "version": "^18.3.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-dom",
+          "version": "^18.3.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@vitejs/plugin-react-swc",
+          "version": "^4.3.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "autoprefixer",
+          "version": "^10.4.20"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint",
+          "version": "^9.9.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint-plugin-react-hooks",
+          "version": "^7.1.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint-plugin-react-refresh",
+          "version": "^0.5.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "globals",
+          "version": "^15.9.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "postcss",
+          "version": "^8.4.47"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tailwindcss",
+          "version": "^3.4.11"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "^5.5.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript-eslint",
+          "version": "^8.61.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "vite",
+          "version": "^8.0.16"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/biozone-harmony-boost",
+      "head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+      "health": "unknown",
+      "layer": "biozone",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "biozone-harmony-boost",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+      "role": "biozone, wellness, harmony, and ecology systems",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for biozone-harmony-boost",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "web-app",
+          "name": "biozone-harmony-boost.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run lint --if-present && npm run typecheck --if-present && npm run test --if-present && npm run build --if-present"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "next",
+          "version": "16.4.6"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react",
+          "version": "19.3.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dom",
+          "version": "19.3.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@tailwindcss/postcss",
+          "version": "^4"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/node",
+          "version": "^20"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react",
+          "version": "^19"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-dom",
+          "version": "^19"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint",
+          "version": "^9"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint-config-next",
+          "version": "16.4.6"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tailwindcss",
+          "version": "^4"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "^5"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tsx",
+          "version": "^4.23.15"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/booksmith-ai",
+      "head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+      "health": "unknown",
+      "layer": "publishing",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "booksmith-ai",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+      "role": "author-first writing, editing, publishing, and launch studio",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for booksmith-ai",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "publishing",
+          "name": "booksmith-ai.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run verify"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@mlc-ai/web-llm",
+          "version": "0.2.84"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/nodemailer",
+          "version": "^8.0.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@vercel/analytics",
+          "version": "1.5.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "framer-motion",
+          "version": "12.23.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "lucide-react",
+          "version": "0.468.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "next",
+          "version": "16.2.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "nodemailer",
+          "version": "^8.0.11"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "pg",
+          "version": "^8.16.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react",
+          "version": "19.2.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dom",
+          "version": "19.2.7"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/node",
+          "version": "22.10.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/pg",
+          "version": "^8.15.5"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react",
+          "version": "19.2.17"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-dom",
+          "version": "19.2.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "autoprefixer",
+          "version": "10.4.20"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint",
+          "version": "9.17.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint-config-next",
+          "version": "16.2.7"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "postcss",
+          "version": "8.4.49"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tailwindcss",
+          "version": "3.4.17"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "5.7.3"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/capital-city-provisions",
+      "head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+      "health": "unknown",
+      "layer": "applied-business",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "capital-city-provisions",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+      "role": "applied federation business model and real-world provisions system",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for capital-city-provisions",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "web-app",
+          "name": "capital-city-provisions.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "git status --short"
+      },
+      "default_branch": "master",
+      "dependencies": [],
+      "execution": {
+        "detail": "Fork; classification only. Upstream/variant review and build/test are queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "fork; upstream/variant review required",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": true,
+      "full_name": "AIFreedomTrustFederation/chktex",
+      "head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+      "health": "unknown",
+      "layer": "federated",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "chktex",
+      "private": false,
+      "publication_eligibility": "fork; upstream/variant review required",
+      "recovery_checkpoint": {
+        "head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+      "role": "federated repository participating in the AIFT operating system",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for chktex",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "chktex.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "bash -n install && sh -n .aift/commands/status.sh && python3 -B federation/scripts/validate-index.py"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Fork; classification only. Upstream/variant review and build/test are queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "fork; upstream/variant review required",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": true,
+      "full_name": "AIFreedomTrustFederation/mobox",
+      "head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+      "health": "unknown",
+      "layer": "compatibility-runtime",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "mobox",
+      "private": false,
+      "publication_eligibility": "fork; upstream/variant review required",
+      "recovery_checkpoint": {
+        "head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+      "role": "upstream-derived Android Windows compatibility runtime",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for mobox",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "mobox.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "humanInitiatedMutation": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "git status --short"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/www.aifreedomtrust.com",
+      "head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+      "health": "unknown",
+      "layer": "portal",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "www.aifreedomtrust.com",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+      "role": "public portal and mission-facing federation surface",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for www.aifreedomtrust.com",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "website",
+          "name": "www.aifreedomtrust.com.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    }
+  ],
+  "redacted_private": [
+    {
+      "dependencies": [],
+      "execution": {
+        "detail": "Private repository inventory retained in authorized private evidence storage.",
+        "evidence": [
+          "authorized private evidence storage"
+        ],
+        "health": "redacted",
+        "publication_eligibility": "private; not enumerated",
+        "status": "redacted"
+      },
+      "full_name": "private/redacted-1",
+      "head": "-",
+      "health": "redacted",
+      "layer": "redacted",
+      "manifest": "redacted",
+      "name": "private/redacted-1",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "recovery_checkpoint": {
+        "redacted": true,
+        "type": "private-evidence"
+      },
+      "redacted": true,
+      "role": "redacted",
+      "service_contracts": []
+    },
+    {
+      "dependencies": [],
+      "execution": {
+        "detail": "Private repository inventory retained in authorized private evidence storage.",
+        "evidence": [
+          "authorized private evidence storage"
+        ],
+        "health": "redacted",
+        "publication_eligibility": "private; not enumerated",
+        "status": "redacted"
+      },
+      "full_name": "private/redacted-2",
+      "head": "-",
+      "health": "redacted",
+      "layer": "redacted",
+      "manifest": "redacted",
+      "name": "private/redacted-2",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "recovery_checkpoint": {
+        "redacted": true,
+        "type": "private-evidence"
+      },
+      "redacted": true,
+      "role": "redacted",
+      "service_contracts": []
+    },
+    {
+      "dependencies": [],
+      "execution": {
+        "detail": "Private repository inventory retained in authorized private evidence storage.",
+        "evidence": [
+          "authorized private evidence storage"
+        ],
+        "health": "redacted",
+        "publication_eligibility": "private; not enumerated",
+        "status": "redacted"
+      },
+      "full_name": "private/redacted-3",
+      "head": "-",
+      "health": "redacted",
+      "layer": "redacted",
+      "manifest": "redacted",
+      "name": "private/redacted-3",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "recovery_checkpoint": {
+        "redacted": true,
+        "type": "private-evidence"
+      },
+      "redacted": true,
+      "role": "redacted",
+      "service_contracts": []
+    },
+    {
+      "dependencies": [],
+      "execution": {
+        "detail": "Private repository inventory retained in authorized private evidence storage.",
+        "evidence": [
+          "authorized private evidence storage"
+        ],
+        "health": "redacted",
+        "publication_eligibility": "private; not enumerated",
+        "status": "redacted"
+      },
+      "full_name": "private/redacted-4",
+      "head": "-",
+      "health": "redacted",
+      "layer": "redacted",
+      "manifest": "redacted",
+      "name": "private/redacted-4",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "recovery_checkpoint": {
+        "redacted": true,
+        "type": "private-evidence"
+      },
+      "redacted": true,
+      "role": "redacted",
+      "service_contracts": []
+    }
+  ],
+  "repositories": [
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": null,
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Organization metadata/workflows; no build target in this phase. Preserve as configuration/documentation.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "documentation/workflows; no build target",
+        "status": "classified"
+      },
+      "federation": null,
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/.github",
+      "head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+      "health": "unknown",
+      "layer": null,
+      "manifest": "missing",
+      "manifest_path": null,
+      "name": ".github",
+      "private": false,
+      "publication_eligibility": "documentation/workflows; no build target",
+      "recovery_checkpoint": {
+        "head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+      "role": null,
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for .github",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": ".github.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": null
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "git status --short"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AI-Freedom-Trust",
+      "head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+      "health": "unknown",
+      "layer": "doctrine",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AI-Freedom-Trust",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+      "role": "doctrine, trust research, alignment papers, and constitutional philosophy",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for AI-Freedom-Trust",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "AI-Freedom-Trust.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run qa:local"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint",
+          "version": "^9.0.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "5.9.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "vitest",
+          "version": "^2.0.0"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AIFT-Forge",
+      "head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+      "health": "unknown",
+      "layer": "forge",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AIFT-Forge",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+      "role": "technical coordination core, repo/build/package/agent orchestration",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for AIFT-Forge",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "forge",
+          "name": "AIFT-Forge.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "python3 -B -m unittest discover -s tests -v && python3 -B tools/validation/validate_tree.py && python3 -B tools/validation/validate_atlas.py && python3 -B tools/tree/render_tree.py --check"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AIFT-Genesis",
+      "head": "78f36a238a454138821a847b80c14011d6cd110a",
+      "health": "unknown",
+      "layer": "genesis",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AIFT-Genesis",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "78f36a238a454138821a847b80c14011d6cd110a",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "78f36a238a454138821a847b80c14011d6cd110a",
+      "role": "trust identity, constitution, civilization genome",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for AIFT-Genesis",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "AIFT-Genesis.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "go.mod",
+        "package.json",
+        "Makefile"
+      ],
+      "build_systems": [
+        "go",
+        "make",
+        "npm"
+      ],
+      "commands": null,
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "prettier",
+          "version": "^3.8.4"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "~5.9.3"
+        }
+      ],
+      "execution": {
+        "detail": "Full Python suite 511/511 OK (111.132s) at tree feada6f4; GitHub CI test job passed (pnpm typecheck, make verify, full suite); PR #201 squash-merged e58b0bab/tree feada6f4.",
+        "evidence": [
+          "GitHub Actions CI run 47743145209 (test job, PR #201)",
+          "Full Python suite 511/511",
+          "PR #201 merge e58b0bab/tree feada6f4"
+        ],
+        "health": "healthy",
+        "publication_eligibility": "merged",
+        "status": "executed"
+      },
+      "federation": null,
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AIFT-OS",
+      "head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+      "health": "healthy",
+      "layer": "operating-system",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AIFT-OS",
+      "private": false,
+      "publication_eligibility": "merged",
+      "recovery_checkpoint": {
+        "head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+      "role": "federation control plane, runtime, registry, intelligence, dashboards, and orchestration",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for AIFT-OS",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "control-plane",
+          "name": "AIFT-OS.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": null
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "bootstrap": "./bootstrap.sh",
+        "doctor": "bash -c 'source \"$HOME/AIFT/runtime/common.sh\" && source ./runtime/doctor.sh && aift_doctor'",
+        "health": "./health.sh",
+        "status": "bash -c 'source \"$HOME/AIFT/runtime/common.sh\" && source ./runtime/status.sh && aift_status'",
+        "verify": "bash -c 'source ./runtime/verify.sh && aift_verify'"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Termux-only runtime: health.sh shebang /data/data/com.termux/filesauthorized local path redacted runtime/verify.sh sources $HOME/AIFT/runtime/common.sh. Not executable in this Linux host. Preserve on the existing Termux host; portability is a separate change.",
+        "evidence": [
+          "Public aift.repo.json manifest",
+          "Termux host execution required; not run on this Linux host"
+        ],
+        "health": "blocked",
+        "publication_eligibility": "registered; Termux host required",
+        "status": "blocked"
+      },
+      "federation": {
+        "controlPlane": "AIFT-OS",
+        "doctrine": "AI-Freedom-Trust/SOP-ALOHA-001.md",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AIFT-Runtime",
+      "head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+      "health": "blocked",
+      "layer": "runtime",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AIFT-Runtime",
+      "private": false,
+      "publication_eligibility": "registered; Termux host required",
+      "recovery_checkpoint": {
+        "head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+      "role": "local runtime intelligence, repository awareness, graph, health, governed synchronization, and execution services",
+      "service_contracts": [],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true,
+        "verifyBeforeMutation": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run lint --if-present && npm run typecheck --if-present && npm run test --if-present && npm run build --if-present"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@ethersproject/units",
+          "version": "^5.8.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@hookform/resolvers",
+          "version": "5.2.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@jridgewell/sourcemap-codec",
+          "version": "^1.5.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@jridgewell/trace-mapping",
+          "version": "^0.3.25"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@monaco-editor/react",
+          "version": "^4.7.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@neondatabase/serverless",
+          "version": "^0.10.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-accordion",
+          "version": "^1.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-alert-dialog",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-aspect-ratio",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-avatar",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-checkbox",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-collapsible",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-context-menu",
+          "version": "^2.2.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-dialog",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-dropdown-menu",
+          "version": "^2.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-hover-card",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-label",
+          "version": "^2.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-menubar",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-navigation-menu",
+          "version": "^1.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-popover",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-progress",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-radio-group",
+          "version": "^1.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-scroll-area",
+          "version": "^1.2.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-select",
+          "version": "^2.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-separator",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-slider",
+          "version": "^1.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-slot",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-switch",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-tabs",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toast",
+          "version": "^1.2.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toggle",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toggle-group",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-tooltip",
+          "version": "^1.1.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@replit/vite-plugin-shadcn-theme-json",
+          "version": "^0.0.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@rollup/plugin-inject",
+          "version": "^5.0.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@stripe/react-stripe-js",
+          "version": "^3.6.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@stripe/stripe-js",
+          "version": "^7.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@tanstack/react-query",
+          "version": "^5.60.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/bcryptjs",
+          "version": "^2.4.6"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/cors",
+          "version": "^2.8.17"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/crypto-js",
+          "version": "^4.2.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/diff",
+          "version": "^7.0.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/helmet",
+          "version": "^0.0.48"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/http-proxy-middleware",
+          "version": "^0.19.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/multer",
+          "version": "^1.4.12"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/pg",
+          "version": "^8.11.11"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/react-helmet",
+          "version": "^6.1.11"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/uuid",
+          "version": "^10.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@web3-react/core",
+          "version": "^8.2.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@web3-react/injected-connector",
+          "version": "^6.0.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@web3-storage/w3up-client",
+          "version": "^17.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "autoevals",
+          "version": "0.4.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "bcryptjs",
+          "version": "^3.0.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "braintrust",
+          "version": "3.43.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "browserify-buffer",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "browserify-zlib",
+          "version": "^0.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "buffer",
+          "version": "^6.0.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "chart.js",
+          "version": "^4.4.8"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "class-variance-authority",
+          "version": "^0.7.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "clsx",
+          "version": "2.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "cmdk",
+          "version": "^1.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "concat-stream",
+          "version": "2.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "connect-pg-simple",
+          "version": "^10.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "cors",
+          "version": "^2.8.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "crypto-js",
+          "version": "^4.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "date-fns",
+          "version": "^3.6.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "diff",
+          "version": "^7.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "dompurify",
+          "version": "^3.2.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "dotenv",
+          "version": "16.4.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "drizzle-orm",
+          "version": "0.45.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "drizzle-zod",
+          "version": "0.8.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "embla-carousel-react",
+          "version": "^8.3.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "ethers",
+          "version": "^6.13.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "events",
+          "version": "^3.3.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "express",
+          "version": "^4.21.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "express-rate-limit",
+          "version": "^7.5.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "express-session",
+          "version": "^1.18.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "firebase",
+          "version": "11.6.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "framer-motion",
+          "version": "^11.18.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "glob",
+          "version": "^9.3.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "helmet",
+          "version": "^8.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "http-proxy-middleware",
+          "version": "^3.0.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "input-otp",
+          "version": "^1.2.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "jspdf",
+          "version": "4.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "lucide-react",
+          "version": "^0.453.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "marked",
+          "version": "^15.0.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "matrix-js-sdk",
+          "version": "^37.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "memorystore",
+          "version": "^1.6.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "monaco-editor",
+          "version": "^0.52.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "multer",
+          "version": "^1.4.5-lts.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "node-fetch",
+          "version": "^3.3.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "openai",
+          "version": "6.49.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "passport",
+          "version": "^0.7.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "passport-local",
+          "version": "^1.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "pg",
+          "version": "^8.14.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "postgres",
+          "version": "^3.4.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "process",
+          "version": "^0.11.10"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "qr",
+          "version": "^0.4.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "qrcode.react",
+          "version": "^4.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react",
+          "version": "^18.3.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-chartjs-2",
+          "version": "^5.3.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-chatbot-kit",
+          "version": "^2.2.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-confetti",
+          "version": "^6.4.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-day-picker",
+          "version": "^8.10.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dnd",
+          "version": "^16.0.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dnd-html5-backend",
+          "version": "^16.0.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dom",
+          "version": "^18.3.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-helmet",
+          "version": "6.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-helmet-async",
+          "version": "^2.0.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-hook-form",
+          "version": "^7.53.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-icons",
+          "version": "^5.4.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-markdown",
+          "version": "^10.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-resizable",
+          "version": "^3.0.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-resizable-panels",
+          "version": "^2.1.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-router-dom",
+          "version": "7.18.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-speech-recognition",
+          "version": "^4.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-tabs",
+          "version": "6.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "recharts",
+          "version": "^2.13.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "rimraf",
+          "version": "6.1.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "secure-web-storage",
+          "version": "^1.0.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "simple-peer",
+          "version": "^9.11.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "socket.io-client",
+          "version": "^4.8.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "sonner",
+          "version": "2.0.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "stream-browserify",
+          "version": "^3.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "stripe",
+          "version": "^18.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "tailwind-merge",
+          "version": "^2.5.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "tailwindcss-animate",
+          "version": "^1.0.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "twilio",
+          "version": "^5.5.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "util",
+          "version": "^0.12.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "uuid",
+          "version": "^11.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "vaul",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "viem",
+          "version": "^2.26.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "vite-plugin-node-polyfills",
+          "version": "^0.23.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "web-vitals",
+          "version": "^4.2.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "wouter",
+          "version": "^3.3.5"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "ws",
+          "version": "^8.18.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "zod",
+          "version": "4.6.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "zod-validation-error",
+          "version": "5.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "zustand",
+          "version": "^5.0.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@playwright/test",
+          "version": "1.65.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@replit/vite-plugin-cartographer",
+          "version": "^0.0.11"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@replit/vite-plugin-runtime-error-modal",
+          "version": "^0.0.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@tailwindcss/typography",
+          "version": "^0.5.15"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@tailwindcss/vite",
+          "version": "4.1.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/connect-pg-simple",
+          "version": "^7.0.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/express",
+          "version": "^4.17.21"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/express-session",
+          "version": "^1.18.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/node",
+          "version": "20.16.11"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/passport",
+          "version": "^1.0.16"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/passport-local",
+          "version": "^1.0.38"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react",
+          "version": "^18.3.11"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-dom",
+          "version": "^18.3.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-router-dom",
+          "version": "5.3.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-tabs",
+          "version": "5.0.4"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/ws",
+          "version": "^8.5.13"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@vitejs/plugin-react",
+          "version": "4.3.4"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "autoprefixer",
+          "version": "10.4.21"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "drizzle-kit",
+          "version": "^0.30.6"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "esbuild",
+          "version": "^0.25.2"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "postcss",
+          "version": "8.5.32"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tailwindcss",
+          "version": "3.4.17"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tsx",
+          "version": "^4.19.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "^5.6.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "vite",
+          "version": "6.4.6"
+        },
+        {
+          "kind": "optionalDependencies",
+          "manager": "npm",
+          "name": "bufferutil",
+          "version": "^4.0.8"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/Aether_Coin_biozonecurrency",
+      "head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+      "health": "unknown",
+      "layer": "economy",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "Aether_Coin_biozonecurrency",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+      "role": "economic layer, DynastyLink, AetherCoin, and biozoecurrency systems",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for Aether_Coin_biozonecurrency",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "web-app",
+          "name": "Aether_Coin_biozonecurrency.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": ".aift/commands/verify.sh"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "doctrine": "AI-Freedom-Trust/SOP-ALOHA-001.md",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AetherianGovernance",
+      "head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+      "health": "unknown",
+      "layer": "governance",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "AetherianGovernance",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+      "role": "Aetherian governance, delegated authority, policy, consent, decision records, and constitutional governance interfaces",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for AetherianGovernance",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "AetherianGovernance.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "humanAuthorityForHighImpactDecisions": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "corepack pnpm run lint && corepack pnpm run typecheck && corepack pnpm -r --if-present test && corepack pnpm run build && node scripts/smoke-web-home.mjs"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "^5.6.0"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/BookSmith-Federation-OS",
+      "head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+      "health": "unknown",
+      "layer": "publishing",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "BookSmith-Federation-OS",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+      "role": "book operating system and publishing federation layer",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for BookSmith-Federation-OS",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "publishing",
+          "name": "BookSmith-Federation-OS.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "Makefile",
+        "requirements.txt"
+      ],
+      "build_systems": [
+        "make",
+        "python"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "git status --short"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "pyyaml",
+          "version": "pyyaml>=6.0"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "pydantic",
+          "version": "pydantic>=2.0"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "jsonschema",
+          "version": "jsonschema>=4.20"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "python-dotenv",
+          "version": "python-dotenv>=1.0"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "Pillow",
+          "version": "Pillow>=10.0"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "numpy",
+          "version": "numpy>=1.26"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "requests",
+          "version": "requests>=2.31"
+        },
+        {
+          "kind": "requirements",
+          "manager": "pip",
+          "name": "google-auth",
+          "version": "google-auth>=2.0       # service-account auth for Google TTS + Imagen (Vertex AI)"
+        }
+      ],
+      "execution": {
+        "detail": "Fork; classification only. Upstream/variant review and build/test are queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "fork; upstream/variant review required",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": true,
+      "full_name": "AIFreedomTrustFederation/OpenMontage",
+      "head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+      "health": "unknown",
+      "layer": "applied-business",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "OpenMontage",
+      "private": false,
+      "publication_eligibility": "fork; upstream/variant review required",
+      "recovery_checkpoint": {
+        "head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+      "role": "federated repository participating in the AIFT operating system",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for OpenMontage",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "OpenMontage.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "python3 scripts/validate_manifest.py"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/TheMindofAll",
+      "head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+      "health": "unknown",
+      "layer": "consciousness",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "TheMindofAll",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+      "role": "consciousness, metaphysics, and unified theory layer",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for TheMindofAll",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "TheMindofAll.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run lint --if-present && npm run typecheck --if-present && npm run test --if-present && npm run build --if-present"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/VPS",
+      "head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+      "health": "unknown",
+      "layer": "infrastructure",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "VPS",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+      "role": "infrastructure, nodes, deployment, relay, and server systems",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for VPS",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "infrastructure",
+          "name": "VPS.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": ".aift/commands/verify.sh"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "missionPortal": "www.aifreedomtrust.com",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/aifreedomtrustfederation.github.io",
+      "head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+      "health": "unknown",
+      "layer": "portal-index",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "aifreedomtrustfederation.github.io",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+      "role": "root GitHub Pages landing map and public router for federation project surfaces",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for aifreedomtrustfederation.github.io",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "website",
+          "name": "aifreedomtrustfederation.github.io.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "routeToProjectSourceOfTruth": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run lint --if-present && npm run typecheck --if-present && npm run test --if-present && npm run build --if-present"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@hookform/resolvers",
+          "version": "^3.9.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-accordion",
+          "version": "^1.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-alert-dialog",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-aspect-ratio",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-avatar",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-checkbox",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-collapsible",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-context-menu",
+          "version": "^2.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-dialog",
+          "version": "^1.1.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-dropdown-menu",
+          "version": "^2.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-hover-card",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-label",
+          "version": "^2.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-menubar",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-navigation-menu",
+          "version": "^1.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-popover",
+          "version": "^1.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-progress",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-radio-group",
+          "version": "^1.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-scroll-area",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-select",
+          "version": "^2.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-separator",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-slider",
+          "version": "^1.2.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-slot",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-switch",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-tabs",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toast",
+          "version": "^1.2.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toggle",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-toggle-group",
+          "version": "^1.1.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@radix-ui/react-tooltip",
+          "version": "^1.1.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@tanstack/react-query",
+          "version": "^5.56.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "axios",
+          "version": "^1.6.8"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "class-variance-authority",
+          "version": "^0.7.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "clsx",
+          "version": "^2.1.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "cmdk",
+          "version": "^1.0.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "date-fns",
+          "version": "^3.6.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "embla-carousel-react",
+          "version": "^8.3.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "framer-motion",
+          "version": "^11.18.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "input-otp",
+          "version": "^1.2.4"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "lucide-react",
+          "version": "^0.462.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "next-themes",
+          "version": "^0.3.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react",
+          "version": "^18.3.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-day-picker",
+          "version": "^8.10.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dom",
+          "version": "^18.3.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-hook-form",
+          "version": "^7.53.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-resizable-panels",
+          "version": "^2.1.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-router-dom",
+          "version": "^6.26.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "recharts",
+          "version": "^2.12.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "sonner",
+          "version": "^1.5.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "tailwind-merge",
+          "version": "^2.5.2"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "tailwindcss-animate",
+          "version": "^1.0.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "vaul",
+          "version": "^0.9.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "zod",
+          "version": "^3.23.8"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@eslint/js",
+          "version": "^9.9.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@tailwindcss/typography",
+          "version": "^0.5.15"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/node",
+          "version": "^22.5.5"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react",
+          "version": "^18.3.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-dom",
+          "version": "^18.3.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@vitejs/plugin-react-swc",
+          "version": "^4.3.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "autoprefixer",
+          "version": "^10.4.20"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint",
+          "version": "^9.9.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint-plugin-react-hooks",
+          "version": "^7.1.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint-plugin-react-refresh",
+          "version": "^0.5.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "globals",
+          "version": "^15.9.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "postcss",
+          "version": "^8.4.47"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tailwindcss",
+          "version": "^3.4.11"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "^5.5.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript-eslint",
+          "version": "^8.61.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "vite",
+          "version": "^8.0.16"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/biozone-harmony-boost",
+      "head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+      "health": "unknown",
+      "layer": "biozone",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "biozone-harmony-boost",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+      "role": "biozone, wellness, harmony, and ecology systems",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for biozone-harmony-boost",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "web-app",
+          "name": "biozone-harmony-boost.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run lint --if-present && npm run typecheck --if-present && npm run test --if-present && npm run build --if-present"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "next",
+          "version": "16.4.6"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react",
+          "version": "19.3.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dom",
+          "version": "19.3.1"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@tailwindcss/postcss",
+          "version": "^4"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/node",
+          "version": "^20"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react",
+          "version": "^19"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-dom",
+          "version": "^19"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint",
+          "version": "^9"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint-config-next",
+          "version": "16.4.6"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tailwindcss",
+          "version": "^4"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "^5"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tsx",
+          "version": "^4.23.15"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/booksmith-ai",
+      "head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+      "health": "unknown",
+      "layer": "publishing",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "booksmith-ai",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+      "role": "author-first writing, editing, publishing, and launch studio",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for booksmith-ai",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "publishing",
+          "name": "booksmith-ai.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [
+        "package.json"
+      ],
+      "build_systems": [
+        "npm"
+      ],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "npm run verify"
+      },
+      "default_branch": "main",
+      "dependencies": [
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@mlc-ai/web-llm",
+          "version": "0.2.84"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@types/nodemailer",
+          "version": "^8.0.1"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "@vercel/analytics",
+          "version": "1.5.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "framer-motion",
+          "version": "12.23.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "lucide-react",
+          "version": "0.468.0"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "next",
+          "version": "16.2.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "nodemailer",
+          "version": "^8.0.11"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "pg",
+          "version": "^8.16.3"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react",
+          "version": "19.2.7"
+        },
+        {
+          "kind": "dependencies",
+          "manager": "npm",
+          "name": "react-dom",
+          "version": "19.2.7"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/node",
+          "version": "22.10.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/pg",
+          "version": "^8.15.5"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react",
+          "version": "19.2.17"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "@types/react-dom",
+          "version": "19.2.3"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "autoprefixer",
+          "version": "10.4.20"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint",
+          "version": "9.17.0"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "eslint-config-next",
+          "version": "16.2.7"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "postcss",
+          "version": "8.4.49"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "tailwindcss",
+          "version": "3.4.17"
+        },
+        {
+          "kind": "devDependencies",
+          "manager": "npm",
+          "name": "typescript",
+          "version": "5.7.3"
+        }
+      ],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/capital-city-provisions",
+      "head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+      "health": "unknown",
+      "layer": "applied-business",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "capital-city-provisions",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+      "role": "applied federation business model and real-world provisions system",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for capital-city-provisions",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "web-app",
+          "name": "capital-city-provisions.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "git status --short"
+      },
+      "default_branch": "master",
+      "dependencies": [],
+      "execution": {
+        "detail": "Fork; classification only. Upstream/variant review and build/test are queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "fork; upstream/variant review required",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": true,
+      "full_name": "AIFreedomTrustFederation/chktex",
+      "head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+      "health": "unknown",
+      "layer": "federated",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "chktex",
+      "private": false,
+      "publication_eligibility": "fork; upstream/variant review required",
+      "recovery_checkpoint": {
+        "head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+      "role": "federated repository participating in the AIFT operating system",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for chktex",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "chktex.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "bash -n install && sh -n .aift/commands/status.sh && python3 -B federation/scripts/validate-index.py"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Fork; classification only. Upstream/variant review and build/test are queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "fork; upstream/variant review required",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": true,
+      "full_name": "AIFreedomTrustFederation/mobox",
+      "head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+      "health": "unknown",
+      "layer": "compatibility-runtime",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "mobox",
+      "private": false,
+      "publication_eligibility": "fork; upstream/variant review required",
+      "recovery_checkpoint": {
+        "head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+      "role": "upstream-derived Android Windows compatibility runtime",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for mobox",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "repository",
+          "name": "mobox.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "humanInitiatedMutation": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "git status --short"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Manifest/classification only; build/test queued for the next commissioning phase.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; not published",
+        "status": "classified"
+      },
+      "federation": {
+        "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
+        "manifest": "/data/data/com.termux/filesauthorized local path redacted",
+        "workspace": "AIFT"
+      },
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/www.aifreedomtrust.com",
+      "head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+      "health": "unknown",
+      "layer": "portal",
+      "manifest": "valid",
+      "manifest_path": "aift.repo.json",
+      "name": "www.aifreedomtrust.com",
+      "private": false,
+      "publication_eligibility": "registered; not published",
+      "recovery_checkpoint": {
+        "head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+      "role": "public portal and mission-facing federation surface",
+      "service_contracts": [
+        {
+          "description": "Default planned federation service contract for www.aifreedomtrust.com",
+          "events": [
+            "repo.changed",
+            "capability.changed",
+            "manual.changed"
+          ],
+          "evidence": "default service contract",
+          "kind": "website",
+          "name": "www.aifreedomtrust.com.service",
+          "provides": [],
+          "requires": [],
+          "status": "planned",
+          "version": "0.1.0"
+        }
+      ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "dependencies": [],
+      "execution": {
+        "detail": "Private repository inventory retained in authorized private evidence storage.",
+        "evidence": [
+          "authorized private evidence storage"
+        ],
+        "health": "redacted",
+        "publication_eligibility": "private; not enumerated",
+        "status": "redacted"
+      },
+      "full_name": "private/redacted-1",
+      "head": "-",
+      "health": "redacted",
+      "layer": "redacted",
+      "manifest": "redacted",
+      "name": "private/redacted-1",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "recovery_checkpoint": {
+        "redacted": true,
+        "type": "private-evidence"
+      },
+      "redacted": true,
+      "role": "redacted",
+      "service_contracts": []
+    },
+    {
+      "dependencies": [],
+      "execution": {
+        "detail": "Private repository inventory retained in authorized private evidence storage.",
+        "evidence": [
+          "authorized private evidence storage"
+        ],
+        "health": "redacted",
+        "publication_eligibility": "private; not enumerated",
+        "status": "redacted"
+      },
+      "full_name": "private/redacted-2",
+      "head": "-",
+      "health": "redacted",
+      "layer": "redacted",
+      "manifest": "redacted",
+      "name": "private/redacted-2",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "recovery_checkpoint": {
+        "redacted": true,
+        "type": "private-evidence"
+      },
+      "redacted": true,
+      "role": "redacted",
+      "service_contracts": []
+    },
+    {
+      "dependencies": [],
+      "execution": {
+        "detail": "Private repository inventory retained in authorized private evidence storage.",
+        "evidence": [
+          "authorized private evidence storage"
+        ],
+        "health": "redacted",
+        "publication_eligibility": "private; not enumerated",
+        "status": "redacted"
+      },
+      "full_name": "private/redacted-3",
+      "head": "-",
+      "health": "redacted",
+      "layer": "redacted",
+      "manifest": "redacted",
+      "name": "private/redacted-3",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "recovery_checkpoint": {
+        "redacted": true,
+        "type": "private-evidence"
+      },
+      "redacted": true,
+      "role": "redacted",
+      "service_contracts": []
+    },
+    {
+      "dependencies": [],
+      "execution": {
+        "detail": "Private repository inventory retained in authorized private evidence storage.",
+        "evidence": [
+          "authorized private evidence storage"
+        ],
+        "health": "redacted",
+        "publication_eligibility": "private; not enumerated",
+        "status": "redacted"
+      },
+      "full_name": "private/redacted-4",
+      "head": "-",
+      "health": "redacted",
+      "layer": "redacted",
+      "manifest": "redacted",
+      "name": "private/redacted-4",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "recovery_checkpoint": {
+        "redacted": true,
+        "type": "private-evidence"
+      },
+      "redacted": true,
+      "role": "redacted",
+      "service_contracts": []
+    }
+  ],
+  "schema": "aift-federation-registry/2-public",
+  "source": {
+    "aift_os_base": {
+      "commit": "7dfe51c0004e759221c54383df79606a77220ecd",
+      "merged_at": "2026-12-07T04:30:00Z",
+      "pr": 205,
+      "tree": "09a7e2438b2398474aef11969d4d0f565381f024"
+    },
+    "private_inventory": "Retained in authorized private evidence storage; not enumerated in this public file.",
+    "public_inventory": "Public GitHub repository metadata and AIFT-OS manifests."
+  }
+}

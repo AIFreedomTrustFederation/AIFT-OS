@@ -1,34 +1,73 @@
 {
-  "name": "AIFT Build Orchestrator",
-  "time": "2026-06-30T23:37:05Z",
-  "root": "/data/data/com.termux/files/home/AIFT",
-  "os_home": "/data/data/com.termux/files/home/AIFT/AIFT-OS",
-  "verified": true,
+  "blocked": [
+    "AIFFreedomTrustFederation/AIFT-Runtime: Termux-only runtime paths; not executed on this Linux host.",
+    "21 repositories are classified/queued for the next commissioning phase; not claimed executed.",
+    "Private repository inventory and operational evidence are retained in authorized private evidence storage."
+  ],
+  "last_accepted": {
+    "commit": "7dfe51c0004e759221c54383df79606a77220ecd",
+    "pr": 205,
+    "tree": "09a7e2438b2398474aef11969d4d0f565381f024"
+  },
+  "pr204_sanitized_ci": "pending",
   "steps": [
     {
-      "name": "repository compiler",
-      "status": "pass"
+      "command": "pnpm install --frozen-lockfile --ignore-scripts",
+      "evidence": "local PR #205 worktree; pnpm 11.25.0",
+      "exit": 0,
+      "name": "pnpm install (frozen)"
     },
     {
-      "name": "federation lifecycle",
-      "status": "pass"
+      "command": "pnpm run typecheck",
+      "evidence": "local PR #205 worktree; 4/9 workspace projects, scripts clean",
+      "exit": 0,
+      "name": "pnpm typecheck"
     },
     {
-      "name": "doctor",
-      "status": "pass"
+      "command": "node --test scripts/preinstall.test.mjs",
+      "exit": 0,
+      "name": "preinstall guard tests",
+      "tail": "pass 4"
     },
     {
-      "name": "verify",
-      "status": "pass"
+      "command": "unittest ReconciliationTests x4 against rejected V6 fixture",
+      "exit": 0,
+      "name": "V6 negative controls",
+      "tail": "4 expected failures; PASS"
     },
     {
-      "name": "go test",
-      "status": "pass"
+      "command": "unittest discover -p test_reconciliation.py",
+      "exit": 0,
+      "name": "corrected scanner regression tests",
+      "tail": "Ran 17 tests; OK"
     },
     {
-      "name": "go build",
-      "status": "pass"
+      "command": "python3 -B -m unittest discover -s tests -p 'test_*.py' -v",
+      "exit": 0,
+      "name": "full Python suite",
+      "tail": "Ran 511 tests in 111.512s; OK"
+    },
+    {
+      "command": "make verify",
+      "exit": 0,
+      "name": "make verify",
+      "tail": "Go tests/build, coverage 56.8% vs baseline 33.3%, architecture 8/8, MoBox UXI smoke pass"
+    },
+    {
+      "command": "gh pr checks 205",
+      "exit": 0,
+      "name": "PR #205 GitHub CI",
+      "tail": "test 2m6s SUCCESS; bootstrap/collector/CodeQL pass; main merge 7dfe51c/tree 09a7e243"
+    },
+    {
+      "blocked": true,
+      "command": "gh pr checks 204",
+      "detail": "sanitized registry commit CI pending; update this report after the check completes",
+      "exit": null,
+      "name": "PR #204 sanitized CI"
     }
   ],
-  "blocked": null
+  "time": "2026-12-07T04:27:39Z",
+  "verified": true,
+  "verified_scope": "AIFT-OS build verified by full Python suite 511/511, PR #205 CI test job, local pnpm typecheck and local make verify (Go 1.22.12, pnpm 11.25.0, Node 26.12.1). Full ecosystem lifecycle is partial."
 }
