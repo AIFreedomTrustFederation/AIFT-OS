@@ -56,7 +56,9 @@ jobs:
           trap 'rm -rf "$fixture"' EXIT
           mkdir -p "$fixture/federation_automation"
           touch "$fixture/federation_automation/__init__.py"
-          git show 964ba5d7d7b64a612d22b03ba3c009823c927c34:federation_automation/reconciliation.py > "$fixture/federation_automation/reconciliation.py"
+          # Preserve the exact rejected V6 source blob across squash merges.
+          test "$(git hash-object tests/fixtures/reconciliation-v6-rejected.py.txt)" = "c643fc801db931878d42e18ba8a0bdd5b6e5b73a"
+          cp tests/fixtures/reconciliation-v6-rejected.py.txt "$fixture/federation_automation/reconciliation.py"
           cp tests/test_reconciliation.py "$fixture/test_reconciliation.py"
           (
             cd "$fixture"
