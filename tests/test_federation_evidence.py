@@ -360,6 +360,13 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["status"], "partial")
 
+    def test_accepts_nested_json_within_limit(self):
+        first = record(REPOS[0], SHAS[0])
+        first["extra"] = {"a": [{"b": [1, 2, {"c": [[3]]}]}]}
+        result = self.run_consumer([first, record(REPOS[1], SHAS[1])])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["status"], "partial")
+
     def test_rejects_oversized_json_integer_without_traceback(self):
         # Python's default integer parser can raise an uncaught ValueError
         # for a 5,000-digit integer even though the JSON is below 1 MiB.
