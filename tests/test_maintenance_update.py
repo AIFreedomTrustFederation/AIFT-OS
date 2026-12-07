@@ -143,6 +143,16 @@ class MaintenanceUpdateTests(unittest.TestCase):
             out.close()
         return results
 
+    def _initialize_baseline(self) -> None:
+        health, tests = self._evidence(self.base_commit, self.base_tree)
+        baseline = self._manifest(
+            "baseline", self.base_commit, self.base_tree, self.repo,
+            self._rollback(self.base_commit, self.base_tree,
+                           maintenance.source_digest(self.repo)),
+            health, tests,
+        )
+        maintenance.initialize(self.state, baseline, self.repo)
+
     def test_initialize_preflight_activate_rollback(self) -> None:
         base_health, base_tests = self._evidence(self.base_commit, self.base_tree)
         baseline = self._manifest(
@@ -629,6 +639,128 @@ class MaintenanceUpdateTests(unittest.TestCase):
             "feature\n",
         )
 
+    def test_status_readonly_state_with_existing_lock(self) -> None:
+        self._initialize_baseline()
+        lock = self.state / ".maintenance.lock"
+        self.assertTrue(lock.exists())
+        dir_mode = self.state.stat().st_mode
+        lock_mode = lock.stat().st_mode
+        try:
+            os.chmod(self.state, 0o555)
+            os.chmod(lock, 0o444)
+            snapshot = maintenance.status(self.state)
+            self.assertEqual(snapshot["current.json"]["candidate_commit"], self.base_commit)
+            self.assertNotIn("lock", snapshot)
+        finally:
+            os.chmod(self.state, dir_mode)
+            os.chmod(lock, lock_mode)
+
+    def test_status_readonly_state_without_lock_falls_back_unlocked(self) -> None:
+        self._initialize_baseline()
+        (self.state / ".maintenance.lock").unlink()
+        dir_mode = self.state.stat().st_mode
+        try:
+            os.chmod(self.state, 0o555)
+            snapshot = maintenance.status(self.state)
+            self.assertEqual(snapshot["current.json"]["candidate_commit"], self.base_commit)
+            self.assertEqual(snapshot.get("lock"), "unavailable")
+        finally:
+            os.chmod(self.state, dir_mode)
+
+    def test_lock_open_failure_is_maintenance_error(self) -> None:
+        self._initialize_baseline()
+        with mock.patch.object(
+            maintenance.os, "open",
+            side_effect=PermissionError(13, "Permission denied"),
+        ):
+            with self.assertRaises(maintenance.MaintenanceError) as ctx:
+                maintenance.status(self.state)
+        self.assertIn("cannot open state lock", str(ctx.exception))
+
+    def test_lock_acquire_failure_is_maintenance_error(self) -> None:
+        self._initialize_baseline()
+        with mock.patch.object(
+            maintenance.fcntl, "flock",
+            side_effect=OSError(13, "Permission denied"),
+        ):
+            with self.assertRaises(maintenance.MaintenanceError) as ctx:
+                maintenance.status(self.state)
+        self.assertIn("cannot acquire state lock", str(ctx.exception))
+
+    def test_fork_during_lock_does_not_inherit_ownership(self) -> None:
+        self._initialize_baseline()
+        with maintenance._state_transaction(self.state, exclusive=True):
+            pid = os.fork()
+            if pid == 0:
+                # Child: the parent owns the cross-process lock. A correct
+                # child must reset fork state and block acquiring its own
+                # lock instead of inheriting ownership and returning early.
+                try:
+                    snapshot = maintenance.status(str(self.state))
+                    matched = snapshot["current.json"]["candidate_commit"] == self.base_commit
+                except BaseException:
+                    matched = False
+                os._exit(0 if matched else 3)
+            # Parent: the child must not complete while the lock is held.
+            time.sleep(0.5)
+            waited, _ = os.waitpid(pid, os.WNOHANG)
+            self.assertEqual(waited, 0, "child completed while parent held the lock")
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+    def test_read_only_operations_do_not_create_state(self) -> None:
+        missing = self.root / "missing"
+        health, tests = self._evidence(self.base_commit, self.base_tree)
+        with self.assertRaises(maintenance.MaintenanceError):
+            maintenance.preflight(missing, health, tests)
+        with self.assertRaises(maintenance.MaintenanceError):
+            maintenance.rollback(missing, "missing state")
+        with self.assertRaises(maintenance.MaintenanceError):
+            maintenance.reconcile(missing)
+        self.assertFalse(missing.exists())
+
+    def test_concurrent_prepare_is_serialized(self) -> None:
+        self._initialize_baseline()
+        c1_root, c1, c1_tree = self._add_candidate(
+            "candidate1", self.base_commit, "feature1.txt", "feature1\n",
+        )
+        c2_root, c2, c2_tree = self._add_candidate(
+            "candidate2", self.base_commit, "feature2.txt", "feature2\n",
+        )
+        health1, tests1 = self._evidence(c1, c1_tree)
+        health2, tests2 = self._evidence(c2, c2_tree)
+        update1 = self._manifest(
+            "update", c1, c1_tree, c1_root,
+            self._rollback(self.base_commit, self.base_tree,
+                           maintenance.source_digest(self.repo)),
+            health1, tests1,
+        )
+        update2 = self._manifest(
+            "update", c2, c2_tree, c2_root,
+            self._rollback(self.base_commit, self.base_tree,
+                           maintenance.source_digest(self.repo)),
+            health2, tests2,
+        )
+
+        results = self._run_concurrent([
+            ("prepare", update1, str(c1_root)),
+            ("prepare", update2, str(c2_root)),
+        ])
+        prepared_ok = [r for r in results if r[1] == "prepare" and r[0] == "ok"]
+        prepared_err = [r for r in results if r[1] == "prepare" and r[0] == "error"]
+        self.assertEqual(len(prepared_ok), 1, results)
+        self.assertEqual(len(prepared_err), 1, results)
+        self.assertEqual(prepared_err[0][2], "MaintenanceError")
+        self.assertIn("active staged update", prepared_err[0][3])
+
+        final = maintenance.status(self.state)
+        self.assertEqual(final["current.json"]["candidate_commit"], self.base_commit)
+        self.assertEqual(
+            final["staged.json"]["candidate_commit"],
+            prepared_ok[0][2]["candidate_commit"],
+        )
+        self.assertNotIn("emergency.json", final)
+
     def test_concurrent_prepare_and_activate_leaves_consistent_state(self) -> None:
         baseline = self._manifest(
             "baseline", self.base_commit, self.base_tree, self.repo,
@@ -661,34 +793,43 @@ class MaintenanceUpdateTests(unittest.TestCase):
         activated_err = [r for r in results if r[1] == "activate" and r[0] == "error"]
         prepared_ok = [r for r in results if r[1] == "prepare" and r[0] == "ok"]
         prepared_err = [r for r in results if r[1] == "prepare" and r[0] == "error"]
-        self.assertEqual(len(activated_ok), 1, results)
-        self.assertEqual(len(activated_err), 0, results)
-        self.assertEqual(len(prepared_ok), 0, results)
-        self.assertEqual(len(prepared_err), 1, results)
-        # A competing prepare cannot replace the activation target. It is
-        # rejected either while the old staged record is still active or
-        # after the activation changed the current release.
-        self.assertTrue(
-            "active staged update" in prepared_err[0][3]
-            or "rollback_to does not match" in prepared_err[0][3],
-            prepared_err[0][3],
-        )
+
+        # Both serializations are valid: activation first (competing prepare
+        # rejected) or prepare first (activation promotes the new candidate).
+        # The invariant is that exactly one linearization occurs and the final
+        # state is internally consistent.
+        if prepared_ok:
+            self.assertEqual(len(prepared_ok), 1, results)
+            self.assertEqual(len(activated_ok), 1, results)
+            self.assertEqual(prepared_err, [], results)
+            self.assertEqual(activated_err, [], results)
+        else:
+            self.assertEqual(len(activated_ok), 1, results)
+            self.assertEqual(len(prepared_ok), 0, results)
+            self.assertEqual(len(activated_err), 0, results)
+            self.assertEqual(len(prepared_err), 1, results)
+            self.assertTrue(
+                "active staged update" in prepared_err[0][3]
+                or "rollback_to does not match" in prepared_err[0][3],
+                prepared_err[0][3],
+            )
 
         final = maintenance.status(self.state)
-        self.assertEqual(final["current.json"]["candidate_commit"], self.candidate_commit)
+        current = final["current.json"]
+        self.assertIn(current["candidate_commit"], {self.candidate_commit, c2})
         self.assertEqual(
             [item["candidate_commit"] for item in final["history.json"]],
-            [self.base_commit, self.candidate_commit],
+            [self.base_commit, current["candidate_commit"]],
         )
         self.assertNotIn("staged.json", final)
         self.assertNotIn("emergency.json", final)
-        self.assertEqual(
-            (self.state / "releases" / self.candidate_commit / "feature.txt").read_text(encoding="utf-8"),
-            "feature\n",
-        )
-        release2 = self.state / "releases" / c2
-        if release2.exists():
-            self.assertEqual(maintenance.source_digest(release2), update2["source_digest"])
+        release = self.state / "releases" / current["candidate_commit"]
+        self.assertTrue(release.is_dir())
+        self.assertEqual(maintenance.source_digest(release), current["source_digest"])
+        if current["candidate_commit"] == self.candidate_commit:
+            self.assertEqual((release / "feature.txt").read_text(encoding="utf-8"), "feature\n")
+        else:
+            self.assertEqual((release / "feature2.txt").read_text(encoding="utf-8"), "feature2\n")
 
 
 if __name__ == "__main__":

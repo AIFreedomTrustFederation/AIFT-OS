@@ -12,6 +12,7 @@ emergency state instead of guessing when recovery is ambiguous.
 from __future__ import annotations
 
 import contextlib
+import errno
 import functools
 import hashlib
 import json
@@ -51,19 +52,7 @@ class MaintenanceError(Blocked):
     """A controlled update/rollback operation is refused or cannot proceed safely."""
 
 
-_LOCK_GUARD = threading.Lock()
-_STATE_LOCKS: dict[str, threading.RLock] = {}
 _TLS = threading.local()
-
-
-def _state_lock(state: Path) -> threading.RLock:
-    key = str(state)
-    with _LOCK_GUARD:
-        lock = _STATE_LOCKS.get(key)
-        if lock is None:
-            lock = threading.RLock()
-            _STATE_LOCKS[key] = lock
-        return lock
 
 
 def _depths(state: Path) -> dict[str, int]:
@@ -71,19 +60,55 @@ def _depths(state: Path) -> dict[str, int]:
     if depths is None:
         depths = {}
         _TLS.depths = depths
+    if getattr(_TLS, "lock_fds", None) is None:
+        _TLS.lock_fds = {}
     return depths
 
 
+def _reset_fork_state() -> None:
+    """Reset transaction state in a child process after fork(2).
+
+    A child must never inherit its parent's transaction ownership or lock
+    descriptors. Clearing the reentrancy depth makes the child take the
+    cross-process lock itself; closing inherited descriptors ensures a child
+    cannot release or bypass a lock held by its parent.
+    """
+    lock_fds = getattr(_TLS, "lock_fds", None)
+    if lock_fds:
+        for fd in list(lock_fds.values()):
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+    _TLS.lock_fds = {}
+    _TLS.depths = {}
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_fork_state)
+
+
 @contextlib.contextmanager
-def _state_transaction(state: Path, *, exclusive: bool = True):
+def _state_transaction(state: Path, *, exclusive: bool = True,
+                       allow_unlocked: bool = False):
     """Serialize state transitions across threads and processes for one state.
 
-    The per-state reentrant lock prevents the same thread from deadlocking on a
-    nested transition (for example reconcile -> activate). The advisory file
-    lock is held only for the outermost transaction and is released only there,
-    so a crash window cannot leave a child holding a stale lock. The lock file
-    is deliberately left in place; deleting it while a transition is running
-    would defeat cross-process exclusion.
+    The per-state thread-local reentrancy depth prevents the same thread from
+    deadlocking on a nested transition (for example reconcile -> activate).
+    The advisory file lock is held only for the outermost transaction and is
+    released only there, so a crash window cannot leave a child holding a
+    stale lock. The lock file is deliberately left in place; deleting it
+    while a transition is running would defeat cross-process exclusion.
+
+    The lock file is opened read-only when it exists and created with mode
+    0600 when it does not. flock(2) does not require write access, so a
+    read-only state directory remains readable. Any open/lock failure is
+    reported as MaintenanceError, never as a raw OSError/PermissionError.
+
+    When the state directory is read-only and no lock file exists, status()
+    falls back to a best-effort unlocked read and reports
+    ``"lock": "unavailable"``. No write operation can make that fallback:
+    writers need to create and hold the lock.
     """
     key = str(state)
     depths = _depths(state)
@@ -92,12 +117,44 @@ def _state_transaction(state: Path, *, exclusive: bool = True):
         return
     if fcntl is None:
         raise MaintenanceError("cross-process state locking requires fcntl/flock")
+
     lock_path = state / ".maintenance.lock"
-    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
-    locked = False
+    fd: int | None = None
+    _TLS.lock_unlocked = False
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
-        locked = True
+        # O_RDONLY|O_CREAT creates the lock when absent and opens an
+        # existing lock read-only, so writers never need write access to
+        # the lock file or (for readers) to the state directory.
+        fd = os.open(
+            lock_path,
+            os.O_RDONLY | os.O_CREAT | getattr(os, "O_CLOEXEC", 0),
+            0o600,
+        )
+    except OSError as exc:
+        if (allow_unlocked and not lock_path.exists()
+                and exc.errno in (errno.EACCES, errno.EPERM, errno.EROFS)):
+            # Read-only state directory with no lock file: no writer can
+            # be active, so status may read without the lock.
+            _TLS.lock_unlocked = True
+            fd = None
+        else:
+            raise MaintenanceError(
+                f"cannot open state lock {lock_path.name}: "
+                f"{exc.strerror or exc}"
+            ) from exc
+    try:
+        if fd is not None:
+            try:
+                fcntl.flock(
+                    fd,
+                    fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH,
+                )
+            except OSError as exc:
+                raise MaintenanceError(
+                    f"cannot acquire state lock {lock_path.name}: "
+                    f"{exc.strerror or exc}"
+                ) from exc
+            _TLS.lock_fds[key] = fd
         depths[key] = depths.get(key, 0) + 1
         try:
             yield
@@ -106,12 +163,15 @@ def _state_transaction(state: Path, *, exclusive: bool = True):
             if depths[key] == 0:
                 depths.pop(key, None)
     finally:
-        if locked:
+        if fd is not None:
+            _TLS.lock_fds.pop(key, None)
             try:
                 fcntl.flock(fd, fcntl.LOCK_UN)
-            finally:
-                os.close(fd)
-        else:
+            except OSError:
+                # Closing the descriptor below releases the lock if the
+                # explicit unlock failed; the operation outcome is what
+                # matters, not a secondary unlock error.
+                pass
             os.close(fd)
 
 
@@ -125,7 +185,7 @@ def _state_locked(exclusive: bool = True, create: bool = True):
             state = Path(state_arg).resolve()
             if not state.exists():
                 if not create:
-                    return {"state_dir": str(state)}
+                    raise MaintenanceError(f"state directory does not exist: {state}")
                 state = _ensure_state(state)
             with _state_transaction(state, exclusive=exclusive):
                 return fn(*args, **kwargs)
@@ -413,7 +473,7 @@ def prepare(state_dir: str | Path, manifest: Mapping[str, Any], source_root: str
             "expires": manifest["expires"]}
 
 
-@_state_locked()
+@_state_locked(create=False)
 def preflight(state_dir: str | Path, health: Mapping[str, Any], tests: Mapping[str, Any],
              now: float | None = None) -> dict:
     """Verify supplied health/test evidence and the staged release; do not switch."""
@@ -527,7 +587,7 @@ def _record_history(state: Path, active: dict) -> None:
     _write_json(state / "history.json", history)
 
 
-@_state_locked()
+@_state_locked(create=False)
 def rollback(state_dir: str | Path, reason: str, now: float | None = None) -> dict:
     """Restore the earliest available earlier known-good release and preserve the failed release.
 
@@ -602,7 +662,7 @@ def rollback(state_dir: str | Path, reason: str, now: float | None = None) -> di
             "failed_commit": current["candidate_commit"], "reason": reason}
 
 
-@_state_locked()
+@_state_locked(create=False)
 def reconcile(state_dir: str | Path, now: float | None = None) -> dict:
     """Bound recovery for crashed/abandoned updates; never guess an unknown release."""
     state = Path(state_dir).resolve()
@@ -674,13 +734,25 @@ def _rollback_locked(state: Path, reason: str, now: float | None, staged: dict) 
 
 
 def status(state_dir: str | Path) -> dict:
+    """Return the maintenance state without changing it.
+
+    status takes a shared lock so it cannot observe a transition halfway
+    through. It never requires write permission: an existing lock file is
+    opened read-only. If the state directory is read-only and no lock file
+    exists, it performs a best-effort unlocked read and reports
+    ``"lock": "unavailable"``. Lock failures are reported as
+    MaintenanceError, never as raw OSError/PermissionError.
+    """
     state = Path(state_dir).resolve()
     if not state.exists():
         return {"state_dir": str(state)}
-    with _state_transaction(state, exclusive=False):
+    with _state_transaction(state, exclusive=False, allow_unlocked=True):
         result: dict[str, Any] = {"state_dir": str(state)}
         for name in ("current.json", "previous.json", "staged.json", "emergency.json", "history.json"):
             path = state / name
             if path.exists():
                 result[name] = _read_json(path)
-        return result
+    if getattr(_TLS, "lock_unlocked", False):
+        _TLS.lock_unlocked = False
+        result["lock"] = "unavailable"
+    return result
