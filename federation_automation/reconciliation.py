@@ -29,6 +29,7 @@ import hashlib
 import json
 import os
 import subprocess
+import stat
 import sys
 import time
 from datetime import datetime, timezone
@@ -106,6 +107,10 @@ def classify(path: Path) -> str:
     """Classify one file by path/name using the V34 heuristic."""
     name = path.name.lower()
     lowered = str(path).lower()
+    if any(_is_secret_name(part) for part in path.parts):
+        return "secure_dependency"
+    if name == ".git":
+        return "repository_metadata"
     if name.endswith(".sha256") or name.endswith("sha256sums") or name == "checksum":
         return "integrity_manifest"
     if "evidence" in name and name.endswith((".json", ".sha256", ".md", ".txt")):
@@ -140,75 +145,145 @@ def classify(path: Path) -> str:
 
 def _git(repo: Path, *args: str) -> str | None:
     try:
-        return subprocess.check_output(
+        result = subprocess.check_output(
             ["git", "-C", str(repo), *args],
-            stderr=subprocess.DEVNULL, text=True, timeout=20,
-        ).strip()
+            stderr=subprocess.DEVNULL, text=True, errors="surrogateescape", timeout=20,
+            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+        )
+        return result if "-z" in args else result.strip()
     except (OSError, subprocess.SubprocessError):
         return None
 
 
-def _git_repos(root: Path) -> list[dict[str, Any]]:
-    """Find repositories under *root* (a .git directory or file)."""
+def _git_repos(root: Path, errors: list[str], markers: list[str]) -> list[dict[str, Any]]:
+    """Discover every checkout marker, including nested repos and gitfiles."""
     repos: list[dict[str, Any]] = []
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDE_DIRS)
-        git_path = Path(dirpath) / ".git"
-        if git_path.is_file():
-            # Linked worktree: the main worktree's worktree list includes it,
-            # so do not double-count it as a separate repository.
-            dirnames[:] = []
+    for dirpath, dirnames, filenames in os.walk(root, onerror=lambda e: errors.append(
+            f"repository walk failed: {e.filename}")):
+        current = Path(dirpath)
+        marker = current / ".git"
+        has_marker = ".git" in dirnames or ".git" in filenames
+        dirnames[:] = sorted(d for d in dirnames
+                             if d not in EXCLUDE_DIRS and not (current / d).is_symlink())
+        if not has_marker:
             continue
-        if git_path.is_dir():
-            head = _git(Path(dirpath), "rev-parse", "HEAD")
-            tree = _git(Path(dirpath), "rev-parse", "HEAD^{tree}")
-            branch = _git(Path(dirpath), "rev-parse", "--abbrev-ref", "HEAD")
-            status = _git(Path(dirpath), "status", "--porcelain")
-            tracked = _git(Path(dirpath), "ls-files", "-z")
-            untracked = _git(Path(dirpath), "ls-files", "--others", "--exclude-standard", "-z")
-            dirty = 0 if status is None else len([line for line in status.splitlines() if line])
-            repos.append({
-                "path_label": str(Path(dirpath).relative_to(root)),
-                "root": root.name,
-                "head": head,
-                "tree": tree,
-                "branch": branch,
-                "dirty_entries": dirty,
-                "tracked_files": 0 if tracked is None else len([x for x in tracked.split("\0") if x]),
-                "untracked_files": 0 if untracked is None else len([x for x in untracked.split("\0") if x]),
-                "worktrees": _worktrees(Path(dirpath)),
-            })
-            # Do not descend into a repository's worktree metadata; the repo
-            # record is authoritative for its own checkout.
-            dirnames[:] = []
+        markers.append(str(current))
+        if marker.is_symlink():
+            errors.append(f"unsupported symlink Git marker: {current}")
+            continue
+        top = _git(current, "rev-parse", "--show-toplevel")
+        common = _git(current, "rev-parse", "--git-common-dir")
+        gitdir = _git(current, "rev-parse", "--git-dir")
+        if not top or Path(top).resolve() != current or not common or not gitdir:
+            errors.append(f"unresolved Git marker: {current}")
+            continue
+        common_path = (current / common).resolve()
+        gitdir_path = (current / gitdir).resolve()
+        repos.append({
+            "path_label": current.relative_to(root).as_posix(),
+            "root": root.name,
+            "root_id": str(root),
+            "checkout_path": str(current),
+            "repository_id": str(common_path),
+            "checkout_kind": ("linked_worktree" if common_path != gitdir_path
+                              else "gitfile" if marker.is_file() else "primary"),
+        })
     return repos
 
 
-def _worktrees(repo: Path) -> list[dict[str, Any]]:
-    raw = _git(repo, "worktree", "list", "--porcelain")
+def _nul_records(raw: str | None) -> list[str] | None:
+    return None if raw is None else [part for part in raw.split("\0") if part]
+
+
+def _checkout_status(path: Path, common: str, errors: list[str]) -> dict[str, Any]:
+    """Read checkout status without treating failed Git commands as clean."""
+    result: dict[str, Any] = {
+        "path": str(path), "head": None, "tree": None, "branch": None,
+        "dirty_entries": None, "tracked_files": None, "untracked_files": None,
+        "staged_entries": None, "inspection_ok": False,
+    }
+    actual = _git(path, "rev-parse", "--git-common-dir") if path.is_dir() else None
+    top = _git(path, "rev-parse", "--show-toplevel") if actual else None
+    if (not actual or not top or Path(top).resolve() != path.resolve()
+            or str((path / actual).resolve()) != common):
+        errors.append(f"worktree unavailable or repository mismatch: {path}")
+        return result
+    status = _nul_records(_git(path, "status", "--porcelain=v1", "-z",
+                               "--untracked-files=all", "--ignore-submodules=none", "--no-renames"))
+    tracked = _nul_records(_git(path, "ls-files", "-z"))
+    untracked = _nul_records(_git(path, "ls-files", "--others", "--exclude-standard", "-z"))
+    index = _nul_records(_git(path, "ls-files", "--stage", "-z"))
+    result.update(
+        head=_git(path, "rev-parse", "HEAD"),
+        tree=_git(path, "rev-parse", "HEAD^{tree}"),
+        branch=_git(path, "rev-parse", "--abbrev-ref", "HEAD"),
+        dirty_entries=None if status is None else len(status),
+        tracked_files=None if tracked is None else len(set(tracked)),
+        untracked_files=None if untracked is None else len(untracked),
+        staged_entries=None if status is None else sum(
+            entry[0] not in (" ", "?", "!") for entry in status),
+        inspection_ok=all(item is not None for item in (status, tracked, untracked, index)),
+    )
+    if not result["inspection_ok"]:
+        errors.append(f"Git status/index inspection failed: {path}")
+    for entry in index or []:
+        meta, sep, name = entry.partition("\t")
+        if sep and meta.startswith("160000 "):
+            sub = path / name
+            if not (sub / ".git").exists():
+                result["inspection_ok"] = False
+                errors.append(f"uninitialized or missing submodule: {sub}")
+    return result
+
+
+def _worktrees(repo: Path, common: str, errors: list[str]) -> list[dict[str, Any]]:
+    raw = _git(repo, "worktree", "list", "--porcelain", "-z")
     if not raw:
-        return []
-    out: list[dict[str, Any]] = []
-    current: dict[str, Any] = {}
-    for line in raw.splitlines():
-        if line == "":
-            if current:
-                out.append(current)
-                current = {}
-        elif line.startswith("worktree "):
-            current["path"] = line[len("worktree "):]
-        elif line.startswith("HEAD "):
-            current["head"] = line[len("HEAD "):]
-        elif line.startswith("branch "):
-            current["branch"] = line[len("branch "):]
-        elif line == "detached":
-            current["branch"] = None
-    if current:
-        out.append(current)
+        errors.append(f"worktree listing failed: {repo}")
+        return [_checkout_status(repo, common, errors)]
+    out = []
+    for entry in raw.split("\0"):
+        if entry.startswith("worktree "):
+            path = Path(entry[len("worktree "):])
+            out.append(_checkout_status(path, common, errors))
+    if not out:
+        errors.append(f"empty worktree listing: {repo}")
     return out
 
 
-def _walk_root(root: Path, hash_files: bool) -> dict[str, Any]:
+def _group_repositories(checkouts: list[dict[str, Any]], errors: list[str]) -> list[dict[str, Any]]:
+    groups: dict[str, dict[str, dict[str, Any]]] = {}
+    for checkout in checkouts:
+        groups.setdefault(checkout["repository_id"], {}).setdefault(
+            checkout["checkout_path"], checkout)
+    repos = []
+    for common, group in sorted(groups.items()):
+        candidates = list(group.values())
+        representative = next((c for c in candidates if c["checkout_kind"] != "linked_worktree"),
+                              candidates[0])
+        worktrees = _worktrees(Path(representative["checkout_path"]), common, errors)
+        by_path = {str(Path(w["path"]).resolve()): w for w in worktrees}
+        for checkout in candidates:
+            path = checkout["checkout_path"]
+            if path not in by_path:
+                errors.append(f"discovered checkout absent from Git worktree list: {path}")
+                by_path[path] = _checkout_status(Path(path), common, errors)
+        worktrees = list(by_path.values())
+        primary = by_path[representative["checkout_path"]]
+        complete = all(w["inspection_ok"] for w in worktrees)
+        repos.append({
+            **representative, **{k: primary[k] for k in
+                                 ("head", "tree", "branch", "tracked_files", "untracked_files")},
+            "dirty_entries": sum(w["dirty_entries"] for w in worktrees)
+                             if complete else None,
+            "inspection_ok": complete,
+            "checkouts": candidates,
+            "worktrees": worktrees,
+        })
+    return repos
+
+def _walk_root(root: Path, hash_files: bool, errors: list[str],
+               visited: set[Path]) -> dict[str, Any]:
     """Walk one root and aggregate by top-level workspace."""
     workspaces: dict[str, dict[str, Any]] = {}
     files: list[dict[str, Any]] = []
@@ -216,12 +291,20 @@ def _walk_root(root: Path, hash_files: bool) -> dict[str, Any]:
     excluded_files: dict[str, int] = {}
     observed = 0
 
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, filenames in os.walk(root, onerror=lambda e: errors.append(
+            f"file walk failed: {e.filename}")):
         current = Path(dirpath)
+        if current in visited:
+            dirnames[:] = []
+            continue
+        visited.add(current)
         kept: list[str] = []
         for name in sorted(dirnames):
             if name in EXCLUDE_DIRS:
                 excluded_dirs[EXCLUDE_DIRS[name]] = excluded_dirs.get(EXCLUDE_DIRS[name], 0) + 1
+                continue
+            if (current / name).is_symlink():
+                excluded_dirs["symbolic link directory"] = excluded_dirs.get("symbolic link directory", 0) + 1
                 continue
             kept.append(name)
         dirnames[:] = kept
@@ -232,8 +315,9 @@ def _walk_root(root: Path, hash_files: bool) -> dict[str, Any]:
         else:
             workspace = rel_workspace.split("/", 1)[0]
         entry = workspaces.setdefault(workspace, {
-            "label": str(current.relative_to(root)) if current != root else root.name,
+            "label": workspace,
             "root": root.name,
+            "root_id": str(root),
             "substantive_files": 0,
             "size_bytes": 0,
             "classification_counts": {},
@@ -242,8 +326,9 @@ def _walk_root(root: Path, hash_files: bool) -> dict[str, Any]:
         for name in sorted(filenames):
             path = current / name
             try:
-                st = path.stat()
+                st = path.lstat()
             except OSError:
+                errors.append(f"file metadata unavailable: {path}")
                 continue
             observed += 1
             lower = name.lower()
@@ -252,15 +337,19 @@ def _walk_root(root: Path, hash_files: bool) -> dict[str, Any]:
                     excluded_files.get(EXCLUDE_PATH_PARTS[lower], 0) + 1
                 continue
             category = classify(path)
-            if category == "secure_dependency":
+            if category in {"secure_dependency", "repository_metadata"} or not stat.S_ISREG(st.st_mode):
                 digest = None
             elif hash_files:
                 digest = _sha256_file(path)
+                if digest is None:
+                    errors.append(f"file hashing failed: {path}")
             else:
                 digest = None
             record = {
                 "path": path.relative_to(root).as_posix(),
                 "root": root.name,
+                "root_id": str(root),
+                "file_id": str(path),
                 "workspace": workspace,
                 "classification": category,
                 "size_bytes": st.st_size,
@@ -313,18 +402,24 @@ def _publication_queue(repos: Sequence[dict[str, Any]], out: Path) -> list[dict[
     """
     queue: list[dict[str, Any]] = []
     for repo in repos:
-        clean = repo.get("dirty_entries", 0) == 0
+        clean = repo.get("dirty_entries") == 0
         branch = repo.get("branch") or ""
-        if not clean:
+        if not repo.get("inspection_ok"):
+            status, reason = "blocked_inspection_incomplete", "one or more worktrees could not be inspected"
+        elif not clean:
             status, reason = "blocked_dirty_worktree", "worktree has uncommitted/untracked entries"
         elif branch in DEFAULT_BRANCHES:
             status, reason = "blocked_on_default_branch", "branch is the default branch"
         elif not repo.get("head"):
             status, reason = "blocked_no_head", "repository has no resolvable HEAD"
+        elif not branch or branch == "HEAD":
+            status, reason = "blocked_detached_head", "no attached publication branch"
         else:
             status, reason = "ready_for_publication", "clean non-default branch"
         queue.append({
             "repository": repo["path_label"],
+            "repository_id": repo["repository_id"],
+            "root_id": repo["root_id"],
             "head": repo.get("head"),
             "branch": branch,
             "status": status,
@@ -341,47 +436,42 @@ DEFAULT_BRANCHES = {"main", "master"}
 
 def build_inventory(roots: Sequence[Path], out: Path, hash_files: bool = False) -> dict[str, Any]:
     generated = _now()
-    all_workspaces: dict[str, dict[str, Any]] = {}
+    all_workspaces: dict[tuple[str, str], dict[str, Any]] = {}
     all_files: list[dict[str, Any]] = []
     excluded_dirs: dict[str, int] = {}
     excluded_files: dict[str, int] = {}
     observed = 0
     repos: list[dict[str, Any]] = []
 
-    for root in roots:
-        root = root.resolve()
-        if not root.exists():
+    errors: list[str] = []
+    markers: list[str] = []
+    visited: set[Path] = set()
+    normalized = sorted(set(r.resolve() for r in roots), key=lambda r: (len(r.parts), str(r)))
+    if not normalized:
+        errors.append("no declared scan roots")
+    for root in normalized:
+        if not root.is_dir():
+            errors.append(f"missing or invalid scan root: {root}")
             continue
-        scan = _walk_root(root, hash_files)
+        scan = _walk_root(root, hash_files, errors, visited)
         for name, ws in scan["workspaces"].items():
-            # Aggregate duplicate top-level names across roots deterministically.
-            if name in all_workspaces:
-                prev = all_workspaces[name]
-                prev["substantive_files"] += ws["substantive_files"]
-                prev["size_bytes"] += ws["size_bytes"]
-                for category, count in ws["classification_counts"].items():
-                    prev["classification_counts"][category] = \
-                        prev["classification_counts"].get(category, 0) + count
-            else:
-                all_workspaces[name] = ws
+            all_workspaces[(str(root), name)] = ws
         all_files.extend(scan["files"])
         observed += scan["observed_entries"]
         for key, count in scan["excluded_dirs"].items():
             excluded_dirs[key] = excluded_dirs.get(key, 0) + count
         for key, count in scan["excluded_files"].items():
             excluded_files[key] = excluded_files.get(key, 0) + count
-        repos.extend(_git_repos(root))
+        repos.extend(_git_repos(root, errors, markers))
 
-    # De-duplicate repositories found under multiple roots.
-    seen: set[str] = set()
-    unique_repos = []
+    repos = _group_repositories(repos, errors)
+    # Keep the historic human-readable labels when unambiguous.
+    label_counts = {}
     for repo in repos:
-        label = repo["path_label"]
-        if label in seen:
-            continue
-        seen.add(label)
-        unique_repos.append(repo)
-    repos = unique_repos
+        label_counts[repo["path_label"]] = label_counts.get(repo["path_label"], 0) + 1
+    for repo in repos:
+        if label_counts[repo["path_label"]] > 1:
+            repo["path_label"] = repo["checkout_path"]
 
     totals = _class_totals(all_files)
     substantive = len(all_files)
@@ -390,7 +480,9 @@ def build_inventory(roots: Sequence[Path], out: Path, hash_files: bool = False) 
         "generated_utc": generated,
         "classifier": CLASSIFIER,
         "generated_by": GENERATED_BY,
-        "roots": [str(r.resolve()) for r in roots],
+        "roots": [str(r) for r in normalized],
+        "scan_errors": sorted(set(errors)),
+        "git_markers": sorted(set(markers)),
         "counts": {
             "observed_entries": observed,
             "substantive_files": substantive,
@@ -404,7 +496,7 @@ def build_inventory(roots: Sequence[Path], out: Path, hash_files: bool = False) 
         "workspaces": sorted(all_workspaces.values(), key=lambda item: item["label"]),
         "repositories": sorted(repos, key=lambda item: item["path_label"]),
         "worktrees": sorted(
-            ({**wt, "repository": repo["path_label"]}
+            ({**wt, "repository": repo["path_label"], "repository_id": repo["repository_id"]}
              for repo in repos for wt in repo.get("worktrees", [])),
             key=lambda item: item.get("path", ""),
         ),
@@ -476,7 +568,7 @@ def _markdown(inventory: dict[str, Any]) -> str:
     lines += ["", "## Workspaces", "", "| Workspace | Files | Bytes | Classes |", "|---|---:|---:|---|"]
     for ws in inventory["workspaces"]:
         classes = ", ".join(f"{k}={v}" for k, v in ws["classification_counts"].items())
-        lines.append(f"| {ws['label']} | {ws['substantive_files']:,} | {ws['size_bytes']:,} | {classes} |")
+        lines.append(f"| {ws.get('root_id', ws['root'])}/{ws['label']} | {ws['substantive_files']:,} | {ws['size_bytes']:,} | {classes} |")
     lines += ["", "## Repositories", "", "| Repository | HEAD | Branch | Dirty | Tracked | Untracked |", "|---|---|---|---|---|---:|"]
     for repo in inventory["repositories"]:
         lines.append(
@@ -517,8 +609,23 @@ def diff_inventories(prior: dict[str, Any], current: dict[str, Any]) -> dict[str
     Unexplained removals are failures: every removal must be an intentional,
     recorded exclusion or a recorded deletion.
     """
-    prior_files = {item["path"]: item for item in prior.get("files", [])}
-    current_files = {item["path"]: item for item in current.get("files", [])}
+    def identity(item, inv):
+        if item.get("file_id"):
+            return item["file_id"]
+        candidates = [r for r in inv.get("roots", []) if Path(r).name == item.get("root")]
+        if len(candidates) != 1:
+            raise ValueError("ambiguous legacy inventory root; regenerate baseline")
+        return str(Path(candidates[0]) / item["path"])
+
+    def indexed(inv):
+        records = inv.get("files", [])
+        result = {identity(item, inv): item for item in records}
+        if len(result) != len(records):
+            raise ValueError("duplicate file identities; regenerate baseline")
+        return result
+
+    prior_files = indexed(prior)
+    current_files = indexed(current)
     added = sorted(set(current_files) - set(prior_files))
     removed = sorted(set(prior_files) - set(current_files))
     changed = sorted(
@@ -526,8 +633,13 @@ def diff_inventories(prior: dict[str, Any], current: dict[str, Any]) -> dict[str
         if prior_files[path].get("sha256") and current_files[path].get("sha256")
         and prior_files[path]["sha256"] != current_files[path]["sha256"]
     )
-    prior_ws = {item["label"]: item for item in prior.get("workspaces", [])}
-    current_ws = {item["label"]: item for item in current.get("workspaces", [])}
+    def workspace_id(item):
+        return str(Path(item.get("root_id", item.get("root", ""))) / item["label"])
+    prior_ws = {workspace_id(item): item for item in prior.get("workspaces", [])}
+    current_ws = {workspace_id(item): item for item in current.get("workspaces", [])}
+    removed_labels = [prior_files[key]["path"] if sum(
+        item["path"] == prior_files[key]["path"] for item in prior_files.values()) == 1
+        else key for key in removed]
     return {
         "schema": "aift-v36-reconciliation-diff/v1",
         "prior_generated_utc": prior.get("generated_utc"),
@@ -537,7 +649,7 @@ def diff_inventories(prior: dict[str, Any], current: dict[str, Any]) -> dict[str
         "hashed_changed_files": len(changed),
         "added_workspaces": sorted(set(current_ws) - set(prior_ws)),
         "removed_workspaces": sorted(set(prior_ws) - set(current_ws)),
-        "unexplained_removals": removed[:1000],
+        "unexplained_removals": removed_labels[:1000],
         "unexplained_removal_count": len(removed),
         "ok": not removed,
     }
@@ -551,7 +663,34 @@ def check_inventory(inventory: dict[str, Any], *, allow_removals: bool = False) 
         problems.append("substantive_files does not equal the number of file records")
     if sum(inventory["classification_totals"].values()) != inventory["counts"]["substantive_files"]:
         problems.append("classification totals do not sum to substantive_files")
-    for item in inventory["publication_queue"]:
+    problems.extend(inventory.get("scan_errors", []))
+    if not inventory.get("roots"):
+        problems.append("no scan roots")
+    repos = inventory["repositories"]
+    queue = inventory["publication_queue"]
+    repo_ids = [r.get("repository_id") for r in repos]
+    queue_ids = [q.get("repository_id") for q in queue]
+    file_ids = [f.get("file_id") for f in inventory["files"]]
+    if None in file_ids or len(set(file_ids)) != len(file_ids):
+        problems.append("missing or duplicate file identities")
+    if None in repo_ids or len(set(repo_ids)) != len(repo_ids):
+        problems.append("missing or duplicate repository identities")
+    if len(queue_ids) != len(repo_ids) or set(queue_ids) != set(repo_ids):
+        problems.append("publication queue does not account for every repository")
+    if inventory["counts"]["git_repositories"] != len(repos):
+        problems.append("repository count mismatch")
+    represented = {c["checkout_path"] for r in repos for c in r.get("checkouts", [])}
+    if set(inventory.get("git_markers", [])) != represented:
+        problems.append("Git checkout discovery incomplete")
+    if "git_markers" not in inventory or "scan_errors" not in inventory:
+        problems.append("inventory lacks discovery evidence")
+    if not inventory["files"] and not repos:
+        problems.append("empty inventory cannot establish discovery")
+    expected_queue = ({q["repository_id"]: q["status"] for q in
+                       _publication_queue(repos, Path("."))} if None not in repo_ids else {})
+    for item in queue:
+        if item.get("status") != expected_queue.get(item.get("repository_id")):
+            problems.append("publication readiness inconsistent with repository status")
         if not item.get("disposition"):
             problems.append(f"publication queue item without disposition: {item.get('repository')}")
         if item.get("publication_performed") is not False:
@@ -578,7 +717,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         problems = check_inventory(inventory)
         if args.check:
             prior = load_inventory(Path(args.check).expanduser())
-            diff = diff_inventories(prior, inventory)
+            try:
+                diff = diff_inventories(prior, inventory)
+            except ValueError as exc:
+                problems.append(str(exc))
+                diff = {"unexplained_removal_count": 0, "ok": False}
             if diff["unexplained_removal_count"] and not args.allow_removals:
                 problems.append(
                     f"unexplained removals: {diff['unexplained_removal_count']} "

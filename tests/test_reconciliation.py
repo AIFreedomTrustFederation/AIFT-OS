@@ -130,5 +130,102 @@ class ReconciliationTests(unittest.TestCase):
         self.assertTrue(any("without disposition" in item for item in problems))
 
 
+    def test_linked_worktree_as_only_root(self) -> None:
+        inv = reconciliation.build_inventory([self.worktree], self.out)
+        self.assertEqual(inv["counts"]["git_repositories"], 1)
+        self.assertEqual(len(inv["publication_queue"]), 1)
+        self.assertEqual(inv["repositories"][0]["checkout_path"], str(self.worktree))
+        self.assertEqual(reconciliation.check_inventory(inv), [])
+
+    def test_dirty_linked_worktree_blocks_repository(self) -> None:
+        (self.worktree / "dirty.txt").write_text("dirty")
+        inv = reconciliation.build_inventory([self.repo], self.out)
+        repo = inv["repositories"][0]
+        self.assertGreater(repo["dirty_entries"], 0)
+        wt = next(w for w in repo["worktrees"] if w["path"] == str(self.worktree))
+        self.assertEqual(wt["untracked_files"], 1)
+        self.assertEqual(inv["publication_queue"][0]["status"], "blocked_dirty_worktree")
+
+    def test_submodule_and_nested_repository_discovery(self) -> None:
+        source = self.root / "sub-source"
+        source.mkdir()
+        _git(source, "init", "-b", "main")
+        _git(source, "config", "user.email", "test@example.com")
+        _git(source, "config", "user.name", "AIFT Test")
+        (source / "base.txt").write_text("sub")
+        _git(source, "add", ".")
+        _git(source, "commit", "-m", "base")
+        _git(self.repo, "-c", "protocol.file.allow=always", "submodule", "add",
+             str(source), "vendor/sub")
+        _git(self.repo, "commit", "-am", "submodule")
+        sub = self.repo / "vendor/sub"
+        (sub / "dirty.txt").write_text("dirty")
+        nested = self.repo / "nested"
+        _git(self.repo, "clone", str(source), str(nested))
+        inv = reconciliation.build_inventory([self.repo], self.out)
+        self.assertEqual(inv["counts"]["git_repositories"], 3)
+        subrepo = next(r for r in inv["repositories"] if r["checkout_path"] == str(sub))
+        self.assertEqual(subrepo["untracked_files"], 1)
+        q = next(q for q in inv["publication_queue"] if q["repository_id"] == subrepo["repository_id"])
+        self.assertEqual(q["status"], "blocked_dirty_worktree")
+        marker = next(f for f in inv["files"] if f["path"] == "vendor/sub/.git")
+        self.assertEqual(marker["classification"], "repository_metadata")
+        self.assertEqual(reconciliation.check_inventory(inv), [])
+
+    def test_same_root_basename_and_relative_paths_remain_distinct(self) -> None:
+        roots = [self.root / p / "same" for p in ("one", "two")]
+        for root in roots:
+            root.mkdir(parents=True)
+            _git(self.repo, "clone", str(self.repo), str(root / "repo"))
+        before = reconciliation.build_inventory(roots, self.out, hash_files=True)
+        self.assertEqual(before["counts"]["git_repositories"], 2)
+        self.assertEqual(len(before["publication_queue"]), 2)
+        self.assertEqual(reconciliation.check_inventory(before), [])
+        (roots[1] / "repo/base.txt").unlink()
+        after = reconciliation.build_inventory(roots, self.out, hash_files=True)
+        self.assertEqual(reconciliation.diff_inventories(before, after)["removed_files"], 1)
+
+    def test_overlapping_roots_do_not_duplicate_files_or_repositories(self) -> None:
+        inv = reconciliation.build_inventory([self.repo, self.root, self.root], self.out)
+        self.assertEqual(inv["counts"]["git_repositories"], 2)
+        self.assertEqual(len({f["file_id"] for f in inv["files"]}), len(inv["files"]))
+        self.assertEqual(reconciliation.check_inventory(inv), [])
+
+    def test_invalid_marker_and_missing_root_fail_validation(self) -> None:
+        broken = self.root / "broken"
+        broken.mkdir()
+        (broken / ".git").write_text("gitdir: nowhere")
+        inv = reconciliation.build_inventory([broken, self.root / "missing"], self.out)
+        self.assertTrue(reconciliation.check_inventory(inv))
+        self.assertTrue(inv["scan_errors"])
+
+    def test_queue_omission_and_empty_inventory_rejected(self) -> None:
+        inv = reconciliation.build_inventory([self.repo], self.out)
+        inv["publication_queue"].clear()
+        self.assertTrue(reconciliation.check_inventory(inv))
+        empty = self.root / "empty"
+        empty.mkdir()
+        self.assertTrue(reconciliation.check_inventory(
+            reconciliation.build_inventory([empty], self.out)))
+
+    def test_status_failure_never_reports_clean(self) -> None:
+        from unittest.mock import patch
+        original = reconciliation._git
+        def fail_status(repo, *args):
+            return None if args[0] == "status" else original(repo, *args)
+        with patch.object(reconciliation, "_git", side_effect=fail_status):
+            inv = reconciliation.build_inventory([self.repo], self.out)
+        self.assertEqual(inv["publication_queue"][0]["status"], "blocked_inspection_incomplete")
+        self.assertTrue(reconciliation.check_inventory(inv))
+
+    def test_staged_worktree_entries(self) -> None:
+        (self.worktree / "staged.txt").write_text("stage")
+        _git(self.worktree, "add", "staged.txt")
+        inv = reconciliation.build_inventory([self.repo], self.out)
+        wt = next(w for w in inv["worktrees"] if w["path"] == str(self.worktree))
+        self.assertEqual(wt["staged_entries"], 1)
+        self.assertEqual(inv["publication_queue"][0]["status"], "blocked_dirty_worktree")
+
+
 if __name__ == "__main__":
     unittest.main()
