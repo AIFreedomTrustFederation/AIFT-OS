@@ -169,6 +169,7 @@ def _git_repos(root: Path) -> list[dict[str, Any]]:
             dirty = 0 if status is None else len([line for line in status.splitlines() if line])
             repos.append({
                 "path_label": str(Path(dirpath).relative_to(root)),
+                "root": root.name,
                 "head": head,
                 "tree": tree,
                 "branch": branch,
@@ -259,6 +260,7 @@ def _walk_root(root: Path, hash_files: bool) -> dict[str, Any]:
                 digest = None
             record = {
                 "path": path.relative_to(root).as_posix(),
+                "root": root.name,
                 "workspace": workspace,
                 "classification": category,
                 "size_bytes": st.st_size,
