@@ -1,34 +1,66 @@
 {
-  "name": "AIFT Build Orchestrator",
-  "time": "2026-06-30T23:37:05Z",
-  "root": "/data/data/com.termux/files/home/AIFT",
-  "os_home": "/data/data/com.termux/files/home/AIFT/AIFT-OS",
-  "verified": true,
+  "blocked": [
+    "local Go toolchain absent (GitHub CI build/test passed instead)",
+    "local pnpm toolchain absent (GitHub CI build/test passed instead)",
+    "AIFT-Runtime Termux-only runtime not executed on this Linux host",
+    "21 repositories classified/queued, not claimed executed"
+  ],
+  "last_accepted": {
+    "commit": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+    "pr": 201,
+    "tree": "feada6f489466039f4d247c8b258f207bce8bcff"
+  },
+  "last_accepted_commit": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+  "last_accepted_tree": "feada6f489466039f4d247c8b258f207bce8bcff",
   "steps": [
     {
-      "name": "repository compiler",
-      "status": "pass"
+      "command": "pnpm install --frozen-lockfile",
+      "evidence": "GitHub CI run 47743145209 job test",
+      "exit": 0,
+      "name": "pnpm install (GitHub CI)"
     },
     {
-      "name": "federation lifecycle",
-      "status": "pass"
+      "command": "pnpm run typecheck",
+      "evidence": "GitHub CI run 47743145209 job test",
+      "exit": 0,
+      "name": "pnpm typecheck (GitHub CI)"
     },
     {
-      "name": "doctor",
-      "status": "pass"
+      "command": "make verify",
+      "evidence": "GitHub CI run 47743145209 job test",
+      "exit": 0,
+      "name": "make verify (GitHub CI)"
     },
     {
-      "name": "verify",
-      "status": "pass"
+      "command": "python3 -B -m unittest discover -s tests -v",
+      "detail": "111.132s at tree feada6f4; acceptance worktree 8feb9891/tree feada6f4; V6-specific 17/17 OK",
+      "exit": 0,
+      "name": "full Python suite",
+      "tail": "OK 511"
     },
     {
-      "name": "go test",
-      "status": "pass"
+      "blocked": true,
+      "command": "go build ./...",
+      "detail": "go not found in this environment; not a source/build failure",
+      "exit": null,
+      "name": "local Go build"
     },
     {
-      "name": "go build",
-      "status": "pass"
+      "blocked": true,
+      "command": "pnpm install/build",
+      "detail": "pnpm not found in this environment; not a source/build failure",
+      "exit": null,
+      "name": "local pnpm build"
+    },
+    {
+      "blocked": true,
+      "command": "./health.sh; ./verify.sh",
+      "detail": "Termux-only paths/shebang; not executable on this Linux host",
+      "exit": null,
+      "name": "AIFT-Runtime health/verify"
     }
   ],
-  "blocked": null
+  "time": "2026-12-07T03:55:31Z",
+  "verified": true,
+  "verified_scope": "AIFT-OS commit e58b0bab/tree feada6f4: GitHub CI test job passed (pnpm install, pnpm typecheck, make verify, full Python suite 511/511); local Go/pnpm toolchains absent."
 }
