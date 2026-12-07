@@ -245,6 +245,12 @@ def _worktrees(repo: Path, common: str, errors: list[str]) -> list[dict[str, Any
     for entry in raw.split("\0"):
         if entry.startswith("worktree "):
             path = Path(entry[len("worktree "):])
+            # Git can report the absorbed gitdir of a submodule (or a
+            # separate-git-dir checkout) as its primary worktree.
+            if path.resolve() == Path(common).resolve():
+                primary = _git(repo, "rev-parse", "--git-dir")
+                if primary and (repo / primary).resolve() == Path(common).resolve():
+                    path = repo
             out.append(_checkout_status(path, common, errors))
     if not out:
         errors.append(f"empty worktree listing: {repo}")
@@ -314,8 +320,10 @@ def _walk_root(root: Path, hash_files: bool, errors: list[str],
             workspace = root.name
         else:
             workspace = rel_workspace.split("/", 1)[0]
-        entry = workspaces.setdefault(workspace, {
+        workspace_id = "." if current == root else workspace
+        entry = workspaces.setdefault(workspace_id, {
             "label": workspace,
+            "workspace_id": str(root / workspace_id),
             "root": root.name,
             "root_id": str(root),
             "substantive_files": 0,
@@ -351,6 +359,7 @@ def _walk_root(root: Path, hash_files: bool, errors: list[str],
                 "root_id": str(root),
                 "file_id": str(path),
                 "workspace": workspace,
+                "workspace_id": str(root / workspace_id),
                 "classification": category,
                 "size_bytes": st.st_size,
                 "sha256": digest,
@@ -509,6 +518,8 @@ def build_inventory(roots: Sequence[Path], out: Path, hash_files: bool = False) 
             "Pruned only the EXCLUDE_DIRS/EXCLUDE_PATH_PARTS set, recording every exclusion by reason.",
             "Classified each substantive file by path/name; secure_dependency files were not read or hashed.",
             "Recorded Git HEAD/tree/branch/dirty/tracked/untracked and all worktrees per repository.",
+            "Local absolute identities distinguish roots; overlapping scan paths are counted once. Identities are host-local.",
+            "Missing roots, invalid Git markers, incomplete worktree inspection and hashing failures fail validation.",
             "The publication queue gives every repository an explicit status and disposition; it does not publish.",
         ],
         "non_claims": [
@@ -634,12 +645,14 @@ def diff_inventories(prior: dict[str, Any], current: dict[str, Any]) -> dict[str
         and prior_files[path]["sha256"] != current_files[path]["sha256"]
     )
     def workspace_id(item):
-        return str(Path(item.get("root_id", item.get("root", ""))) / item["label"])
+        return item.get("workspace_id") or str(Path(item.get("root_id", item.get("root", ""))) / item["label"])
     prior_ws = {workspace_id(item): item for item in prior.get("workspaces", [])}
     current_ws = {workspace_id(item): item for item in current.get("workspaces", [])}
-    removed_labels = [prior_files[key]["path"] if sum(
-        item["path"] == prior_files[key]["path"] for item in prior_files.values()) == 1
-        else key for key in removed]
+    path_counts: dict[str, int] = {}
+    for item in prior_files.values():
+        path_counts[item["path"]] = path_counts.get(item["path"], 0) + 1
+    removed_labels = [prior_files[key]["path"] if path_counts[prior_files[key]["path"]] == 1
+                      else key for key in removed]
     return {
         "schema": "aift-v36-reconciliation-diff/v1",
         "prior_generated_utc": prior.get("generated_utc"),
@@ -686,6 +699,17 @@ def check_inventory(inventory: dict[str, Any], *, allow_removals: bool = False) 
         problems.append("inventory lacks discovery evidence")
     if not inventory["files"] and not repos:
         problems.append("empty inventory cannot establish discovery")
+    for repo in repos:
+        worktrees = repo.get("worktrees", [])
+        paths = {str(Path(w["path"]).resolve()) for w in worktrees}
+        expected = {c["checkout_path"] for c in repo.get("checkouts", [])}
+        if not worktrees or not expected or not expected.issubset(paths):
+            problems.append("repository worktree coverage incomplete")
+        if (not repo.get("inspection_ok") or
+                any(not w.get("inspection_ok") or w.get("dirty_entries") is None for w in worktrees)):
+            problems.append("repository inspection incomplete")
+        elif repo.get("dirty_entries") != sum(w["dirty_entries"] for w in worktrees):
+            problems.append("aggregate worktree dirtiness inconsistent")
     expected_queue = ({q["repository_id"]: q["status"] for q in
                        _publication_queue(repos, Path("."))} if None not in repo_ids else {})
     for item in queue:
@@ -751,3 +775,4 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

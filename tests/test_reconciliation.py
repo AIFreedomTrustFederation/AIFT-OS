@@ -166,6 +166,8 @@ class ReconciliationTests(unittest.TestCase):
         self.assertEqual(inv["counts"]["git_repositories"], 3)
         subrepo = next(r for r in inv["repositories"] if r["checkout_path"] == str(sub))
         self.assertEqual(subrepo["untracked_files"], 1)
+        self.assertTrue(subrepo["inspection_ok"])
+        self.assertEqual(subrepo["worktrees"][0]["path"], str(sub))
         q = next(q for q in inv["publication_queue"] if q["repository_id"] == subrepo["repository_id"])
         self.assertEqual(q["status"], "blocked_dirty_worktree")
         marker = next(f for f in inv["files"] if f["path"] == "vendor/sub/.git")
@@ -226,6 +228,32 @@ class ReconciliationTests(unittest.TestCase):
         self.assertEqual(wt["staged_entries"], 1)
         self.assertEqual(inv["publication_queue"][0]["status"], "blocked_dirty_worktree")
 
+    def test_walk_failure_is_explicit(self) -> None:
+        from unittest.mock import patch
+        original = reconciliation.os.walk
+        def failing_walk(root, *args, **kwargs):
+            kwargs["onerror"](PermissionError(13, "denied", str(root / "inaccessible")))
+            yield from original(root, *args, **kwargs)
+        with patch.object(reconciliation.os, "walk", side_effect=failing_walk):
+            inv = reconciliation.build_inventory([self.repo], self.out)
+        self.assertTrue(any("inaccessible" in e for e in reconciliation.check_inventory(inv)))
+
+    def test_secret_inside_test_directory_is_never_hashed(self) -> None:
+        secret = self.repo / "tests" / "credentials" / "fixture.txt"
+        secret.parent.mkdir(parents=True)
+        secret.write_text("not for hashing")
+        inv = reconciliation.build_inventory([self.repo], self.out, hash_files=True)
+        record = next(f for f in inv["files"] if f["path"] == "tests/credentials/fixture.txt")
+        self.assertEqual(record["classification"], "secure_dependency")
+        self.assertIsNone(record["sha256"])
+
+    def test_incomplete_worktree_coverage_detected(self) -> None:
+        inv = reconciliation.build_inventory([self.root], self.out)
+        repo = next(r for r in inv["repositories"] if r["path_label"] == "repo")
+        repo["worktrees"] = [w for w in repo["worktrees"] if w["path"] != str(self.worktree)]
+        self.assertTrue(any("coverage incomplete" in p for p in reconciliation.check_inventory(inv)))
+
 
 if __name__ == "__main__":
     unittest.main()
+
