@@ -75,8 +75,7 @@ digraph AIFT_Federation_Discovery {
   module_AIFreedomTrustFederation__AIFT_OS_scripts_node_ [label="scripts (node)"];
   federation -> repo_AIFreedomTrustFederation__AIFT_Runtime_;
   repo_AIFreedomTrustFederation__AIFT_Runtime_ [label="AIFreedomTrustFederation__AIFT-Runtime"];
-  federation -> repo_AIFreedomTrustFederation__AIFT_Sovereign_Server_Archive_;
-  repo_AIFreedomTrustFederation__AIFT_Sovereign_Server_Archive_ [label="AIFreedomTrustFederation__AIFT-Sovereign-Server-Archive"];
+  private/redacted-1 [label="private/redacted-1"];
   federation -> repo_AIFreedomTrustFederation__Aether_Coin_biozonecurrency_;
   repo_AIFreedomTrustFederation__Aether_Coin_biozonecurrency_ [label="AIFreedomTrustFederation__Aether_Coin_biozonecurrency"];
   repo_AIFreedomTrustFederation__Aether_Coin_biozonecurrency_ -> module_AIFreedomTrustFederation__Aether_Coin_biozonecurrency_deps_node_;
@@ -133,10 +132,7 @@ digraph AIFT_Federation_Discovery {
   repo_AIFreedomTrustFederation__booksmith_ai_ [label="AIFreedomTrustFederation__booksmith-ai"];
   repo_AIFreedomTrustFederation__booksmith_ai_ -> module_AIFreedomTrustFederation__booksmith_ai_AIFreedomTrustFederation__booksmith_ai_node_;
   module_AIFreedomTrustFederation__booksmith_ai_AIFreedomTrustFederation__booksmith_ai_node_ [label="AIFreedomTrustFederation__booksmith-ai (node)"];
-  federation -> repo_AIFreedomTrustFederation__c_848263_;
-  repo_AIFreedomTrustFederation__c_848263_ [label="AIFreedomTrustFederation__c-848263"];
-  repo_AIFreedomTrustFederation__c_848263_ -> module_AIFreedomTrustFederation__c_848263_AIFreedomTrustFederation__c_848263_node_;
-  module_AIFreedomTrustFederation__c_848263_AIFreedomTrustFederation__c_848263_node_ [label="AIFreedomTrustFederation__c-848263 (node)"];
+  private/redacted-2 [label="private/redacted-2"];
   federation -> repo_AIFreedomTrustFederation__capital_city_provisions_;
   repo_AIFreedomTrustFederation__capital_city_provisions_ [label="AIFreedomTrustFederation__capital-city-provisions"];
   repo_AIFreedomTrustFederation__capital_city_provisions_ -> module_AIFreedomTrustFederation__capital_city_provisions_AIFreedomTrustFederation__capital_city_provisions_node_;
@@ -145,14 +141,8 @@ digraph AIFT_Federation_Discovery {
   repo_AIFreedomTrustFederation__chktex_ [label="AIFreedomTrustFederation__chktex"];
   federation -> repo_AIFreedomTrustFederation__mobox_;
   repo_AIFreedomTrustFederation__mobox_ [label="AIFreedomTrustFederation__mobox"];
-  federation -> repo_AIFreedomTrustFederation__repo_brainstorm_backend_forge_;
-  repo_AIFreedomTrustFederation__repo_brainstorm_backend_forge_ [label="AIFreedomTrustFederation__repo-brainstorm-backend-forge"];
-  repo_AIFreedomTrustFederation__repo_brainstorm_backend_forge_ -> module_AIFreedomTrustFederation__repo_brainstorm_backend_forge_AIFreedomTrustFederation__repo_brainstorm_backend_forge_node_;
-  module_AIFreedomTrustFederation__repo_brainstorm_backend_forge_AIFreedomTrustFederation__repo_brainstorm_backend_forge_node_ [label="AIFreedomTrustFederation__repo-brainstorm-backend-forge (node)"];
-  federation -> repo_AIFreedomTrustFederation__tastycutz_;
-  repo_AIFreedomTrustFederation__tastycutz_ [label="AIFreedomTrustFederation__tastycutz"];
-  repo_AIFreedomTrustFederation__tastycutz_ -> module_AIFreedomTrustFederation__tastycutz_AIFreedomTrustFederation__tastycutz_node_;
-  module_AIFreedomTrustFederation__tastycutz_AIFreedomTrustFederation__tastycutz_node_ [label="AIFreedomTrustFederation__tastycutz (node)"];
+  private/redacted-3 [label="private/redacted-3"];
+  private/redacted-4 [label="private/redacted-4"];
   federation -> repo_AIFreedomTrustFederation__www_aifreedomtrust_com_;
   repo_AIFreedomTrustFederation__www_aifreedomtrust_com_ [label="AIFreedomTrustFederation__www.aifreedomtrust.com"];
 }

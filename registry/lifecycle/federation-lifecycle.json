@@ -1,34 +1,34 @@
 {
   "blocked": [
-    "AIFFreedomTrustFederation/AIFT-Runtime: Termux-only runtime paths (health.sh shebang /data/data/com.termux/files/usr/bin/bash; verify sources $HOME/AIFT/runtime/common.sh); not executed on this Linux host.",
-    "Local Go/pnpm toolchains absent; AIFT-OS build verified through GitHub CI run 47743145209, not a local build.",
-    "21 repositories are classified/queued for the next commissioning phase; not claimed executed."
+    "AIFFreedomTrustFederation/AIFT-Runtime: Termux-only runtime paths; not executed on this Linux host.",
+    "21 repositories are classified/queued for the next commissioning phase; not claimed executed.",
+    "Private repository inventory and operational evidence are retained in authorized private evidence storage."
   ],
   "counts": {
     "blocked": 1,
     "classified": 21,
     "executed": 1,
-    "forks": 3,
-    "manifests_missing": 2,
-    "manifests_valid": 21,
-    "private": 4,
-    "repositories": 23
+    "private_redacted": 4,
+    "public_blocked": 1,
+    "public_classified": 17,
+    "public_executed": 1,
+    "public_repositories": 19,
+    "total_repositories": 23
   },
   "last_accepted": {
-    "commit": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
-    "pr": 201,
-    "tree": "feada6f489466039f4d247c8b258f207bce8bcff"
+    "commit": "7dfe51c0004e759221c54383df79606a77220ecd",
+    "pr": 205,
+    "tree": "09a7e2438b2398474aef11969d4d0f565381f024"
   },
-  "name": "AIFT-OS Federation Lifecycle",
-  "os_home": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AIFT-OS",
+  "name": "AIFT-OS Federation Lifecycle (public projection)",
+  "private_evidence": "Private repository inventory and operational evidence retained in authorized private evidence storage.",
   "registry": "registry/federation-registry.json",
   "repos": [
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__.github",
         "head": "399a5b6f888141bb847a1a622390529abccc9bc6",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__.github.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "",
@@ -40,7 +40,6 @@
       "layer": null,
       "manifest": "missing",
       "name": "AIFreedomTrustFederation/.github",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__.github",
       "private": false,
       "publication_eligibility": "documentation/workflows; no build target",
       "remote": "https://github.com/AIFreedomTrustFederation/.github.git",
@@ -50,10 +49,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AI-Freedom-Trust",
         "head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__AI-Freedom-Trust.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -65,7 +63,6 @@
       "layer": "doctrine",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/AI-Freedom-Trust",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AI-Freedom-Trust",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/AI-Freedom-Trust.git",
@@ -75,10 +72,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AIFT-Forge",
         "head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__AIFT-Forge.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -90,7 +86,6 @@
       "layer": "forge",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/AIFT-Forge",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AIFT-Forge",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/AIFT-Forge.git",
@@ -100,10 +95,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AIFT-Genesis",
         "head": "78f36a238a454138821a847b80c14011d6cd110a",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__AIFT-Genesis.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -115,7 +109,6 @@
       "layer": "genesis",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/AIFT-Genesis",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AIFT-Genesis",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/AIFT-Genesis.git",
@@ -125,10 +118,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AIFT-OS",
         "head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__AIFT-OS.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "aift/hermes-08-federation-registry",
@@ -140,7 +132,6 @@
       "layer": "operating-system",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/AIFT-OS",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AIFT-OS",
       "private": false,
       "publication_eligibility": "merged",
       "remote": "https://github.com/AIFreedomTrustFederation/AIFT-OS.git",
@@ -150,12 +141,11 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AIFT-Runtime",
         "head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__AIFT-Runtime.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
-      "blocked": "Termux-only runtime: health.sh shebang /data/data/com.termux/files/usr/bin/bash; runtime/verify.sh sources $HOME/AIFT/runtime/common.sh. Not executable in this Linux host. Preserve on the existing Termux host; portability is a separate change.",
+      "blocked": "Termux-only runtime: health.sh shebang /data/data/com.termux/filesauthorized local path redacted runtime/verify.sh sources $HOME/AIFT/runtime/common.sh. Not executable in this Linux host. Preserve on the existing Termux host; portability is a separate change.",
       "branch": "main",
       "builds": "blocked",
       "execution_status": "blocked",
@@ -165,7 +155,6 @@
       "layer": "runtime",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/AIFT-Runtime",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AIFT-Runtime",
       "private": false,
       "publication_eligibility": "registered; Termux host required",
       "remote": "https://github.com/AIFreedomTrustFederation/AIFT-Runtime.git",
@@ -175,35 +164,31 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AIFT-Sovereign-Server-Archive",
-        "head": "1f68af9c0af22164f3b673d7bc50481e63b077bd",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__AIFT-Sovereign-Server-Archive.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true
       },
       "blocked": null,
-      "branch": "snapshots/node-e7f2507db7754dca",
-      "builds": "not run",
-      "execution_status": "classified",
-      "fork": false,
-      "head": "1f68af9c0af22164f3b673d7bc50481e63b077bd",
-      "health": "unknown",
-      "layer": null,
-      "manifest": "missing",
-      "name": "AIFreedomTrustFederation/AIFT-Sovereign-Server-Archive",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AIFT-Sovereign-Server-Archive",
+      "branch": "-",
+      "builds": "redacted",
+      "execution_status": "redacted",
+      "head": "-",
+      "health": "redacted",
+      "layer": "-",
+      "manifest": "-",
+      "name": "private/redacted-1",
+      "path": "-",
       "private": true,
-      "publication_eligibility": "archive/reference; not a build target",
-      "remote": "https://github.com/AIFreedomTrustFederation/AIFT-Sovereign-Server-Archive.git",
-      "role": null,
-      "state": "clean",
-      "tests": "not run"
+      "publication_eligibility": "private; not enumerated",
+      "redacted": true,
+      "remote": "-",
+      "role": "-",
+      "state": "-",
+      "tests": "redacted"
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__Aether_Coin_biozonecurrency",
         "head": "f7076b842a7326ae5da381bcb10967eafde355f8",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__Aether_Coin_biozonecurrency.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -215,7 +200,6 @@
       "layer": "economy",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/Aether_Coin_biozonecurrency",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__Aether_Coin_biozonecurrency",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/Aether_Coin_biozonecurrency.git",
@@ -225,10 +209,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AetherianGovernance",
         "head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__AetherianGovernance.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -240,7 +223,6 @@
       "layer": "governance",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/AetherianGovernance",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__AetherianGovernance",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/AetherianGovernance.git",
@@ -250,10 +232,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__BookSmith-Federation-OS",
         "head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__BookSmith-Federation-OS.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -265,7 +246,6 @@
       "layer": "publishing",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/BookSmith-Federation-OS",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__BookSmith-Federation-OS",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/BookSmith-Federation-OS.git",
@@ -275,10 +255,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__OpenMontage",
         "head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__OpenMontage.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -290,7 +269,6 @@
       "layer": "applied-business",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/OpenMontage",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__OpenMontage",
       "private": false,
       "publication_eligibility": "fork; upstream/variant review required",
       "remote": "https://github.com/AIFreedomTrustFederation/OpenMontage.git",
@@ -300,10 +278,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__TheMindofAll",
         "head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__TheMindofAll.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -315,7 +292,6 @@
       "layer": "consciousness",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/TheMindofAll",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__TheMindofAll",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/TheMindofAll.git",
@@ -325,10 +301,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__VPS",
         "head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__VPS.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -340,7 +315,6 @@
       "layer": "infrastructure",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/VPS",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__VPS",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/VPS.git",
@@ -350,10 +324,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__aifreedomtrustfederation.github.io",
         "head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__aifreedomtrustfederation.github.io.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -365,7 +338,6 @@
       "layer": "portal-index",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/aifreedomtrustfederation.github.io",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__aifreedomtrustfederation.github.io",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/aifreedomtrustfederation.github.io.git",
@@ -375,10 +347,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__biozone-harmony-boost",
         "head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__biozone-harmony-boost.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -390,7 +361,6 @@
       "layer": "biozone",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/biozone-harmony-boost",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__biozone-harmony-boost",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/biozone-harmony-boost.git",
@@ -400,10 +370,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__booksmith-ai",
         "head": "8dd918a51917d886509e8ab5462bd50332842ab3",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__booksmith-ai.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -415,7 +384,6 @@
       "layer": "publishing",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/booksmith-ai",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__booksmith-ai",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/booksmith-ai.git",
@@ -425,35 +393,31 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__c-848263",
-        "head": "207549b1c52a7e299e29f1cb870ff3bbc48a01d6",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__c-848263.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true
       },
       "blocked": null,
-      "branch": "main",
-      "builds": "not run",
-      "execution_status": "classified",
-      "fork": false,
-      "head": "207549b1c52a7e299e29f1cb870ff3bbc48a01d6",
-      "health": "unknown",
-      "layer": "federated",
-      "manifest": "valid",
-      "name": "AIFreedomTrustFederation/c-848263",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__c-848263",
+      "branch": "-",
+      "builds": "redacted",
+      "execution_status": "redacted",
+      "head": "-",
+      "health": "redacted",
+      "layer": "-",
+      "manifest": "-",
+      "name": "private/redacted-2",
+      "path": "-",
       "private": true,
-      "publication_eligibility": "registered; not published",
-      "remote": "https://github.com/AIFreedomTrustFederation/c-848263.git",
-      "role": "federated repository participating in the AIFT operating system",
-      "state": "clean",
-      "tests": "not run"
+      "publication_eligibility": "private; not enumerated",
+      "redacted": true,
+      "remote": "-",
+      "role": "-",
+      "state": "-",
+      "tests": "redacted"
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__capital-city-provisions",
         "head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__capital-city-provisions.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -465,7 +429,6 @@
       "layer": "applied-business",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/capital-city-provisions",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__capital-city-provisions",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/capital-city-provisions.git",
@@ -475,10 +438,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__chktex",
         "head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__chktex.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "master",
@@ -490,7 +452,6 @@
       "layer": "federated",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/chktex",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__chktex",
       "private": false,
       "publication_eligibility": "fork; upstream/variant review required",
       "remote": "https://github.com/AIFreedomTrustFederation/chktex.git",
@@ -500,10 +461,9 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__mobox",
         "head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__mobox.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -515,7 +475,6 @@
       "layer": "compatibility-runtime",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/mobox",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__mobox",
       "private": false,
       "publication_eligibility": "fork; upstream/variant review required",
       "remote": "https://github.com/AIFreedomTrustFederation/mobox.git",
@@ -525,60 +484,53 @@
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__repo-brainstorm-backend-forge",
-        "head": "8a8d137e2d97aefd6bb363f376b1853848a36502",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__repo-brainstorm-backend-forge.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true
       },
       "blocked": null,
-      "branch": "main",
-      "builds": "not run",
-      "execution_status": "classified",
-      "fork": false,
-      "head": "8a8d137e2d97aefd6bb363f376b1853848a36502",
-      "health": "unknown",
-      "layer": "federated",
-      "manifest": "valid",
-      "name": "AIFreedomTrustFederation/repo-brainstorm-backend-forge",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__repo-brainstorm-backend-forge",
+      "branch": "-",
+      "builds": "redacted",
+      "execution_status": "redacted",
+      "head": "-",
+      "health": "redacted",
+      "layer": "-",
+      "manifest": "-",
+      "name": "private/redacted-3",
+      "path": "-",
       "private": true,
-      "publication_eligibility": "registered; not published",
-      "remote": "https://github.com/AIFreedomTrustFederation/repo-brainstorm-backend-forge.git",
-      "role": "federated repository participating in the AIFT operating system",
-      "state": "clean",
-      "tests": "not run"
+      "publication_eligibility": "private; not enumerated",
+      "redacted": true,
+      "remote": "-",
+      "role": "-",
+      "state": "-",
+      "tests": "redacted"
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__tastycutz",
-        "head": "9c3db93424358412bc7a7d8c762e1641bc00becf",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__tastycutz.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true
       },
       "blocked": null,
-      "branch": "main",
-      "builds": "not run",
-      "execution_status": "classified",
-      "fork": false,
-      "head": "9c3db93424358412bc7a7d8c762e1641bc00becf",
-      "health": "unknown",
-      "layer": "applied-business",
-      "manifest": "valid",
-      "name": "AIFreedomTrustFederation/tastycutz",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__tastycutz",
+      "branch": "-",
+      "builds": "redacted",
+      "execution_status": "redacted",
+      "head": "-",
+      "health": "redacted",
+      "layer": "-",
+      "manifest": "-",
+      "name": "private/redacted-4",
+      "path": "-",
       "private": true,
-      "publication_eligibility": "registered; not published",
-      "remote": "https://github.com/AIFreedomTrustFederation/tastycutz.git",
-      "role": "customer commerce storefront, stocked-home protein delivery journey, and gated driver/owner operations",
-      "state": "clean",
-      "tests": "not run"
+      "publication_eligibility": "private; not enumerated",
+      "redacted": true,
+      "remote": "-",
+      "role": "-",
+      "state": "-",
+      "tests": "redacted"
     },
     {
       "artifacts": {
-        "clone": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__www.aifreedomtrust.com",
         "head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
-        "mirror": "/opt/data/aift-sync/mirrors-auth/AIFreedomTrustFederation__www.aifreedomtrust.com.git",
-        "sync_report": "/opt/data/aift-sync/reports/auth-sync.json"
+        "private_evidence": true,
+        "type": "git-mirror"
       },
       "blocked": null,
       "branch": "main",
@@ -590,7 +542,6 @@
       "layer": "portal",
       "manifest": "valid",
       "name": "AIFreedomTrustFederation/www.aifreedomtrust.com",
-      "path": "/opt/data/aift-hermes-gh/ecosystem/AIFreedomTrustFederation__www.aifreedomtrust.com",
       "private": false,
       "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/www.aifreedomtrust.com.git",
@@ -599,8 +550,7 @@
       "tests": "not run"
     }
   ],
-  "root": "/opt/data/aift-hermes-gh/ecosystem",
-  "time": "2026-12-07T03:55:31Z",
+  "time": "2026-12-07T04:27:39Z",
   "verified": false,
-  "verified_scope": "AIFT-OS build verified by GitHub CI and full Python suite; full ecosystem lifecycle is partial (1 executed, 1 blocked, 21 classified/queued)."
+  "verified_scope": "AIFT-OS build verified by full Python suite 511/511, PR #205 CI, local make verify and pnpm typecheck; full ecosystem lifecycle is partial (1 executed, 1 blocked, 17 public classified, 4 private redacted)."
 }

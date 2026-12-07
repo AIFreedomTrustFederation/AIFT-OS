@@ -1,66 +1,73 @@
 {
   "blocked": [
-    "local Go toolchain absent (GitHub CI build/test passed instead)",
-    "local pnpm toolchain absent (GitHub CI build/test passed instead)",
-    "AIFT-Runtime Termux-only runtime not executed on this Linux host",
-    "21 repositories classified/queued, not claimed executed"
+    "AIFFreedomTrustFederation/AIFT-Runtime: Termux-only runtime paths; not executed on this Linux host.",
+    "21 repositories are classified/queued for the next commissioning phase; not claimed executed.",
+    "Private repository inventory and operational evidence are retained in authorized private evidence storage."
   ],
   "last_accepted": {
-    "commit": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
-    "pr": 201,
-    "tree": "feada6f489466039f4d247c8b258f207bce8bcff"
+    "commit": "7dfe51c0004e759221c54383df79606a77220ecd",
+    "pr": 205,
+    "tree": "09a7e2438b2398474aef11969d4d0f565381f024"
   },
-  "last_accepted_commit": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
-  "last_accepted_tree": "feada6f489466039f4d247c8b258f207bce8bcff",
+  "pr204_sanitized_ci": "pending",
   "steps": [
     {
-      "command": "pnpm install --frozen-lockfile",
-      "evidence": "GitHub CI run 47743145209 job test",
+      "command": "pnpm install --frozen-lockfile --ignore-scripts",
+      "evidence": "local PR #205 worktree; pnpm 11.25.0",
       "exit": 0,
-      "name": "pnpm install (GitHub CI)"
+      "name": "pnpm install (frozen)"
     },
     {
       "command": "pnpm run typecheck",
-      "evidence": "GitHub CI run 47743145209 job test",
+      "evidence": "local PR #205 worktree; 4/9 workspace projects, scripts clean",
       "exit": 0,
-      "name": "pnpm typecheck (GitHub CI)"
+      "name": "pnpm typecheck"
+    },
+    {
+      "command": "node --test scripts/preinstall.test.mjs",
+      "exit": 0,
+      "name": "preinstall guard tests",
+      "tail": "pass 4"
+    },
+    {
+      "command": "unittest ReconciliationTests x4 against rejected V6 fixture",
+      "exit": 0,
+      "name": "V6 negative controls",
+      "tail": "4 expected failures; PASS"
+    },
+    {
+      "command": "unittest discover -p test_reconciliation.py",
+      "exit": 0,
+      "name": "corrected scanner regression tests",
+      "tail": "Ran 17 tests; OK"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_*.py' -v",
+      "exit": 0,
+      "name": "full Python suite",
+      "tail": "Ran 511 tests in 111.512s; OK"
     },
     {
       "command": "make verify",
-      "evidence": "GitHub CI run 47743145209 job test",
       "exit": 0,
-      "name": "make verify (GitHub CI)"
+      "name": "make verify",
+      "tail": "Go tests/build, coverage 56.8% vs baseline 33.3%, architecture 8/8, MoBox UXI smoke pass"
     },
     {
-      "command": "python3 -B -m unittest discover -s tests -v",
-      "detail": "111.132s at tree feada6f4; acceptance worktree 8feb9891/tree feada6f4; V6-specific 17/17 OK",
+      "command": "gh pr checks 205",
       "exit": 0,
-      "name": "full Python suite",
-      "tail": "OK 511"
+      "name": "PR #205 GitHub CI",
+      "tail": "test 2m6s SUCCESS; bootstrap/collector/CodeQL pass; main merge 7dfe51c/tree 09a7e243"
     },
     {
       "blocked": true,
-      "command": "go build ./...",
-      "detail": "go not found in this environment; not a source/build failure",
+      "command": "gh pr checks 204",
+      "detail": "sanitized registry commit CI pending; update this report after the check completes",
       "exit": null,
-      "name": "local Go build"
-    },
-    {
-      "blocked": true,
-      "command": "pnpm install/build",
-      "detail": "pnpm not found in this environment; not a source/build failure",
-      "exit": null,
-      "name": "local pnpm build"
-    },
-    {
-      "blocked": true,
-      "command": "./health.sh; ./verify.sh",
-      "detail": "Termux-only paths/shebang; not executable on this Linux host",
-      "exit": null,
-      "name": "AIFT-Runtime health/verify"
+      "name": "PR #204 sanitized CI"
     }
   ],
-  "time": "2026-12-07T03:55:31Z",
+  "time": "2026-12-07T04:27:39Z",
   "verified": true,
-  "verified_scope": "AIFT-OS commit e58b0bab/tree feada6f4: GitHub CI test job passed (pnpm install, pnpm typecheck, make verify, full Python suite 511/511); local Go/pnpm toolchains absent."
+  "verified_scope": "AIFT-OS build verified by full Python suite 511/511, PR #205 CI test job, local pnpm typecheck and local make verify (Go 1.22.12, pnpm 11.25.0, Node 26.12.1). Full ecosystem lifecycle is partial."
 }
