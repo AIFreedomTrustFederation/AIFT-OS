@@ -356,14 +356,14 @@ def external_refs(r):
 class Ledger:
     """Append-only, hash-chained record of verified receipts; survives restarts."""
 
-    def __init__(self, path, clock=time.time, *, connection=None):
+    def __init__(self, path, clock=time.time, *, connection=None, check_same_thread=True):
         self.clock = clock
         if connection is not None:
             if not connection.in_transaction:
                 raise ValueError("Receipt transaction must already be active")
             self.db = connection
             return
-        self.db = sqlite3.connect(path, timeout=30)
+        self.db = sqlite3.connect(path, timeout=30, check_same_thread=check_same_thread)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript("""
           CREATE TABLE IF NOT EXISTS receipts(
