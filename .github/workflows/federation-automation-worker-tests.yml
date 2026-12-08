@@ -7,6 +7,7 @@ on:
     paths:
       - 'federation_automation/**'
       - 'tests/test_federation_automation_core.py'
+      - 'tests/test_source_verify.py'
       - 'tests/test_federation_automation_supervisor.py'
       - 'tests/test_federation_automation_v101.py'
       - 'tests/test_dependency_reconciliation.py'
@@ -24,6 +25,7 @@ on:
     paths:
       - 'federation_automation/**'
       - 'tests/test_federation_automation_core.py'
+      - 'tests/test_source_verify.py'
       - 'tests/test_federation_automation_supervisor.py'
       - 'tests/test_federation_automation_v101.py'
       - 'tests/test_dependency_reconciliation.py'
@@ -54,6 +56,7 @@ jobs:
       - name: Install cryptography (in-process Ed25519 verify; no key temp files)
         run: python -m pip install --disable-pip-version-check 'cryptography>=42,<47'
       - run: python -B -m unittest discover -s tests -p test_federation_automation_core.py -v
+      - run: python -B -m unittest discover -s tests -p test_source_verify.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_supervisor.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_v101.py -v
       - run: python -B -m unittest discover -s tests -p test_dependency_reconciliation.py -v

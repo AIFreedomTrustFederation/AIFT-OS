@@ -83,7 +83,7 @@ External inference jobs have a durable maximum of three claimed attempts, with a
 
 Checkpoint import requires an enrolled key bound to the claimed source host, a paused destination with no running jobs, and unique job identities. Same-identity unfinished jobs retain the maximum attempts and latest backoff; completed/dead jobs are not revived. Different payloads at the same ID or coalesced different IDs block the entire import. This is not distributed fencing: operators must stop/fence the old host independently before resuming the new one. Signed checkpoints may contain private prompt data; transport and store only within authorized protected hosts.
 
-The existing loopback operator console now displays recorded receipt counts and credit, reconciliation observations, checkpoint imports, lease counts and completed discovery separately from job state. Missing ledger tables are shown as not recorded. Failed refreshes clear stale displayed job results. This is a local snapshot, not proof of live engineering acceptance or distributed health; no new control endpoint or public data feed.
+The existing loopback operator console now displays recorded receipt counts and credit, checkpoint imports, lease counts and completed discovery separately from job state. Missing ledger tables are shown as not recorded. Failed refreshes clear stale displayed job results. This is a local snapshot, not proof of live engineering acceptance or distributed health; no new control endpoint or public data feed.
 
 ### Graph-to-worker advisory bridge
 

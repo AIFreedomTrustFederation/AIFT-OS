@@ -1,333 +1,556 @@
 {
-  "name": "AIFT Federation Lifecycle",
-  "time": "2026-06-30T23:37:09Z",
-  "root": "/data/data/com.termux/files/home/AIFT",
-  "os_home": "/data/data/com.termux/files/home/AIFT/AIFT-OS",
-  "verified": true,
+  "blocked": [
+    "AIFFreedomTrustFederation/AIFT-Runtime: Termux-only runtime paths; not executed on this Linux host.",
+    "21 repositories are classified/queued for the next commissioning phase; not claimed executed.",
+    "Private repository inventory and operational evidence are retained in authorized private evidence storage."
+  ],
+  "counts": {
+    "blocked": 1,
+    "classified": 21,
+    "executed": 1,
+    "private_redacted": 4,
+    "public_blocked": 1,
+    "public_classified": 17,
+    "public_executed": 1,
+    "public_repositories": 19,
+    "total_repositories": 23
+  },
+  "last_accepted": {
+    "commit": "7dfe51c0004e759221c54383df79606a77220ecd",
+    "pr": 205,
+    "tree": "09a7e2438b2398474aef11969d4d0f565381f024"
+  },
+  "name": "AIFT-OS Federation Lifecycle (public projection)",
+  "private_evidence": "Private repository inventory and operational evidence retained in authorized private evidence storage.",
+  "registry": "registry/federation-registry.json",
   "repos": [
     {
-      "name": ".github",
-      "path": "/data/data/com.termux/files/home/AIFT/.github",
-      "branch": "main",
-      "state": "dirty",
+      "artifacts": {
+        "head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
+      "branch": "",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+      "health": "unknown",
+      "layer": null,
       "manifest": "missing",
+      "name": "AIFreedomTrustFederation/.github",
+      "private": false,
+      "publication_eligibility": "documentation/workflows; no build target",
       "remote": "https://github.com/AIFreedomTrustFederation/.github.git",
-      "builds": null,
-      "tests": null,
-      "blocked": [
-        "no build system detected",
-        "missing AIFT manifest"
-      ],
-      "artifacts": null
+      "role": null,
+      "state": "",
+      "tests": "not run"
     },
     {
-      "name": "AI-Freedom-Trust",
-      "path": "/data/data/com.termux/files/home/AIFT/AI-Freedom-Trust",
+      "artifacts": {
+        "head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+      "health": "unknown",
+      "layer": "doctrine",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/AI-Freedom-Trust",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/AI-Freedom-Trust.git",
-      "builds": null,
-      "tests": null,
-      "blocked": [
-        "no build system detected"
-      ],
-      "artifacts": null
+      "role": "doctrine, trust research, alignment papers, and constitutional philosophy",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "AIFT-Forge",
-      "path": "/data/data/com.termux/files/home/AIFT/AIFT-Forge",
+      "artifacts": {
+        "head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+      "health": "unknown",
+      "layer": "forge",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/AIFT-Forge",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/AIFT-Forge.git",
-      "builds": [
-        "npm run build"
-      ],
-      "tests": [
-        "npm test"
-      ],
-      "blocked": null,
-      "artifacts": null
+      "role": "technical coordination core, repo/build/package/agent orchestration",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "AIFT-Genesis",
-      "path": "/data/data/com.termux/files/home/AIFT/AIFT-Genesis",
+      "artifacts": {
+        "head": "78f36a238a454138821a847b80c14011d6cd110a",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "78f36a238a454138821a847b80c14011d6cd110a",
+      "health": "unknown",
+      "layer": "genesis",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/AIFT-Genesis",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/AIFT-Genesis.git",
-      "builds": null,
-      "tests": null,
-      "blocked": [
-        "no build system detected"
-      ],
-      "artifacts": null
+      "role": "trust identity, constitution, civilization genome",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "AIFT-OS",
-      "path": "/data/data/com.termux/files/home/AIFT/AIFT-OS",
-      "branch": "main",
-      "state": "dirty",
+      "artifacts": {
+        "head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
+      "branch": "aift/hermes-08-federation-registry",
+      "builds": "Full Python suite 511/511 OK (111.132s) at tree feada6f4; GitHub CI test job passed (pnpm typecheck, make verify, full suite); PR #201 squash-merged e58b0bab/tree feada6f4.",
+      "execution_status": "executed",
+      "fork": false,
+      "head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+      "health": "healthy",
+      "layer": "operating-system",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/AIFT-OS",
+      "private": false,
+      "publication_eligibility": "merged",
       "remote": "https://github.com/AIFreedomTrustFederation/AIFT-OS.git",
-      "builds": [
-        "go build ./...",
-        "npm run build",
-        "make"
-      ],
-      "tests": [
-        "go test ./...",
-        "npm test",
-        "make test"
-      ],
-      "blocked": null,
-      "artifacts": null
+      "role": "federation control plane, runtime, registry, intelligence, dashboards, and orchestration",
+      "state": "dirty",
+      "tests": "Full Python suite 511/511 OK (111.132s) at tree feada6f4; GitHub CI test job passed (pnpm typecheck, make verify, full suite); PR #201 squash-merged e58b0bab/tree feada6f4."
     },
     {
-      "name": "Aether_Coin_biozonecurrency",
-      "path": "/data/data/com.termux/files/home/AIFT/Aether_Coin_biozonecurrency",
+      "artifacts": {
+        "head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": "Termux-only runtime: health.sh shebang /data/data/com.termux/filesauthorized local path redacted runtime/verify.sh sources $HOME/AIFT/runtime/common.sh. Not executable in this Linux host. Preserve on the existing Termux host; portability is a separate change.",
       "branch": "main",
-      "state": "dirty",
+      "builds": "blocked",
+      "execution_status": "blocked",
+      "fork": false,
+      "head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+      "health": "blocked",
+      "layer": "runtime",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/AIFT-Runtime",
+      "private": false,
+      "publication_eligibility": "registered; Termux host required",
+      "remote": "https://github.com/AIFreedomTrustFederation/AIFT-Runtime.git",
+      "role": "local runtime intelligence, repository awareness, graph, health, governed synchronization, and execution services",
+      "state": "clean",
+      "tests": "blocked"
+    },
+    {
+      "artifacts": {
+        "private_evidence": true
+      },
+      "blocked": null,
+      "branch": "-",
+      "builds": "redacted",
+      "execution_status": "redacted",
+      "head": "-",
+      "health": "redacted",
+      "layer": "-",
+      "manifest": "-",
+      "name": "private/redacted-1",
+      "path": "-",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "redacted": true,
+      "remote": "-",
+      "role": "-",
+      "state": "-",
+      "tests": "redacted"
+    },
+    {
+      "artifacts": {
+        "head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
+      "branch": "main",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+      "health": "unknown",
+      "layer": "economy",
+      "manifest": "valid",
+      "name": "AIFreedomTrustFederation/Aether_Coin_biozonecurrency",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/Aether_Coin_biozonecurrency.git",
-      "builds": [
-        "npm run build"
-      ],
-      "tests": [
-        "npm test"
-      ],
-      "blocked": null,
-      "artifacts": null
+      "role": "economic layer, DynastyLink, AetherCoin, and biozoecurrency systems",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "AetherianGovernance",
-      "path": "/data/data/com.termux/files/home/AIFT/AetherianGovernance",
+      "artifacts": {
+        "head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+      "health": "unknown",
+      "layer": "governance",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/AetherianGovernance",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/AetherianGovernance.git",
-      "builds": null,
-      "tests": null,
-      "blocked": [
-        "no build system detected"
-      ],
-      "artifacts": null
+      "role": "Aetherian governance, delegated authority, policy, consent, decision records, and constitutional governance interfaces",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "BookSmith-Federation-OS",
-      "path": "/data/data/com.termux/files/home/AIFT/BookSmith-Federation-OS",
+      "artifacts": {
+        "head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+      "health": "unknown",
+      "layer": "publishing",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/BookSmith-Federation-OS",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/BookSmith-Federation-OS.git",
-      "builds": [
-        "npm run build"
-      ],
-      "tests": [
-        "npm test"
-      ],
-      "blocked": null,
-      "artifacts": null
+      "role": "book operating system and publishing federation layer",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "OpenMontage",
-      "path": "/data/data/com.termux/files/home/AIFT/OpenMontage",
+      "artifacts": {
+        "head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": true,
+      "head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+      "health": "unknown",
+      "layer": "applied-business",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/OpenMontage",
+      "private": false,
+      "publication_eligibility": "fork; upstream/variant review required",
       "remote": "https://github.com/AIFreedomTrustFederation/OpenMontage.git",
-      "builds": [
-        "make"
-      ],
-      "tests": [
-        "make test"
-      ],
-      "blocked": null,
-      "artifacts": null
+      "role": "federated repository participating in the AIFT operating system",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "TheMindofAll",
-      "path": "/data/data/com.termux/files/home/AIFT/TheMindofAll",
+      "artifacts": {
+        "head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+      "health": "unknown",
+      "layer": "consciousness",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/TheMindofAll",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/TheMindofAll.git",
-      "builds": null,
-      "tests": null,
-      "blocked": [
-        "no build system detected"
-      ],
-      "artifacts": null
+      "role": "consciousness, metaphysics, and unified theory layer",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "VPS",
-      "path": "/data/data/com.termux/files/home/AIFT/VPS",
+      "artifacts": {
+        "head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+      "health": "unknown",
+      "layer": "infrastructure",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/VPS",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/VPS.git",
-      "builds": [
-        "npm run build"
-      ],
-      "tests": [
-        "npm test"
-      ],
-      "blocked": null,
-      "artifacts": null
+      "role": "infrastructure, nodes, deployment, relay, and server systems",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "aifreedomtrustfederation.github.io",
-      "path": "/data/data/com.termux/files/home/AIFT/aifreedomtrustfederation.github.io",
+      "artifacts": {
+        "head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+      "health": "unknown",
+      "layer": "portal-index",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/aifreedomtrustfederation.github.io",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/aifreedomtrustfederation.github.io.git",
-      "builds": null,
-      "tests": null,
-      "blocked": [
-        "no build system detected"
-      ],
-      "artifacts": null
+      "role": "root GitHub Pages landing map and public router for federation project surfaces",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "biozone-harmony-boost",
-      "path": "/data/data/com.termux/files/home/AIFT/biozone-harmony-boost",
+      "artifacts": {
+        "head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+      "health": "unknown",
+      "layer": "biozone",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/biozone-harmony-boost",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/biozone-harmony-boost.git",
-      "builds": [
-        "npm run build"
-      ],
-      "tests": [
-        "npm test"
-      ],
-      "blocked": null,
-      "artifacts": null
+      "role": "biozone, wellness, harmony, and ecology systems",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "booksmith-ai",
-      "path": "/data/data/com.termux/files/home/AIFT/booksmith-ai",
+      "artifacts": {
+        "head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+      "health": "unknown",
+      "layer": "publishing",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/booksmith-ai",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/booksmith-ai.git",
-      "builds": [
-        "npm run build"
-      ],
-      "tests": [
-        "npm test"
-      ],
-      "blocked": null,
-      "artifacts": null
+      "role": "author-first writing, editing, publishing, and launch studio",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "c-848263",
-      "path": "/data/data/com.termux/files/home/AIFT/c-848263",
-      "branch": "main",
-      "state": "dirty",
-      "manifest": "valid",
-      "remote": "https://github.com/AIFreedomTrustFederation/c-848263.git",
-      "builds": [
-        "npm run build"
-      ],
-      "tests": [
-        "npm test"
-      ],
+      "artifacts": {
+        "private_evidence": true
+      },
       "blocked": null,
-      "artifacts": null
+      "branch": "-",
+      "builds": "redacted",
+      "execution_status": "redacted",
+      "head": "-",
+      "health": "redacted",
+      "layer": "-",
+      "manifest": "-",
+      "name": "private/redacted-2",
+      "path": "-",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "redacted": true,
+      "remote": "-",
+      "role": "-",
+      "state": "-",
+      "tests": "redacted"
     },
     {
-      "name": "capital-city-provisions",
-      "path": "/data/data/com.termux/files/home/AIFT/capital-city-provisions",
+      "artifacts": {
+        "head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+      "health": "unknown",
+      "layer": "applied-business",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/capital-city-provisions",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/capital-city-provisions.git",
-      "builds": [
-        "npm run build"
-      ],
-      "tests": [
-        "npm test"
-      ],
-      "blocked": null,
-      "artifacts": null
+      "role": "applied federation business model and real-world provisions system",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "chktex",
-      "path": "/data/data/com.termux/files/home/AIFT/chktex",
+      "artifacts": {
+        "head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "master",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": true,
+      "head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+      "health": "unknown",
+      "layer": "federated",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/chktex",
+      "private": false,
+      "publication_eligibility": "fork; upstream/variant review required",
       "remote": "https://github.com/AIFreedomTrustFederation/chktex.git",
-      "builds": null,
-      "tests": null,
-      "blocked": [
-        "no build system detected"
-      ],
-      "artifacts": null
+      "role": "federated repository participating in the AIFT operating system",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "mobox",
-      "path": "/data/data/com.termux/files/home/AIFT/mobox",
+      "artifacts": {
+        "head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": true,
+      "head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+      "health": "unknown",
+      "layer": "compatibility-runtime",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/mobox",
+      "private": false,
+      "publication_eligibility": "fork; upstream/variant review required",
       "remote": "https://github.com/AIFreedomTrustFederation/mobox.git",
-      "builds": null,
-      "tests": null,
-      "blocked": [
-        "no build system detected"
-      ],
-      "artifacts": null
+      "role": "upstream-derived Android Windows compatibility runtime",
+      "state": "clean",
+      "tests": "not run"
     },
     {
-      "name": "repo-brainstorm-backend-forge",
-      "path": "/data/data/com.termux/files/home/AIFT/repo-brainstorm-backend-forge",
-      "branch": "main",
-      "state": "dirty",
-      "manifest": "valid",
-      "remote": "https://github.com/AIFreedomTrustFederation/repo-brainstorm-backend-forge.git",
-      "builds": [
-        "npm run build"
-      ],
-      "tests": [
-        "npm test"
-      ],
+      "artifacts": {
+        "private_evidence": true
+      },
       "blocked": null,
-      "artifacts": null
+      "branch": "-",
+      "builds": "redacted",
+      "execution_status": "redacted",
+      "head": "-",
+      "health": "redacted",
+      "layer": "-",
+      "manifest": "-",
+      "name": "private/redacted-3",
+      "path": "-",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "redacted": true,
+      "remote": "-",
+      "role": "-",
+      "state": "-",
+      "tests": "redacted"
     },
     {
-      "name": "tastycutz",
-      "path": "/data/data/com.termux/files/home/AIFT/tastycutz",
-      "branch": "main",
-      "state": "dirty",
-      "manifest": "valid",
-      "remote": "https://github.com/AIFreedomTrustFederation/tastycutz.git",
-      "builds": [
-        "npm run build"
-      ],
-      "tests": [
-        "npm test"
-      ],
+      "artifacts": {
+        "private_evidence": true
+      },
       "blocked": null,
-      "artifacts": null
+      "branch": "-",
+      "builds": "redacted",
+      "execution_status": "redacted",
+      "head": "-",
+      "health": "redacted",
+      "layer": "-",
+      "manifest": "-",
+      "name": "private/redacted-4",
+      "path": "-",
+      "private": true,
+      "publication_eligibility": "private; not enumerated",
+      "redacted": true,
+      "remote": "-",
+      "role": "-",
+      "state": "-",
+      "tests": "redacted"
     },
     {
-      "name": "www.aifreedomtrust.com",
-      "path": "/data/data/com.termux/files/home/AIFT/www.aifreedomtrust.com",
+      "artifacts": {
+        "head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "blocked": null,
       "branch": "main",
-      "state": "dirty",
+      "builds": "not run",
+      "execution_status": "classified",
+      "fork": false,
+      "head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+      "health": "unknown",
+      "layer": "portal",
       "manifest": "valid",
+      "name": "AIFreedomTrustFederation/www.aifreedomtrust.com",
+      "private": false,
+      "publication_eligibility": "registered; not published",
       "remote": "https://github.com/AIFreedomTrustFederation/www.aifreedomtrust.com.git",
-      "builds": null,
-      "tests": null,
-      "blocked": [
-        "no build system detected"
-      ],
-      "artifacts": null
+      "role": "public portal and mission-facing federation surface",
+      "state": "clean",
+      "tests": "not run"
     }
   ],
-  "blocked": null
+  "time": "2026-12-07T04:27:39Z",
+  "verified": false,
+  "verified_scope": "AIFT-OS build verified by full Python suite 511/511, PR #205 CI, local make verify and pnpm typecheck; full ecosystem lifecycle is partial (1 executed, 1 blocked, 17 public classified, 4 private redacted)."
 }

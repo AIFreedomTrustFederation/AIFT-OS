@@ -122,7 +122,7 @@ async function refresh() {
     const count=v=>Number.isInteger(v)?String(v):"not recorded";
     const classes=ev.receipt_classifications;
     const receipts=classes?Object.values(classes).reduce((a,b)=>a+b,0):null;
-    $("evidence-summary").textContent="Receipts: "+count(receipts)+" · Recorded engineering credit: "+count(ev.recorded_credit_count)+" · Reconciliation observations: "+count(ev.reconciliation_observations)+" · Checkpoint imports: "+count(ev.checkpoint_imports)+" · Active leases: "+count(ev.active_leases)+" · Expired leases: "+count(ev.expired_leases);
+    $("evidence-summary").textContent="Receipts: "+count(receipts)+" · Recorded engineering credit: "+count(ev.recorded_credit_count)+" · Checkpoint imports: "+count(ev.checkpoint_imports)+" · Active leases: "+count(ev.active_leases)+" · Expired leases: "+count(ev.expired_leases);
     $("schedule-summary").textContent="Last completed discovery: "+(status.last_scheduled?new Date(status.last_scheduled*1000).toLocaleString():"not recorded");
     latest=Array.isArray(data.recent)?data.recent:[];
     render();$("error").textContent="";

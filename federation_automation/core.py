@@ -25,8 +25,9 @@ DOC = re.compile(r"docs/[A-Za-z0-9_./-]+\.md\Z")
 SENSITIVE = re.compile(r"governan|doctrin|constitut|trust|identit|secur|policy|credential|deploy|finance|legal|auth|secret", re.I)
 
 
-JOB_KINDS = ("audit", "doc_format", "inference", "reconcile")
+JOB_KINDS = ("audit", "doc_format", "inference", "source_verify")
 EXTERNAL_ATTEMPT_LIMIT = 3
+SOURCE_VERIFY_ATTEMPT_LIMIT = 3
 EXTERNAL_PROVIDER_NAMES = frozenset(("openai", "anthropic"))
 
 
@@ -34,8 +35,11 @@ def external_job(job):
     return job["kind"] == "inference" and json.loads(job["payload"]).get("provider") in EXTERNAL_PROVIDER_NAMES
 
 
-def bounded_job(job):
-    return job["kind"] == "reconcile" or external_job(job)
+def attempt_limit(job):
+    """Finite durable attempts for externally dispatched and source verification jobs."""
+    if job["kind"] == "source_verify":
+        return SOURCE_VERIFY_ATTEMPT_LIMIT
+    return EXTERNAL_ATTEMPT_LIMIT if external_job(job) else None
 PROVIDER = re.compile(r"aetherion-local|openai|anthropic|engine:(?:gpt|claude)\Z")
 
 
@@ -60,6 +64,14 @@ def doc_ok(path):
             ".." in path.split("/") or SENSITIVE.search(path)):
         raise Blocked("Not approved for routine Markdown formatting")
     return path
+
+
+def source_verify_ok(payload):
+    from .source_verify import validate
+    try:
+        return validate(payload)
+    except ValueError as error:
+        raise Blocked(str(error)) from None
 
 
 def inference_ok(payload):
@@ -193,9 +205,9 @@ class App:
 
 
 class Queue:
-    def __init__(self, path, clock=time.time):
+    def __init__(self, path, clock=time.time, check_same_thread=True):
         self.clock = clock
-        self.db = sqlite3.connect(path, timeout=30)
+        self.db = sqlite3.connect(path, timeout=30, check_same_thread=check_same_thread)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript("""
@@ -235,6 +247,8 @@ class Queue:
         """Admit a job inside the caller's serialized transaction."""
         if kind not in JOB_KINDS or not isinstance(ident, str) or len(ident) > 180:
             raise Blocked("Unknown job")
+        if kind == "source_verify":
+            source_verify_ok(payload)
         repo_ok(payload["repo"])
         if kind == "doc_format":
             doc_ok(payload.get("path"))
@@ -245,13 +259,6 @@ class Queue:
                 return False
         if kind == "inference":
             inference_ok(payload)
-        if kind == "reconcile":
-            from .reconciliation import validate_job
-            validate_job(payload)
-            pending = self.db.execute("SELECT payload FROM jobs WHERE kind='reconcile'"
-                                      " AND state IN ('queued','retry','running')").fetchall()
-            if any(json.loads(row["payload"])["pr_number"] == payload["pr_number"] for row in pending):
-                return False
         if self.db.execute("SELECT 1 FROM jobs WHERE id=?", (ident,)).fetchone():
             return False
         # Coalesce recurring audits while the previous window is still unresolved.
@@ -294,65 +301,177 @@ class Queue:
             return ("queued" if self._enqueue(ident, "audit", payload)
                     else "duplicate_head")
 
+    def _expire_leases(self, now):
+        expired = self.db.execute(
+            "SELECT id,kind,payload,attempts FROM jobs WHERE state='running' AND lease<=?",
+            (now,)).fetchall()
+        for item in expired:
+            limit = attempt_limit(item)
+            state = "dead" if limit is not None and item["attempts"] >= limit else "retry"
+            self.db.execute(
+                "UPDATE jobs SET state=?,due=?,lease=0,updated=?,result=? WHERE id=?",
+                (state, now + (0 if state == "dead" or item["attempts"] == 1 else min(3600, 10 * 2 ** min(9, item["attempts"] - 1))), now,
+                 json.dumps({"error_type": "WorkerInterrupted"}), item["id"]))
+            self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                            (now, state, item["id"], "WorkerInterrupted"))
+
+    def _cap_bounded(self, now):
+        for item in self.db.execute(
+                "SELECT id,kind,payload,attempts FROM jobs"
+                " WHERE kind IN ('inference','source_verify')"
+                " AND state IN ('queued','retry') AND attempts>=?",
+                (max(EXTERNAL_ATTEMPT_LIMIT, SOURCE_VERIFY_ATTEMPT_LIMIT),)).fetchall():
+            limit = attempt_limit(item)
+            if limit is not None and item["attempts"] >= limit:
+                self.db.execute("UPDATE jobs SET state='dead',lease=0,due=?,updated=?,result=? WHERE id=?",
+                                (now, now, json.dumps({"error_type": "AttemptLimitReached"}), item["id"]))
+                self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                                (now, "dead", item["id"], "AttemptLimitReached"))
+
+    def _select_and_claim(self, now, kinds, repos, lease_seconds):
+        writers = None
+        if kinds is None or "doc_format" in kinds:
+            writers = {json.loads(r["payload"])["repo"] for r in self.db.execute(
+                "SELECT payload FROM jobs WHERE kind='doc_format' AND state='running' AND lease>?",
+                (now,))}
+        for row in self.db.execute(
+                "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?"
+                " ORDER BY due,id", (now,)).fetchall():
+            if kinds and row["kind"] not in kinds:
+                continue
+            if repos:
+                try:
+                    repo = json.loads(row["payload"]).get("repo")
+                except (ValueError, AttributeError):
+                    continue
+                if repo not in repos:
+                    continue
+            if row["kind"] == "doc_format" and writers is not None and \
+                    json.loads(row["payload"])["repo"] in writers:
+                continue
+            self.db.execute("UPDATE jobs SET state='running',attempts=attempts+1,"
+                            " lease=?,updated=? WHERE id=?",
+                            (now + lease_seconds, now, row["id"]))
+            return row
+        return None
+
     def claim(self):
         now = self.clock()
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             if self.paused():
                 return None
-            expired = self.db.execute(
-                "SELECT id,kind,payload,attempts FROM jobs WHERE state='running' AND lease<=?", (now,)).fetchall()
-            for item in expired:
-                state = "dead" if bounded_job(item) and item["attempts"] >= EXTERNAL_ATTEMPT_LIMIT else "retry"
-                self.db.execute(
-                    "UPDATE jobs SET state=?,due=?,lease=0,updated=?,result=? WHERE id=?",
-                    (state, now + (0 if state == "dead" or item["attempts"] == 1 else min(3600, 10 * 2 ** min(9, item["attempts"] - 1))), now,
-                     json.dumps({"error_type": "WorkerInterrupted"}), item["id"]))
-                self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
-                                (now, state, item["id"], "WorkerInterrupted"))
-            # Imported or pre-upgrade external jobs must obey the same durable cap.
-            for item in self.db.execute("SELECT id,kind,payload,attempts FROM jobs"
-                                        " WHERE kind IN ('inference','reconcile') AND state IN ('queued','retry')"
-                                        " AND attempts>=?", (EXTERNAL_ATTEMPT_LIMIT,)).fetchall():
-                if bounded_job(item):
-                    self.db.execute("UPDATE jobs SET state='dead',lease=0,due=?,updated=?,result=? WHERE id=?",
-                                    (now, now, json.dumps({"error_type": "AttemptLimitReached"}), item["id"]))
-                    self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
-                                    (now, "dead", item["id"], "AttemptLimitReached"))
-            # Repository-wide exclusion for existing write-capable proposals.
-            # A SQLite transaction serializes claims across worker connections.
-            # Independent read-only work and other repositories may proceed.
-            writers = {json.loads(r["payload"])["repo"] for r in self.db.execute(
-                "SELECT payload FROM jobs WHERE kind='doc_format' AND state='running' AND lease>?", (now,))}
-            candidates = self.db.execute(
-                "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?"
-                " ORDER BY due,id", (now,)).fetchall()
-            row = next((r for r in candidates if r["kind"] != "doc_format" or
-                        json.loads(r["payload"])["repo"] not in writers), None)
-            if row:
-                self.db.execute("UPDATE jobs SET state='running',attempts=attempts+1,"
-                                " lease=?,updated=? WHERE id=?", (now + 240, now, row["id"]))
+            self._expire_leases(now)
+            self._cap_bounded(now)
+            row = self._select_and_claim(now, None, None, 240)
         return dict(row) if row else None
 
-    def renew(self, job):
+    def claim_for(self, worker_id, kinds, repos, lease_seconds=240, lease_nonce=None):
+        """Atomically claim a matching job and bind it to a remote worker lease.
+
+        The queue lease and the controller's worker-lease row are written in the
+        same transaction, so a crash cannot leave a job claimed by no one or by
+        two workers. Returns the pre-increment job row (attempts is the attempt
+        about to run), or None when no eligible job exists.
+        """
+        now = self.clock()
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            if self.paused():
+                return None
+            self._expire_leases(now)
+            self._cap_bounded(now)
+            if not lease_nonce or not re.fullmatch(r"[0-9a-f]{64}\Z", lease_nonce or ""):
+                raise Blocked("Invalid lease nonce")
+            row = self._select_and_claim(now, kinds, repos, lease_seconds)
+            if row is None:
+                return None
+            self.db.execute(
+                "INSERT INTO remote_leases(job_id,worker_id,attempt,nonce,expires,claimed_at)"
+                " VALUES(?,?,?,?,?,?)"
+                " ON CONFLICT(job_id) DO UPDATE SET worker_id=excluded.worker_id,"
+                " attempt=excluded.attempt,nonce=excluded.nonce,"
+                " expires=excluded.expires,claimed_at=excluded.claimed_at",
+                (row["id"], worker_id, row["attempts"] + 1, lease_nonce,
+                 now + lease_seconds, now))
+            self.db.execute(
+                "INSERT INTO remote_claims(job_id,attempts,first_claimed,last_claimed)"
+                " VALUES(?,1,?,?)"
+                " ON CONFLICT(job_id) DO UPDATE SET attempts=attempts+1,"
+                " last_claimed=excluded.last_claimed",
+                (row["id"], now, now))
+        return dict(row)
+
+    def dead_queued(self, job_id, result, reason):
+        """Terminally dead-letter an unleased queued/retry job (controller-level cap)."""
+        now = self.clock()
+        with self.db:
+            changed = self.db.execute(
+                "UPDATE jobs SET state='dead',lease=0,due=?,updated=?,result=?"
+                " WHERE id=? AND state IN ('queued','retry')",
+                (now, now, json.dumps(result), job_id)).rowcount
+            if changed == 1:
+                self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                                (now, "dead", job_id, reason))
+        return changed == 1
+
+    def renew(self, job, lease_seconds=240):
         """Renew only the current attempt; never revive superseded ownership."""
         now = self.clock()
         with self.db:
             changed = self.db.execute(
                 "UPDATE jobs SET lease=?,updated=? WHERE id=? AND state='running'"
                 " AND attempts=? AND lease>?",
-                (now + 240, now, job["id"], job["attempts"] + 1, now))
+                (now + lease_seconds, now, job["id"], job["attempts"] + 1, now))
         return changed.rowcount == 1
 
-    def finish(self, job, result=None, error=None, on_finish=None):
+    def release_claim(self, job_id, worker_id, lease_nonce, delay=30):
+        """Return an unstarted claim to the queue without consuming its remote cap.
+
+        Used when the controller cannot mint the scoped GitHub token or another
+        controller-side error occurs before execution. The queue attempt is
+        returned (decremented) as well as the remote attempt count, because no
+        remote execution occurred. Otherwise a controller outage could exhaust
+        the job's durable queue cap while remote_claims stayed low.
+        """
+        now = self.clock()
+        with self.db:
+            lease = self.db.execute(
+                "SELECT worker_id,nonce FROM remote_leases WHERE job_id=?",
+                (job_id,)).fetchone()
+            if (lease is None or lease["worker_id"] != worker_id or
+                    lease["nonce"] != lease_nonce):
+                return False
+            changed = self.db.execute(
+                "UPDATE jobs SET state='retry',due=?,lease=0,updated=?,"
+                "attempts=CASE WHEN attempts>0 THEN attempts-1 ELSE 0 END"
+                " WHERE id=? AND state='running'",
+                (now + delay, now, job_id)).rowcount
+            if changed != 1:
+                return False
+            self.db.execute("DELETE FROM remote_leases WHERE job_id=?", (job_id,))
+            self.db.execute(
+                "UPDATE remote_claims SET attempts=CASE WHEN attempts>0 THEN attempts-1 ELSE 0 END"
+                " WHERE job_id=?", (job_id,))
+            self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                            (now, "released", job_id, "controller_before_execution"))
+        return True
+
+    def finish(self, job, result=None, error=None, on_finish=None, lease_nonce=None):
         attempt = job["attempts"] + 1
         state = "done" if error is None else "retry"
         # A non-network Blocked result is deterministic (policy, auth, malformed
         # response). Stop immediately; transient/ambiguous errors consume the cap.
-        if error is not None and bounded_job(job) and (
+        if error is not None and external_job(job) and (
                 attempt >= EXTERNAL_ATTEMPT_LIMIT or
                 (isinstance(error, Blocked) and "network" not in str(error).lower())):
             state = "dead"
+        if error is not None and job["kind"] == "source_verify":
+            transient = (isinstance(error, ApiError) and
+                         (error.status in (403, 408, 429) or error.status >= 500))
+            if (attempt >= SOURCE_VERIFY_ATTEMPT_LIMIT or
+                    (isinstance(error, Blocked) and not transient and "network" not in str(error).lower())):
+                state = "dead"
         delay = min(3600, 10 * 2 ** min(9, attempt - 1)) if state == "retry" else 0
         safe = result if error is None else {"error_type": type(error).__name__,
                                               "http_status": getattr(error, "status", None)}
@@ -364,6 +483,14 @@ class Queue:
                 (state, json.dumps(safe), now + delay, now, job["id"], attempt, now))
             if changed.rowcount != 1:
                 raise Blocked("Execution lease expired or superseded")
+            if lease_nonce is not None:
+                lease = self.db.execute(
+                    "SELECT worker_id,attempt,nonce,expires FROM remote_leases WHERE job_id=?",
+                    (job["id"],)).fetchone()
+                if (lease is None or lease["attempt"] != attempt or
+                        lease["nonce"] != lease_nonce or lease["expires"] < now):
+                    raise Blocked("Remote worker lease expired or superseded")
+                self.db.execute("DELETE FROM remote_leases WHERE job_id=?", (job["id"],))
             self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
                             (now, state, job["id"], type(error).__name__ if error else "complete"))
             if on_finish is not None:
@@ -385,8 +512,6 @@ class Queue:
             counts = dict(self.db.execute("SELECT classification,COUNT(*) FROM receipts GROUP BY classification"))
         credit = (self.db.execute("SELECT COUNT(*) FROM receipts WHERE credit=1").fetchone()[0]
                   if counts is not None else None)
-        reconciliation = (self.db.execute("SELECT COUNT(*) FROM dependency_reconciliation").fetchone()[0]
-                          if "dependency_reconciliation" in tables else None)
         recovered = (self.db.execute("SELECT COUNT(*) FROM checkpoint_imports").fetchone()[0]
                      if "checkpoint_imports" in tables else None)
         active = self.db.execute("SELECT COUNT(*) FROM jobs WHERE state='running' AND lease>?",
@@ -394,7 +519,7 @@ class Queue:
         expired = self.db.execute("SELECT COUNT(*) FROM jobs WHERE state='running' AND lease<=?",
                                   (self.clock(),)).fetchone()[0]
         return {"receipt_classifications": counts, "recorded_credit_count": credit,
-                "reconciliation_observations": reconciliation, "checkpoint_imports": recovered,
+                "checkpoint_imports": recovered,
                 "active_leases": active, "expired_leases": expired,
                 "scope": "local_database_only", "live_acceptance": "unverified",
                 "distributed_fencing": "unverified"}
@@ -474,12 +599,15 @@ def instruction_sources(api, repo, path, base):
 def work(job, auth, write_repos=frozenset()):
     data = json.loads(job["payload"])
     name = repo_ok(data["repo"])
-    if job["kind"] == "reconcile":
-        from .reconciliation import collect, validate_job
-        validate_job(data)
-        return collect(auth, data["pr_number"], data["head"], data["base"])
+    if job["kind"] == "source_verify":
+        from .source_verify import verify
+        source_verify_ok(data)
+        # Existing installation-scoped read grant; no source bytes enter results.
+        try:
+            return verify(auth.token(name, READ), data)
+        except ValueError as error:
+            raise Blocked(str(error)) from None
     if job["kind"] == "audit":
-        from .reconciliation import candidate_path
         api = auth.token(name, READ)
         meta = api.request("GET", "/repos/" + name)
         if meta.get("full_name") != name:
@@ -524,7 +652,7 @@ def work(job, auth, write_repos=frozenset()):
             exact_checks = [{"name": c.get("name"), "status": c.get("status"),
                              "conclusion": c.get("conclusion")}
                             for c in runs if c.get("head_sha") == sha]
-            scope, reconcile = None, False
+            scope = None
             author = (pr.get("user") or {}).get("login")
             if author == "dependabot[bot]" and type(pr.get("number")) is int:
                 number = pr["number"]
@@ -542,14 +670,12 @@ def work(job, auth, write_repos=frozenset()):
                             after.get("base", {}).get("sha") == pr.get("base", {}).get("sha") and
                             before.get("changed_files") == after.get("changed_files") == len(files))
                 scope = classify_dependency_scope(name, files, complete, exact_checks)
-                reconcile = candidate_path(name, files, scope)
             reports.append({"number": pr.get("number"), "head_sha": sha, "draft": pr.get("draft"),
                             "base_sha": pr.get("base", {}).get("sha"),
                             "checks": [{"name": c.get("name"), "status": c.get("status"),
                                         "conclusion": c.get("conclusion")}
                                        for c in runs if c.get("head_sha") == sha],
                             "checks_truncated": len(runs) >= 100, "dependency_scope": scope,
-                            "reconciliation_candidate": reconcile,
                             "merge_ready": None})
         return {"repo": name, "open_pr_sample": reports, "coverage_complete": coverage_complete,
                 "audit_status": "targeted" if target is not None else "bounded_scan",

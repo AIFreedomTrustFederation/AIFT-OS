@@ -11,7 +11,7 @@ import time
 
 from .core import (App, Blocked, OWNER, Queue, READ, doc_ok, inference_ok, read_private,
                    receive, repo_ok, signature_ok, work)
-from . import evidence, reconciliation
+from . import evidence
 from .checkpoint import export_checkpoint, import_checkpoint
 from .receipts import Ledger, job_receipt, verify
 from .supervisor import supervised_work
@@ -22,6 +22,15 @@ def worker_id():
     if configured:
         return configured[:120]
     return "worker-" + hashlib.sha256(socket.gethostname().encode()).hexdigest()[:12]
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise Blocked("Duplicate JSON object key")
+        result[key] = value
+    return result
 
 
 def run_job(queue, ledger, job, auth, write_repos, worker, clock=time.time, executor=None,
@@ -53,11 +62,6 @@ def run_job(queue, ledger, job, auth, write_repos, worker, clock=time.time, exec
             stmt = evidence.statement(receipt, job, outcome, signer.key_id)
             evidence.record_in_transaction(connection, stmt,
                                            signer.sign(evidence.canonical(stmt)))
-        if state == "done" and error is None:
-            if job["kind"] == "audit":
-                reconciliation.enqueue_from_audit(queue, outcome)
-            elif job["kind"] == "reconcile":
-                reconciliation.record_in_transaction(connection, outcome)
         recorded.extend((receipt, verdict))
 
     if signer is not None:
@@ -319,6 +323,11 @@ def main(argv=None):
     sub.add_parser("enqueue-graph-audits").add_argument("--file", required=True)
     audit = sub.add_parser("enqueue-audit")
     audit.add_argument("--repo", required=True)
+    source = sub.add_parser("enqueue-source-verify")
+    source.add_argument("--repo", required=True)
+    source.add_argument("--head", required=True)
+    source.add_argument("--path", required=True)
+    source.add_argument("--sha256", required=True)
     docs = sub.add_parser("enqueue-doc-format")
     docs.add_argument("--repo", required=True)
     docs.add_argument("--path", required=True)
@@ -379,7 +388,7 @@ def main(argv=None):
         if len(raw) > 262144:
             raise Blocked("Graph observation exceeds limit")
         try:
-            observation = json.loads(raw, object_pairs_hook=reconciliation.unique_object)
+            observation = json.loads(raw, object_pairs_hook=unique_object)
         except (ValueError, RecursionError):
             raise Blocked("Invalid graph observation JSON") from None
         print(json.dumps(enqueue_graph_audits(queue, observation), sort_keys=True))
@@ -395,6 +404,16 @@ def main(argv=None):
                                 "provider": args.provider, "max_tokens": args.max_tokens})
         queue.enqueue("manual:inference:" + payload["repo"] + ":" + str(time.time_ns()),
                       "inference", payload)
+    elif args.action == "enqueue-source-verify":
+        from .core import source_verify_ok
+        payload = source_verify_ok({"repo": args.repo, "head": args.head,
+                                    "path": args.path, "sha256": args.sha256})
+        ident = "source-verify:" + hashlib.sha256(
+            json.dumps(payload, sort_keys=True).encode()).hexdigest()
+        admitted = queue.enqueue(ident, "source_verify", payload)
+        print(json.dumps({"job_id": ident, "admitted": admitted,
+                          "status": queue.status()}, sort_keys=True))
+        return
     elif args.action == "enqueue-doc-format":
         name, path = repo_ok(args.repo), doc_ok(args.path)
         queue.enqueue("manual:docfmt:" + name + ":" + path + ":" + str(time.time_ns()),
