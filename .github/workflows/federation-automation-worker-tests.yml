@@ -11,6 +11,7 @@ on:
       - 'tests/test_federation_automation_dependabot_alerts.py'
       - 'tests/test_federation_automation_supervisor.py'
       - 'tests/test_federation_automation_v101.py'
+      - 'tests/test_federation_automation_platform.py'
       - 'tests/test_execution_receipts.py'
       - 'schemas/execution-receipt.v1.schema.json'
       - 'tests/test_bootstrap_local_app_key.py'
@@ -29,6 +30,7 @@ on:
       - 'tests/test_federation_automation_dependabot_alerts.py'
       - 'tests/test_federation_automation_supervisor.py'
       - 'tests/test_federation_automation_v101.py'
+      - 'tests/test_federation_automation_platform.py'
       - 'tests/test_execution_receipts.py'
       - 'schemas/execution-receipt.v1.schema.json'
 permissions:
@@ -60,6 +62,7 @@ jobs:
       - run: python -B -m unittest discover -s tests -p test_federation_automation_dependabot_alerts.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_supervisor.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_v101.py -v
+      - run: python -B -m unittest discover -s tests -p test_federation_automation_platform.py -v
       - run: python -B -m unittest discover -s tests -p test_execution_receipts.py -v
       - run: python -B -m unittest discover -s tests -p test_bootstrap_local_app_key.py -v
       - run: PYTHONPYCACHEPREFIX="$RUNNER_TEMP/aift-pyc" python -m compileall -q federation_automation
