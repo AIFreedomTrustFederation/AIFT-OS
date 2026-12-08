@@ -1,0 +1,38 @@
+[Unit]
+Description=AIFT persistent outbound remote worker (source_verify only)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/aift/AIFT-OS
+StateDirectory=aift-remote-worker
+LoadCredential=evidence-key:/var/lib/aift-remote-worker/evidence-ed25519.pem
+Environment=AIFT_CONTROLLER_URL=https://controller.example.com
+Environment=AIFT_WORKER_ID=worker-01
+Environment=AIFT_EVIDENCE_KEY_FILE=%d/evidence-key
+Environment=AIFT_REMOTE_POLL_INTERVAL=30
+Environment=AIFT_REMOTE_LEASE=240
+Environment=AIFT_REMOTE_RENEW=30
+Environment=AIFT_REMOTE_JOB_TIMEOUT=300
+Environment=AIFT_WORKER_STATE_FILE=/var/lib/aift-remote-worker/state.json
+ExecStart=/usr/bin/python3 -m federation_automation.remote_worker \
+  --controller-url ${AIFT_CONTROLLER_URL} \
+  --worker-id ${AIFT_WORKER_ID} \
+  --key ${AIFT_EVIDENCE_KEY_FILE} \
+  --repo AIFreedomTrustFederation/AIFT-OS \
+  --job-kind source_verify \
+  --interval 30 --lease 240 --renew 30 --timeout 300 \
+  --state-file ${AIFT_WORKER_STATE_FILE}
+Restart=always
+RestartSec=15
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

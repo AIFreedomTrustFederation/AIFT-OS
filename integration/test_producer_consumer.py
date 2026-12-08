@@ -128,6 +128,30 @@ class ProducerConsumerTests(unittest.TestCase):
         self.assertIn("input checkout does not match expected commit", result.stderr)
         self.assertEqual(result.stdout, "")
 
+    def test_hidden_index_state_blocks_before_either_qa(self):
+        for flag in ("--assume-unchanged", "--skip-worktree"):
+            with self.subTest(flag=flag):
+                root = self.roots[0]
+                self.git(root, "update-index", flag, "qa-local.sh")
+                result = self.invoke()
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("hidden index state", result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.git(root, "update-index", "--no-" + flag[2:], "qa-local.sh")
+
+    def test_replacement_ref_blocks_before_either_qa(self):
+        root = self.roots[0]
+        original = self.shas[0]
+        self.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "--allow-empty", "-qm", "replacement")
+        replacement = self.git(root, "rev-parse", "HEAD")
+        self.git(root, "reset", "--hard", original)
+        self.git(root, "replace", original, replacement)
+        result = self.invoke()
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("replacement refs", result.stderr)
+        self.assertEqual(result.stdout, "")
+
     def test_missing_exporter_blocks(self):
         (self.roots[1] / "scripts/run_forge_verification.py").unlink()
         self.commit(self.roots[1])

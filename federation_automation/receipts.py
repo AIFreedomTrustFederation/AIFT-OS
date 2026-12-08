@@ -356,14 +356,14 @@ def external_refs(r):
 class Ledger:
     """Append-only, hash-chained record of verified receipts; survives restarts."""
 
-    def __init__(self, path, clock=time.time, *, connection=None):
+    def __init__(self, path, clock=time.time, *, connection=None, check_same_thread=True):
         self.clock = clock
         if connection is not None:
             if not connection.in_transaction:
                 raise ValueError("Receipt transaction must already be active")
             self.db = connection
             return
-        self.db = sqlite3.connect(path, timeout=30)
+        self.db = sqlite3.connect(path, timeout=30, check_same_thread=check_same_thread)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript("""
           CREATE TABLE IF NOT EXISTS receipts(
@@ -492,6 +492,8 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
     provider = "deterministic"
     if job["kind"] == "audit":
         kind, action = "api_read", "GET pulls + check-runs (read-only audit)"
+    elif job["kind"] == "source_verify":
+        kind, action = "api_read", "GET commit/tree/blob; compare SHA-256"
     elif job["kind"] == "inference":
         provider = str(payload.get("provider", "aetherion-local"))
         executed = isinstance(outcome, dict) and outcome.get("executed") is True
@@ -509,6 +511,11 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
         unavailable = ((isinstance(error, ApiError) and error.status >= 500) or
                        (isinstance(error, Blocked) and "network" in str(error).lower()))
         cls = "UNAVAILABLE" if unavailable else ("BLOCKED" if isinstance(error, Blocked) else "FAIL")
+    elif job["kind"] == "source_verify" and (
+            not isinstance(outcome, dict) or outcome.get("outcome") != "verified"
+            or outcome.get("actual_sha256") != payload.get("sha256")
+            or outcome.get("source_sha") != head or outcome.get("path") != payload.get("path")):
+        cls = "FAIL"
     elif isinstance(outcome, dict) and outcome.get("outcome") in ("no_change", "already_proposed"):
         cls = "NO_ELIGIBLE_WORK"
     else:
