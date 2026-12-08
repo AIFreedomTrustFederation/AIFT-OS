@@ -58,6 +58,7 @@ registry/*.cypher
 registry/*.dot
 registry/*.graphml
 registry/*.json
+!registry/federation-registry.json
 registry/*.rdf
 reports/
 reports/*.md

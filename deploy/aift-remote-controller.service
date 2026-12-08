@@ -1,0 +1,37 @@
+[Unit]
+Description=AIFT remote worker controller API (existing App 5861093 queue)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/aift/AIFT-OS
+StateDirectory=aift-remote-controller
+LoadCredential=app.pem:/etc/aift/automation/app.pem
+Environment=AIFT_APP_PRIVATE_KEY_FILE=%d/app.pem
+Environment=AIFT_REMOTE_DB=/var/lib/aift-remote-controller/controller.db
+Environment=AIFT_REMOTE_TRUSTED_KEYS_DIR=/etc/aift/trusted-evidence-keys
+Environment=AIFT_REMOTE_BIND=127.0.0.1
+Environment=AIFT_REMOTE_PORT=8788
+Environment=AIFT_REMOTE_JOB_KINDS=source_verify
+Environment=AIFT_REMOTE_REPOS=AIFreedomTrustFederation/AIFT-OS
+Environment=AIFT_REMOTE_LEASE=240
+Environment=AIFT_REMOTE_MAX_ATTEMPTS=3
+ExecStart=/usr/bin/python3 -m federation_automation.remote_controller \
+  --db ${AIFT_REMOTE_DB} \
+  --trusted-keys-dir ${AIFT_REMOTE_TRUSTED_KEYS_DIR} \
+  --bind ${AIFT_REMOTE_BIND} --port ${AIFT_REMOTE_PORT} \
+  --app-key ${AIFT_APP_PRIVATE_KEY_FILE} \
+  --controller-id aift-controller
+Restart=always
+RestartSec=15
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

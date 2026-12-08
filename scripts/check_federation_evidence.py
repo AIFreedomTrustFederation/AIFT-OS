@@ -21,6 +21,7 @@ SHA = re.compile(r"[0-9a-f]{40}\Z")
 GATE_STATUSES = {"passed", "failed", "not_checked", "not_applicable"}
 MAX_BYTES = 1024 * 1024
 MAX_INTEGER_DIGITS = 4300
+MAX_JSON_DEPTH = 128
 
 
 class EvidenceError(ValueError):
@@ -40,11 +41,11 @@ def reject_constant(value: str) -> None:
     raise EvidenceError(f"invalid numeric literal: {value}")
 
 
-def finite_json_float(value: str) -> float:
+def finite_json_float(value: str, message: str = "non-finite JSON number") -> float:
     """Reject JSON exponent overflow instead of silently accepting infinity."""
     number = float(value)
     if not math.isfinite(number):
-        raise EvidenceError("non-finite JSON number")
+        raise EvidenceError(message)
     return number
 
 
@@ -53,6 +54,49 @@ def bounded_json_int(value: str) -> int:
     if len(value.lstrip("-")) > MAX_INTEGER_DIGITS:
         raise EvidenceError("JSON integer exceeds 4300 digits")
     return int(value)
+
+
+def _check_json_depth(text: str) -> int:
+    """Return the maximum JSON nesting depth, rejecting beyond the bounded limit.
+
+    The C JSON parser may accept deeply nested input on some builds.  An explicit
+    pre-parse bound makes the limit deterministic and fail-closed for malformed,
+    excessively nested or resource-intensive producer data.
+    """
+    depth = 0
+    max_depth = 0
+    in_string = False
+    escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > max_depth:
+                max_depth = depth
+            if max_depth > MAX_JSON_DEPTH:
+                raise EvidenceError(
+                    f"invalid JSON: nesting depth {max_depth} exceeds {MAX_JSON_DEPTH}")
+        elif char in "]}":
+            depth = max(0, depth - 1)
+    return max_depth
+
+
+def loads_bounded(text: str, *, non_finite: str = "non-finite JSON number"):
+    """Parse bounded, duplicate-free, finite JSON with strict numeric limits."""
+    _check_json_depth(text)
+    return json.loads(text, object_pairs_hook=no_duplicate_keys,
+                      parse_constant=reject_constant,
+                      parse_float=lambda value: finite_json_float(value, non_finite),
+                      parse_int=bounded_json_int)
 
 
 def read_record(path: Path) -> dict:
@@ -71,9 +115,7 @@ def read_record(path: Path) -> dict:
     if len(raw) > MAX_BYTES:
         raise EvidenceError("evidence exceeds 1 MiB")
     try:
-        record = json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicate_keys,
-                            parse_constant=reject_constant, parse_float=finite_json_float,
-                            parse_int=bounded_json_int)
+        record = loads_bounded(raw.decode("utf-8"))
     except (UnicodeError, ValueError, RecursionError) as exc:
         raise EvidenceError(f"invalid JSON: {exc}") from exc
     if not isinstance(record, dict):
