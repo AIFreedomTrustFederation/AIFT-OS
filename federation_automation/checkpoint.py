@@ -13,6 +13,7 @@ deterministic proposal branches.
 """
 import hashlib
 import json
+import math
 
 from .core import Blocked, JOB_KINDS
 from .evidence import canonical
@@ -57,8 +58,10 @@ def import_checkpoint(queue, envelope, trusted, max_age=86400):
             or not isinstance(bundle["key_id"], str) or not isinstance(signature, str)):
         raise Blocked("Malformed checkpoint")
     data = canonical(bundle)
-    if not trusted.verify(data, signature, bundle["key_id"]):
-        raise Blocked("Checkpoint signature not valid for a trusted host key")
+    if (not isinstance(bundle["source_host"], str) or not bundle["source_host"] or
+            trusted.host_of(bundle["key_id"]) != bundle["source_host"] or
+            not trusted.verify(data, signature, bundle["key_id"])):
+        raise Blocked("Checkpoint signature not valid for the enrolled source host")
     now = queue.clock()
     if not -120 <= now - bundle["created"] <= max_age:
         raise Blocked("Checkpoint is stale or from the future")
@@ -66,16 +69,36 @@ def import_checkpoint(queue, envelope, trusted, max_age=86400):
     admitted = skipped = 0
     with queue.db:
         queue.db.execute("BEGIN IMMEDIATE")
+        if not queue.paused() or queue.db.execute("SELECT 1 FROM jobs WHERE state='running'").fetchone():
+            raise Blocked("Destination must be paused and have no running jobs")
         _ensure(queue.db)
         if queue.db.execute("SELECT 1 FROM checkpoint_imports WHERE digest=?", (digest,)).fetchone():
             return {"status": "already_imported", "digest": digest, "admitted": 0, "skipped": 0}
+        seen = set()
         for job in bundle["jobs"]:
             if (not isinstance(job, dict) or set(job) != {"id", "kind", "payload", "attempts", "due"}
                     or job["kind"] not in JOB_KINDS or not isinstance(job["payload"], dict)
                     or not isinstance(job["attempts"], int) or isinstance(job["attempts"], bool)
                     or not 0 <= job["attempts"] <= 10000
-                    or not isinstance(job["due"], (int, float)) or isinstance(job["due"], bool)):
+                    or not isinstance(job["id"], str) or not 0 < len(job["id"]) <= 180
+                    or job["id"] in seen
+                    or not isinstance(job["due"], (int, float)) or isinstance(job["due"], bool)
+                    or not math.isfinite(job["due"])):
                 raise Blocked("Malformed checkpoint job")  # rolls back the whole import
+            seen.add(job["id"])
+            existing = queue.db.execute("SELECT kind,payload,state,attempts,due FROM jobs WHERE id=?",
+                                        (job["id"],)).fetchone()
+            if existing is not None:
+                if existing["kind"] != job["kind"] or json.loads(existing["payload"]) != job["payload"]:
+                    raise Blocked("Checkpoint conflicts with existing job identity")
+                # Never reset consumed attempts or revive completed/dead work.
+                if existing["state"] in ("queued", "retry"):
+                    attempts = max(existing["attempts"], job["attempts"])
+                    due = max(existing["due"], min(max(now, float(job["due"])), now + 3600))
+                    queue.db.execute("UPDATE jobs SET attempts=?,due=?,state=? WHERE id=?",
+                                     (attempts, due, "retry" if attempts else "queued", job["id"]))
+                skipped += 1
+                continue
             if queue._enqueue(job["id"], job["kind"], job["payload"]):
                 # Preserve attempt history and bounded backoff (never earlier than now).
                 due = min(max(now, float(job["due"])), now + 3600)
@@ -84,7 +107,9 @@ def import_checkpoint(queue, envelope, trusted, max_age=86400):
                                   job["id"]))
                 admitted += 1
             else:
-                skipped += 1
+                # A different active job coalesced by queue policy is not proof
+                # that this recovered intent or attempt history survived.
+                raise Blocked("Checkpoint conflicts with active coalesced work")
         queue.db.execute("INSERT INTO checkpoint_imports VALUES(?,?,?,?,?)",
                          (digest, str(bundle["source_host"])[:120], now, admitted, skipped))
         queue.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",

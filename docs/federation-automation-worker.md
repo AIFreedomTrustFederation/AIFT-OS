@@ -79,10 +79,19 @@ Independent host signatures authenticate the recorded operation, but do not inde
 
 External inference jobs have a durable maximum of three claimed attempts, with at most three HTTP requests per attempt (initial plus two retries). Deterministic blocked errors, including malformed/oversized replies, authorization or prompt-policy failures, terminate immediately. Expired leases and imported/pre-upgrade retry jobs cannot bypass the attempt cap. A terminal completed attempt records an exhausted recovery receipt without credit; an interrupted attempt with no verified outcome records a durable queue audit event, not a fabricated receipt. Other local and audit retry behavior is unchanged. An operator must explicitly submit new work after exhaustion; this is a per-job cap, not a global provider spend budget. The external prompt guard rejects common Bearer and credential-assignment forms in addition to known token shapes; this heuristic is not proof of absence of sensitive data. External dispatch remains off by default.
 
-
 ### Dependabot alert discovery (opt-in)
 
 Set `AIFT_ENABLE_DEPENDABOT_DISCOVERY=1` only after App 5861093 has the approved repository-level Dependabot alerts **read** permission (`vulnerability_alerts: read`). Existing periodic repository audits then acquire a separate repository-scoped read-only installation token. They read up to 15 open alerts per severity, critical first, capture advisory/package/manifest/range/first-patched-version metadata and never dismiss, repair or merge. A full page sets `coverage_complete: false`; no empty result proves remediation. Missing permission, malformed response or duplicate alerts blocks the audit instead of reporting a false clean state. Targeted PR audits and disabled deployments retain their existing behavior. Pagination beyond the sample cap, alert-to-repair queue admission, isolated dependency updates, independent alert closure readback and live deployment verification remain follow-up work. Do not enable against production until the permission, regression tests and operator review are verified.
+
+### Recovery admission hardening
+
+Checkpoint import requires an enrolled key bound to the claimed source host, a paused destination with no running jobs, and unique job identities. Same-identity unfinished jobs retain the maximum attempts and latest backoff; completed/dead jobs are not revived. Different payloads at the same ID or coalesced different IDs block the entire import. This is not distributed fencing: operators must stop/fence the old host independently before resuming the new one. Signed checkpoints may contain private prompt data; transport and store only within authorized protected hosts.
+
+The existing loopback operator console now displays recorded receipt counts and credit, checkpoint imports, lease counts and completed discovery separately from job state. Missing ledger tables are shown as not recorded. Failed refreshes clear stale displayed job results. This is a local snapshot, not proof of live engineering acceptance or distributed health; no new control endpoint or public data feed.
+
+### Graph-to-worker advisory bridge
+
+After #182 is integrated, the existing Go graph can emit `aift graph impact AIFT-Runtime --json` or `aift graph resolve verify`. Save the advisory JSON on the approved host and use `python3 -m federation_automation.service --db /var/lib/aift-federation-automation/jobs.db enqueue-graph-audits --file FILE`. The worker validates exact advisory shapes, rejects executable fields, out-of-organization identities and ambiguous entries, admits only existing read-only audit jobs atomically and coalesces already pending full audits. The existing App installation still enforces access at execution. No source freshness, graph completeness, canonical ownership, CI dispatch, dependency-ordered execution or merge authorization is inferred from this file. This is a narrow discovery-to-queue bridge, not an automatic engineering executor.
 
 ### Android and Termux worker compatibility
 
