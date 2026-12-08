@@ -79,8 +79,17 @@ Independent host signatures authenticate the recorded operation, but do not inde
 
 External inference jobs have a durable maximum of three claimed attempts, with at most three HTTP requests per attempt (initial plus two retries). Deterministic blocked errors, including malformed/oversized replies, authorization or prompt-policy failures, terminate immediately. Expired leases and imported/pre-upgrade retry jobs cannot bypass the attempt cap. A terminal completed attempt records an exhausted recovery receipt without credit; an interrupted attempt with no verified outcome records a durable queue audit event, not a fabricated receipt. Other local and audit retry behavior is unchanged. An operator must explicitly submit new work after exhaustion; this is a per-job cap, not a global provider spend budget. The external prompt guard rejects common Bearer and credential-assignment forms in addition to known token shapes; this heuristic is not proof of absence of sensitive data. External dispatch remains off by default.
 
+### Recovery admission hardening
 
-## Android and Termux worker compatibility
+Checkpoint import requires an enrolled key bound to the claimed source host, a paused destination with no running jobs, and unique job identities. Same-identity unfinished jobs retain the maximum attempts and latest backoff; completed/dead jobs are not revived. Different payloads at the same ID or coalesced different IDs block the entire import. This is not distributed fencing: operators must stop/fence the old host independently before resuming the new one. Signed checkpoints may contain private prompt data; transport and store only within authorized protected hosts.
+
+The existing loopback operator console now displays recorded receipt counts and credit, checkpoint imports, lease counts and completed discovery separately from job state. Missing ledger tables are shown as not recorded. Failed refreshes clear stale displayed job results. This is a local snapshot, not proof of live engineering acceptance or distributed health; no new control endpoint or public data feed.
+
+### Graph-to-worker advisory bridge
+
+After #182 is integrated, the existing Go graph can emit `aift graph impact AIFT-Runtime --json` or `aift graph resolve verify`. Save the advisory JSON on the approved host and use `python3 -m federation_automation.service --db /var/lib/aift-federation-automation/jobs.db enqueue-graph-audits --file FILE`. The worker validates exact advisory shapes, rejects executable fields, out-of-organization identities and ambiguous entries, admits only existing read-only audit jobs atomically and coalesces already pending full audits. The existing App installation still enforces access at execution. No source freshness, graph completeness, canonical ownership, CI dispatch, dependency-ordered execution or merge authorization is inferred from this file. This is a narrow discovery-to-queue bridge, not an automatic engineering executor.
+
+### Android and Termux worker compatibility
 
 Evidence signing uses in-process Ed25519 through the
 cryptography package. Existing signature formats, key
