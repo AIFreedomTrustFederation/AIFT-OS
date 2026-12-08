@@ -48,8 +48,9 @@ class Blocked(Exception):
 
 
 class ApiError(Blocked):
-    def __init__(self, status):
+    def __init__(self, status, meta=None):
         self.status = status
+        self.meta = dict(meta or {})
         super().__init__(f"GitHub API status {status}")
 
 
@@ -117,6 +118,10 @@ class GitHub:
         self.token = token
 
     def request(self, method, path, body=None):
+        return self.request_detail(method, path, body)[2]
+
+    def request_detail(self, method, path, body=None):
+        """Return (status, headers, json) so callers can classify rate limits and permissions."""
         if not path.startswith("/") or path.startswith("//"):
             raise Blocked("Invalid API path")
         data = None if body is None else json.dumps(body).encode()
@@ -129,9 +134,17 @@ class GitHub:
         req = Request("https://api.github.com" + path, data=data, headers=headers, method=method)
         try:
             with urlopen(req, timeout=20) as response:
-                return json.loads(response.read(1024 * 1024))
+                payload = json.loads(response.read(1024 * 1024))
+                return response.status, dict(response.headers), payload
         except HTTPError as error:
-            raise ApiError(error.code) from None
+            try:
+                detail = error.read(4096).decode("utf-8", "replace")
+            except Exception:
+                detail = ""
+            meta = {"status": error.code,
+                    "headers": dict(error.headers or {}),
+                    "detail": detail[:1000]}
+            raise ApiError(error.code, meta=meta) from None
         except (URLError, TimeoutError, ValueError):
             raise Blocked("GitHub network or response failure") from None
 
