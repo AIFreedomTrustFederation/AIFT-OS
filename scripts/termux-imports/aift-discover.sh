@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# no-harness: read-only repository discovery; writes a timestamped evidence directory and does not modify repositories.
 set -Eeuo pipefail
 
 ROOT="${AIFT_ROOT:-$HOME/AIFT-Federation}"

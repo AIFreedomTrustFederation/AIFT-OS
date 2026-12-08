@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# no-harness: read-only repository review; writes a local report and does not modify repositories.
 set -uo pipefail
 umask 077
 
