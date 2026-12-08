@@ -20,6 +20,21 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "modules" {
+		if len(os.Args) < 3 || os.Args[2] != "plan" {
+			fmt.Fprintln(os.Stderr, "usage: aiftd modules plan --desired FILE --installed FILE")
+			os.Exit(2)
+		}
+		if err := runModulesPlan(os.Args[3:], os.Stdout, os.Stderr); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return
+			}
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		return
+	}
+
 	addr := flag.String("addr", envOr("AIFT_UXI_ADDR", "127.0.0.1:8787"), "loopback listen address")
 	dataRoot := flag.String("data", defaultDataRoot(), "UXI data directory")
 	modelURL := flag.String("model-url", envOr("AIFT_MODEL_URL", "http://127.0.0.1:8080/v1"), "OpenAI-compatible local model endpoint")

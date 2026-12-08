@@ -25,3 +25,7 @@ Use isolated Booksmith and Aetherion instances. Publish two Booksmith releases t
 ## Integration boundary
 
 Do not register the experimental Python controller as a second production service. Integrate planning with internal/modules and reuse Forge, Runtime, VPS and the existing application registry. No new PRs under V31; main-first changes remain subject to repository verification and protection.
+
+## Native read-only planning (COMPOSE-04.02)
+
+Run `aiftd modules plan --desired desired.json --installed installed.json`. Desired JSON is an object keyed by module ID; each value has a lowercase `sha256:` digest followed by 64 hexadecimal digits and an optional `requires` object mapping dependency IDs to exact digests. Installed JSON maps module IDs to installed digest strings (unmanaged entries are retained even if opaque). Both files are explicit, read-only inputs limited to 4 MiB each. The output is deterministic JSON containing `stage`, `unchanged`, and `unmanaged` arrays. Missing dependencies, incompatible pins, cycles and invalid inputs fail without a plan. No packages are downloaded, activated, removed or trusted by this command. Forge release authenticity, platform/provenance verification and runtime acceptance remain separate gates.
