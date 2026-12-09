@@ -97,29 +97,21 @@ def verify_all(commit, entries):
     for path, raw in entries.items():
         require(remote_bytes(commit, path) == raw, f'Remote bytes differ: {path}')
 
-def remove_if_identical(path, expected):
-    # Shared Downloads are not an adversarial filesystem sandbox; avoid concurrent edits.
+def preserve_if_identical(path, expected):
+    """Report a matching copy for manual review; never unlink mutable paths.
+
+    Even matching inode/size/mtime observations cannot make a subsequent
+    pathname unlink conditional on that identity. Retain all local sources.
+    """
     try:
-        before = path.lstat()
-        if not stat.S_ISREG(before.st_mode) or path.is_symlink():
-            print('PRESERVED nonregular:', path.name)
-            return False
-        if read_regular(path) != expected:
-            print('PRESERVED different:', path.name)
-            return False
-        after = path.lstat()
-        if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns):
-            print('PRESERVED changed:', path.name)
-            return False
-        path.unlink()
-        print('REMOVED verified duplicate:', path)
-        return True
-    except OSError:
-        print('PRESERVED unreadable or unavailable:', path.name)
-        return False
-    except Blocked:
-        print('PRESERVED unsafe:', path.name)
-        return False
+        if read_regular(path) == expected:
+            print('PRESERVED matching candidate (manual review only):', path.name)
+            return True
+        print('PRESERVED different:', path.name)
+    except (OSError, Blocked):
+        print('PRESERVED unreadable or nonregular:', path.name)
+    return False
+
 
 def duplicate_base(name, candidates):
     for canonical in candidates:
@@ -179,10 +171,10 @@ def main():
     print('GitHub readback: PASS — all seven scripts and README match', flush=True)
     print('Commit:', commit, flush=True)
     print(f'PR: https://github.com/{REPO}/pull/{PR}', flush=True)
-    print('========== VERIFIED DUPLICATE CLEANUP ==========', flush=True)
+    print('========== NON-DESTRUCTIVE DUPLICATE REVIEW ==========', flush=True)
     candidates = dict(sources)
     candidates[BUNDLE] = bundle
-    removed = 0
+    matching = 0
     seen = set()
     for directory in (home / 'storage/downloads', home / 'downloads', Path('/storage/emulated/0/Download')):
         if not directory.is_dir():
@@ -194,10 +186,10 @@ def main():
         for path in resolved.iterdir():
             base_name = duplicate_base(path.name, candidates)
             if base_name:
-                removed += remove_if_identical(path, candidates[base_name])
+                matching += preserve_if_identical(path, candidates[base_name])
     if private_bundle.exists() or private_bundle.is_symlink():
-        removed += remove_if_identical(private_bundle, bundle)
-    print(json.dumps({'status': 'PASS', 'commit': commit, 'scripts_verified': len(sources), 'duplicates_removed': removed, 'installed_scripts_preserved': True, 'services_modified': False, 'main_modified': False, 'merged': False}, indent=2))
+        matching += preserve_if_identical(private_bundle, bundle)
+    print(json.dumps({'status': 'PASS', 'commit': commit, 'scripts_verified': len(sources), 'duplicates_removed': 0, 'matching_candidates_preserved': matching, 'installed_scripts_preserved': True, 'services_modified': False, 'main_modified': False, 'merged': False}, indent=2))
     return 0
 
 # V24: repository-aware incremental publication. Reuses the V23 migration above.
@@ -398,6 +390,7 @@ def publish_group(group,entries):
         require(delta.get('total_commits')==1 and sorted(f['filename'] for f in delta.get('files',[]))==sorted(i['path'] for i,_ in entries),'prior PR has unexpected changes')
         verify_remote_entries(repo,p['head']['sha'],entries)
         return {'repo':repo,'status':'ALREADY_PUBLISHED','pr':p['html_url'],'state':p['state']}
+    guard_import_prs(group)
     tree_base=remote_base(group)
     # Read existing refs via exact prefix (empty array if absent, no ambiguous 404 handling).
     refs=repo_api(repo,'git/matching-refs/heads/'+branch)
@@ -424,6 +417,7 @@ def publish_group(group,entries):
         result=repo_api(repo,'git/refs','POST',{'ref':'refs/heads/'+branch,'sha':commit})
         require(result['object']['sha']==commit,'branch readback failed')
     remote_base(group)
+    guard_import_prs(group)  # advisory fresh check; not an atomic cross-host lock
     p=repo_api(repo,'pulls','POST',{'title':'Termux source synchronization — '+fingerprint,'head':branch,'base':group['branch'],'draft':True,'body':'Operator-reviewed incremental source snapshot. No local checkout changes, force pushes, deletions, dependency/model uploads or deployment. Excluded/held paths are not included. Requires exact-head CI and independent review before merge.'})
     require(p['draft'] and p['head']['sha']==commit and p['base']['ref']==group['branch'],'PR verification failed')
     return {'repo':repo,'status':'DRAFT_PUBLISHED','pr':p['html_url'],'commit':commit}
@@ -447,6 +441,10 @@ def publish_plan(approval):
             entries.append((item,raw));total+=len(raw);count+=1
         prepared.append((group,entries))
     require(total==plan['bytes'] and count==plan['files'] and total<=LIMIT and count<=COUNT_LIMIT,'batch totals changed')
+    # Fail before any publication if any approved group overlaps a pending proposal.
+    for group, _ in prepared:
+        remote_base(group)
+        guard_import_prs(group)
     results=[]
     for group,entries in prepared:
         try: result=publish_group(group,entries)
