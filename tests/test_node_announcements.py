@@ -6,6 +6,7 @@ import time
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from federation_automation.core import Blocked
 from federation_automation.evidence import Signer
@@ -117,6 +118,40 @@ class NodeAnnouncementsTests(unittest.TestCase):
         self.assertEqual(self.store.status(campaign)["acknowledged"], 1)
         with sqlite3.connect(self.root / "node-a-inbox" / "announcements.sqlite3") as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM inbox").fetchone()[0], 1)
+
+    def test_retained_history_cap_counts_terminal_deliveries(self):
+        with patch("federation_automation.node_announcements.MAX_RETAINED_DELIVERIES", 2):
+            self.publish(ttl=60)
+            self.now += 61
+            self.assertEqual(self.store.status("notice-1")["expired"], 2)
+            self.assertTrue(self.publish(ttl=60)["duplicate"])
+            with self.assertRaisesRegex(Blocked, "history capacity"):
+                self.publish(campaign="notice-2")
+            self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM node_announcements").fetchone()[0], 2)
+            self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM node_campaigns").fetchone()[0], 1)
+
+    def test_full_inbox_accepts_retry_but_not_new_message(self):
+        self.publish()
+        a = self.workers["node-a"]
+        key_id = Signer(str(self.nodes["node-a"])).key_id
+        result, error = a._post("/v1/announcements/poll", {"worker_id": "node-a"})
+        self.assertIsNone(error)
+        original = result["announcements"][0]
+        with patch("federation_automation.node_announcements.MAX_INBOX_MESSAGES", 1):
+            first = store_local(a.announcement_inbox, original, a.announcement_trust,
+                                "node-a", key_id, self.now)
+            self.assertEqual(store_local(a.announcement_inbox, original, a.announcement_trust,
+                                         "node-a", key_id, self.now), first)
+            self.publish(campaign="notice-2")
+            result, error = a._post("/v1/announcements/poll", {"worker_id": "node-a"})
+            self.assertIsNone(error)
+            self.assertEqual(len(result["announcements"]), 1)
+            with self.assertRaisesRegex(Blocked, "inbox capacity"):
+                store_local(a.announcement_inbox, result["announcements"][0], a.announcement_trust,
+                            "node-a", key_id, self.now)
+        with sqlite3.connect(self.root / "node-a-inbox" / "announcements.sqlite3") as db:
+            self.assertEqual(db.execute("SELECT campaign_id FROM inbox").fetchall(), [("notice-1",)])
+        self.assertEqual(self.store.status("notice-2")["acknowledged"], 0)
 
 
 if __name__ == "__main__":
