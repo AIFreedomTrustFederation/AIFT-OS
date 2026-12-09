@@ -1,1 +1,383 @@
-repo	module	command	value
+repo	module	command	command_line
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	android:apk:collect	npm --workspace apps/android run apk:collect
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	android:build	npm --workspace apps/android run build
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	android:open	npm --workspace apps/android run open
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	android:sync	npm --workspace apps/android run sync
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	api:dev	node apps/forge-api/server.mjs
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	build	node scripts/aift-build-check.mjs
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	deps:doctor	node scripts/aift-platform-deps.mjs doctor
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	deps:install	node scripts/aift-platform-deps.mjs install
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	deps:manifest	node scripts/aift-dependency-manifest.mjs
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	deps:profile	node scripts/aift-platform-deps.mjs profile
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	desktop:build:win	npm --workspace apps/desktop run build:win
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	desktop:dev	npm --workspace apps/desktop run dev
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	format	prettier --write .
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	format:check	prettier --check .
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	license:check	license-checker-rseidelsohn --summary --production
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	lint	eslint .
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	qa:deps	npm run deps:manifest && npm run verify && npm run readiness
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	qa:local	npm run qa:deps && npm test && npm run lint && npm run smoke:git-access && npm run smoke:git-live && npm audit --audit-level=high && npm run web:build && npm run license:check
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	readiness	node scripts/aift-forge-readiness.mjs
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	sbom	cyclonedx-npm --output-file dist/aift-forge-sbom.json
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	smoke:git-access	node scripts/smoke-git-access.mjs
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	smoke:git-live	node scripts/smoke-live-git-client.mjs
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	test	vitest run
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	test:e2e	playwright test
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	test:unit	vitest run
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	typecheck	node scripts/aift-typecheck-check.mjs
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	verify	node scripts/verify-forge-structure.mjs
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	web:build	npm --workspace apps/product-web run build
+AIFreedomTrustFederation/AIFT-Forge	20260626-231954	web:dev	npm --workspace apps/product-web run dev
+AIFreedomTrustFederation/AIFT-Forge	AIFreedomTrustFederation__AIFT-Forge	build	node scripts/aift-build-check.mjs
+AIFreedomTrustFederation/AIFT-Forge	AIFreedomTrustFederation__AIFT-Forge	deps:doctor	node scripts/aift-termux-doctor.mjs
+AIFreedomTrustFederation/AIFT-Forge	AIFreedomTrustFederation__AIFT-Forge	lint	eslint .
+AIFreedomTrustFederation/AIFT-Forge	AIFreedomTrustFederation__AIFT-Forge	pipeline	./scripts/aift-platform-pipeline.sh
+AIFreedomTrustFederation/AIFT-Forge	AIFreedomTrustFederation__AIFT-Forge	provider:smoke	node scripts/aift-provider-registry-smoke.mjs
+AIFreedomTrustFederation/AIFT-Forge	AIFreedomTrustFederation__AIFT-Forge	qa:local	npm run lint && npm run typecheck && npm run test && npm run build
+AIFreedomTrustFederation/AIFT-Forge	AIFreedomTrustFederation__AIFT-Forge	test	vitest run --passWithNoTests && node --test tests/provider-registry.check.mjs && node --test tests/ci-commit-binding.check.mjs
+AIFreedomTrustFederation/AIFT-Forge	AIFreedomTrustFederation__AIFT-Forge	typecheck	tsc --noEmit -p apps/product-web/tsconfig.package-store.json
+AIFreedomTrustFederation/AIFT-Forge	android	android:add	capacitor add android
+AIFreedomTrustFederation/AIFT-Forge	android	apk:collect	node scripts/collect-apk.mjs
+AIFreedomTrustFederation/AIFT-Forge	android	build	npm run build:web && capacitor sync android
+AIFreedomTrustFederation/AIFT-Forge	android	build:web	vite build --outDir www
+AIFreedomTrustFederation/AIFT-Forge	android	dev	vite --host 127.0.0.1 --port 5183
+AIFreedomTrustFederation/AIFT-Forge	android	doctor	capacitor doctor android
+AIFreedomTrustFederation/AIFT-Forge	android	open	capacitor open android
+AIFreedomTrustFederation/AIFT-Forge	android	sync	capacitor sync android
+AIFreedomTrustFederation/AIFT-Forge	desktop	build:win	electron-builder --win nsis portable
+AIFreedomTrustFederation/AIFT-Forge	desktop	dev	electron .
+AIFreedomTrustFederation/AIFT-Forge	forge-api	dev	node server.mjs
+AIFreedomTrustFederation/AIFT-Forge	forge-api	start	node server.mjs
+AIFreedomTrustFederation/AIFT-Forge	product-web	build	vite build
+AIFreedomTrustFederation/AIFT-Forge	product-web	dev	vite --port 5173
+AIFreedomTrustFederation/AIFT-Forge	product-web	preview	vite preview --port 5173
+AIFreedomTrustFederation/AIFT-Forge	wallet-core	test	node --test
+AIFreedomTrustFederation/AIFT-Genesis	genesis-web	start	node server.mjs
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	.PHONY	make .PHONY
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	architecture	make architecture
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	build	make build
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	build	pnpm run typecheck && pnpm -r --if-present run build
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	coverage	make coverage
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	dashboard	make dashboard
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	deps	make deps
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	doctor	make doctor
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	format	make format
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	help	make help
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	inspect	make inspect
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	install-hooks	make install-hooks
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	lint	prettier --check package.json pnpm-workspace.yaml "artifacts/**/*.{ts,tsx,js,jsx,json,css,md}" "lib/**/*.{ts,tsx,js,jsx,json,css,md}" "scripts/**/*.{ts,tsx,js,jsx,json,css,md}"
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	plugins	make plugins
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	preinstall	sh -c 'case "$npm_config_user_agent" in pnpm/*) ;; *) echo "Use pnpm instead" >&2; exit 1 ;; esac; rm -f package-lock.json yarn.lock'
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	registry	make registry
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	safe-sync	make safe-sync
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	smoke	make smoke
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	status	make status
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	test	make test
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	test	node scripts/check-js-tests.mjs
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	typecheck	pnpm run typecheck:libs && pnpm -r --filter "./artifacts/**" --filter "./scripts" --if-present run typecheck
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	typecheck:libs	tsc --build
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	verify	make verify
+AIFreedomTrustFederation/AIFT-OS	AIFreedomTrustFederation__AIFT-OS	verify-fast	make verify-fast
+AIFreedomTrustFederation/AIFT-OS	aift-os-landing	build	vite build --config vite.config.ts
+AIFreedomTrustFederation/AIFT-OS	aift-os-landing	dev	vite --config vite.config.ts --host 0.0.0.0
+AIFreedomTrustFederation/AIFT-OS	aift-os-landing	serve	vite preview --config vite.config.ts --host 0.0.0.0
+AIFreedomTrustFederation/AIFT-OS	aift-os-landing	typecheck	tsc -p tsconfig.json --noEmit
+AIFreedomTrustFederation/AIFT-OS	api-server	build	node ./build.mjs
+AIFreedomTrustFederation/AIFT-OS	api-server	dev	export NODE_ENV=development && pnpm run build && pnpm run start
+AIFreedomTrustFederation/AIFT-OS	api-server	start	node --enable-source-maps ./dist/index.mjs
+AIFreedomTrustFederation/AIFT-OS	api-server	typecheck	tsc -p tsconfig.json --noEmit
+AIFreedomTrustFederation/AIFT-OS	api-spec	codegen	orval --config ./orval.config.ts && pnpm -w run typecheck:libs
+AIFreedomTrustFederation/AIFT-OS	db	push	drizzle-kit push --config ./drizzle.config.ts
+AIFreedomTrustFederation/AIFT-OS	db	push-force	drizzle-kit push --force --config ./drizzle.config.ts
+AIFreedomTrustFederation/AIFT-OS	mockup-sandbox	build	vite build
+AIFreedomTrustFederation/AIFT-OS	mockup-sandbox	dev	vite dev
+AIFreedomTrustFederation/AIFT-OS	mockup-sandbox	preview	vite preview
+AIFreedomTrustFederation/AIFT-OS	mockup-sandbox	typecheck	tsc -p tsconfig.json --noEmit
+AIFreedomTrustFederation/AIFT-OS	scripts	hello	tsx ./src/hello.ts
+AIFreedomTrustFederation/AIFT-OS	scripts	typecheck	tsc -p tsconfig.json --noEmit
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	build	vite build --config vite.config.js
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	check	npm run check:legacy
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	check:legacy	tsc -p tsconfig.json
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	check:wallet	tsc -p tsconfig.wallet.json
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	db:push	drizzle-kit push
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	dev	node combined-server.js
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	eval	node scripts/braintrust-integration.js
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	eval:ai	node scripts/run-ai-evaluation.js
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	eval:custom	node -e "import('./scripts/braintrust-integration.js').then(m => m.runEvaluation(...process.argv.slice(1)))" --
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	lint	npm run verify:structure
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	protocol:simulate	node protocol/simulation/biozoe-sim.mjs
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	protocol:test	node --test protocol/reference/*.test.mjs
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	protocol:verify	node scripts/verify-biozoe-protocol.mjs
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	qa:local	npm run verify:structure && npm run verify:federation && npm run protocol:verify && npm run protocol:test && node --test tests/pre-commit-hook.test.mjs tests/sync-and-deploy.test.mjs tests/terminology.test.mjs && npm run security:api-keys -- --tracked
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	security:api-keys	node scripts/pre-commit-hook.js
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	security:audit	node scripts/security-audit.js
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	security:deps	npm audit
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	security:fix	npm audit fix
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	security:install-hooks	powershell -ExecutionPolicy Bypass -File scripts/install-pre-commit-hook.ps1
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	start	node server-redirect.js
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	test	npm run qa:local
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	test:browser	playwright test
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	test:dependencies	node --test tests/dependency-security.test.mjs
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	test:deployment	node --test tests/deployment.test.mjs
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	test:frontend	node --test tests/wallet-server.test.mjs tests/ws-fragment-limit.test.mjs
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	verify:federation	node scripts/verify-federation-contracts.mjs
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	AIFreedomTrustFederation__Aether_Coin_biozonecurrency	verify:structure	node scripts/aether-verify-structure.mjs
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	api-gateway	build	tsc
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	api-gateway	dev	tsx src/index.ts
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	api-gateway	start	node dist/index.js
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	quantum-validator	build	tsc
+AIFreedomTrustFederation/Aether_Coin_biozonecurrency	quantum-validator	test	echo "Error: no test specified" && exit 1
+AIFreedomTrustFederation/BookSmith-Federation-OS	AIFreedomTrustFederation__BookSmith-Federation-OS	build	corepack pnpm -r build
+AIFreedomTrustFederation/BookSmith-Federation-OS	AIFreedomTrustFederation__BookSmith-Federation-OS	dev	corepack pnpm --filter @booksmith-federation-os/web-os dev
+AIFreedomTrustFederation/BookSmith-Federation-OS	AIFreedomTrustFederation__BookSmith-Federation-OS	lint	corepack pnpm -r lint
+AIFreedomTrustFederation/BookSmith-Federation-OS	AIFreedomTrustFederation__BookSmith-Federation-OS	typecheck	corepack pnpm -r typecheck
+AIFreedomTrustFederation/BookSmith-Federation-OS	federation-core	build	tsc -p tsconfig.json
+AIFreedomTrustFederation/BookSmith-Federation-OS	federation-core	lint	tsc -p tsconfig.json --noEmit
+AIFreedomTrustFederation/BookSmith-Federation-OS	federation-core	typecheck	tsc -p tsconfig.json --noEmit
+AIFreedomTrustFederation/BookSmith-Federation-OS	marketplace-core	build	tsc -p tsconfig.json
+AIFreedomTrustFederation/BookSmith-Federation-OS	marketplace-core	lint	tsc -p tsconfig.json --noEmit
+AIFreedomTrustFederation/BookSmith-Federation-OS	marketplace-core	typecheck	tsc -p tsconfig.json --noEmit
+AIFreedomTrustFederation/BookSmith-Federation-OS	storage-core	build	tsc -p tsconfig.json
+AIFreedomTrustFederation/BookSmith-Federation-OS	storage-core	lint	tsc -p tsconfig.json --noEmit
+AIFreedomTrustFederation/BookSmith-Federation-OS	storage-core	typecheck	tsc -p tsconfig.json --noEmit
+AIFreedomTrustFederation/BookSmith-Federation-OS	web-os	build	next build
+AIFreedomTrustFederation/BookSmith-Federation-OS	web-os	dev	next dev
+AIFreedomTrustFederation/BookSmith-Federation-OS	web-os	lint	eslint --ext .js,.jsx,.ts,.tsx --ignore-pattern next-env.d.ts .
+AIFreedomTrustFederation/BookSmith-Federation-OS	web-os	start	next start
+AIFreedomTrustFederation/BookSmith-Federation-OS	web-os	typecheck	tsc -p tsconfig.json --noEmit
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	.PHONY	make .PHONY
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	clean	make clean
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	demo	make demo
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	demo-list	make demo-list
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	hyperframes-doctor	make hyperframes-doctor
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	hyperframes-warm	make hyperframes-warm
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	install	make install
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	install-dev	make install-dev
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	install-gpu	make install-gpu
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	lint	make lint
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	preflight	make preflight
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	setup	make setup
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	test	make test
+AIFreedomTrustFederation/OpenMontage	AIFreedomTrustFederation__OpenMontage	test-contracts	make test-contracts
+AIFreedomTrustFederation/OpenMontage	remotion-composer	build	npx remotion render src/index.tsx Explainer out/video.mp4
+AIFreedomTrustFederation/OpenMontage	remotion-composer	start	npx remotion studio
+AIFreedomTrustFederation/OpenMontage	remotion-composer	upgrade	npx remotion upgrade
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	android:build	bash scripts/aift-build-android-runtime.sh
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	android:sync	bash scripts/aift-android-runtime-bootstrap.sh
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	dashboard:build	npm --workspace apps/aift-dashboard run build
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	dashboard:dev	npm --workspace apps/aift-dashboard run dev
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	dashboard:start	npm --workspace apps/aift-dashboard run start
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	desktop:build:win	npm --workspace apps/aift-desktop run build:win
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	desktop:dev	npm --workspace apps/aift-desktop run dev
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	lint	npm run lint:structure
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	lint:structure	npm run verify:structure
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	node-agent:build	npm --workspace apps/aift-node-agent run build
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	qa:local	npm run verify:structure && npm run verify:sources && npm run verify:installer-registry && npm run test:installer-registry && node --test tests/test-dashboard-router.mjs && node --test tests/test-dashboard-compose-auth.mjs && node --test tests/test-dashboard-dependency-lock.mjs && node --experimental-strip-types --test tests/test-dashboard-api-auth.mjs && npm --workspace apps/aift-desktop test
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	test	npm run qa:local
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	test:installer-registry	node --test tests/test-installer-order.mjs
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	verify:installer-registry	node scripts/aift-validate-installer-registry.mjs
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	verify:sources	node scripts/aift-verify-sources.mjs
+AIFreedomTrustFederation/VPS	AIFreedomTrustFederation__VPS	verify:structure	node scripts/aift-verify-structure.mjs
+AIFreedomTrustFederation/VPS	aift-dashboard	build	next build --webpack
+AIFreedomTrustFederation/VPS	aift-dashboard	dev	next dev --webpack --hostname 0.0.0.0
+AIFreedomTrustFederation/VPS	aift-dashboard	lint	next lint
+AIFreedomTrustFederation/VPS	aift-dashboard	start	next start --hostname 0.0.0.0
+AIFreedomTrustFederation/VPS	aift-desktop	build:win	electron-builder --win nsis portable
+AIFreedomTrustFederation/VPS	aift-desktop	dev	electron .
+AIFreedomTrustFederation/VPS	aift-desktop	test	node --test main.test.cjs
+AIFreedomTrustFederation/VPS	aift-node-agent	build	tsc
+AIFreedomTrustFederation/VPS	aift-node-agent	dev	tsx src/index.ts
+AIFreedomTrustFederation/VPS	aift-node-agent	start	node dist/index.js
+AIFreedomTrustFederation/VPS	vite-react	build	vite build
+AIFreedomTrustFederation/VPS	vite-react	dev	vite --host 0.0.0.0
+AIFreedomTrustFederation/VPS	vite-react	preview	vite preview --host 0.0.0.0
+AIFreedomTrustFederation/biozone-harmony-boost	AIFreedomTrustFederation__biozone-harmony-boost	build	vite build
+AIFreedomTrustFederation/biozone-harmony-boost	AIFreedomTrustFederation__biozone-harmony-boost	build:dev	vite build --mode development
+AIFreedomTrustFederation/biozone-harmony-boost	AIFreedomTrustFederation__biozone-harmony-boost	dev	vite
+AIFreedomTrustFederation/biozone-harmony-boost	AIFreedomTrustFederation__biozone-harmony-boost	lint	eslint .
+AIFreedomTrustFederation/biozone-harmony-boost	AIFreedomTrustFederation__biozone-harmony-boost	preview	vite preview
+AIFreedomTrustFederation/biozone-harmony-boost	AIFreedomTrustFederation__biozone-harmony-boost	test	node --test tests/*.test.mjs
+AIFreedomTrustFederation/biozone-harmony-boost	AIFreedomTrustFederation__biozone-harmony-boost	typecheck	tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	artifacts:manage:v1	node scripts/artifact-manager-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	artifacts:manage:v1:fhqcm	node scripts/artifact-manager-v1.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	bibliography:audit:v2	node scripts/bibliography-audit-v2.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	bibliography:audit:v2:fhqcm	node scripts/bibliography-audit-v2.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	bibliography:pipeline:v2	bash scripts/bibliography-pipeline-v2.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	bibliography:pipeline:v2:fhqcm	bash scripts/bibliography-pipeline-v2.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	bibliography:stub:v2	node scripts/bibliography-stub-missing-v2.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	bibliography:stub:v2:fhqcm	node scripts/bibliography-stub-missing-v2.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	booksmith:os	bash scripts/booksmith-os-v1.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	booksmith:os:fhqcm	bash scripts/booksmith-os-v1.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	booksmith:os:submit:fhqcm	bash scripts/booksmith-os-v1.sh fhqcm --submit
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	booksmith:publish	bash scripts/booksmith-publish-v1.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	booksmith:publish-managed	bash scripts/booksmith-publish-managed-v1.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	booksmith:publish-managed:fhqcm	bash scripts/booksmith-publish-managed-v1.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	booksmith:publish:fhqcm	bash scripts/booksmith-publish-v1.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	booksmith:stabilize-submit	bash scripts/booksmith-stabilize-and-submit.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	booksmith:stabilize-submit:fhqcm	bash scripts/booksmith-stabilize-and-submit.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	bootstrap	bash bootstrap.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	build	next build
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	dev	next dev
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	energence:pipeline	bash scripts/run-energence-termux.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	ensure:book-folders	node scripts/ensure-book-folders.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	fhqcm:images	node scripts/generate-fhqcm-images.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	fhqcm:polish	node scripts/fhqcm-polish-and-validate.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:approve	node scripts/figure-engine-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:art-director	node scripts/figure-art-director-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:art-director:fhqcm	node scripts/figure-art-director-v1.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:art-director:pipeline	bash scripts/figure-art-director-pipeline-v1.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:art-director:pipeline:fhqcm	bash scripts/figure-art-director-pipeline-v1.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:audit	node scripts/figure-asset-audit-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:audit:fhqcm	node scripts/figure-asset-audit-v1.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:engine	node scripts/figure-engine-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:import	node scripts/figure-engine-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:intelligence:v1	node scripts/figure-intelligence-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:intelligence:v1:fhqcm	node scripts/figure-intelligence-v1.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:pipeline:v1	bash scripts/figure-pipeline-v1.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:pipeline:v1:fhqcm	bash scripts/figure-pipeline-v1.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:queue	node scripts/figure-engine-v1.mjs fhqcm queue
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:reject	node scripts/figure-engine-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:revise	node scripts/figure-studio-revise-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:studio	node scripts/figure-studio-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:studio:fhqcm	node scripts/figure-studio-v1.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:studio:pipeline	bash scripts/figure-studio-pipeline-v1.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figure:studio:pipeline:fhqcm	bash scripts/figure-studio-pipeline-v1.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figures:energence	bash scripts/figure-art-director-pipeline-v1.sh energence
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figures:registry	node scripts/figure-registry-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	figures:registry:fhqcm	node scripts/figure-registry-v1.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	install:missing-tools	bash scripts/install-missing-tools.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	install:termux	bash scripts/booksmith-install-termux-v1.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	json:repair	node scripts/repair-booksmith-json.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	json:validate	node scripts/validate-booksmith-json.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	latex:sample	powershell -ExecutionPolicy Bypass -File scripts/build-latex.ps1
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	latex:sample:lua	powershell -ExecutionPolicy Bypass -File scripts/build-latex.ps1 -Engine lualatex
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	latex:sample:tectonic	powershell -ExecutionPolicy Bypass -File scripts/build-latex.ps1 -Engine tectonic
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	latex:structure	node scripts/latex-structure-report.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	latex:structure:fhqcm	node scripts/latex-structure-report.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	lint	eslint
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	packet:build	node scripts/build-publishing-packet.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	packet:build:fhqcm	node scripts/build-publishing-packet.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:architecture:v4	bash scripts/phase1-architecture-v4.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:architecture:v4:fhqcm	bash scripts/phase1-architecture-v4.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:figure-audit:v1	bash scripts/phase1-figure-audit-v1.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:figure-audit:v1:fhqcm	bash scripts/phase1-figure-audit-v1.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:pipeline	bash scripts/phase1-full-pipeline.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:pipeline:fhqcm	bash scripts/phase1-full-pipeline.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:repair:v2	bash scripts/phase1-repair-v2-loop.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:repair:v2:fhqcm	bash scripts/phase1-repair-v2-loop.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:semantic-blocks:v1	bash scripts/phase1-semantic-blocks-v1.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:semantic-blocks:v1:fhqcm	bash scripts/phase1-semantic-blocks-v1.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:semantic:v4	bash scripts/phase1-semantic-v4.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:semantic:v4:fhqcm	bash scripts/phase1-semantic-v4.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:source-mapped-proof	bash scripts/phase1-source-mapped-proof.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:source-mapped-proof:fhqcm	bash scripts/phase1-source-mapped-proof.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:strict-proof	bash scripts/phase1-strict-proof.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:strict-proof:fhqcm	bash scripts/phase1-strict-proof.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:typography-diagnostics:v4	bash scripts/phase1-typography-diagnostics-v4.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:typography-diagnostics:v4:fhqcm	bash scripts/phase1-typography-diagnostics-v4.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:typography:v3	bash scripts/phase1-typography-v3.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:typography:v3:fhqcm	bash scripts/phase1-typography-v3.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:visual-proof	bash scripts/phase1-visual-proof.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	phase1:visual-proof:fhqcm	bash scripts/phase1-visual-proof.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:architecture-check	node scripts/proof-architecture-check.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:architecture-check:fhqcm	node scripts/proof-architecture-check.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:autofix	node scripts/booksmith-proof-autofix.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:autofix:fhqcm	node scripts/booksmith-proof-autofix.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:context	node scripts/proof-context-inspector.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:context:fhqcm	node scripts/proof-context-inspector.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:limit	node scripts/booksmith-proof-limit-gate.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:limit:fhqcm	node scripts/booksmith-proof-limit-gate.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:repair:v2	node scripts/proof-repair-v2.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:repair:v2:fhqcm	node scripts/proof-repair-v2.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:report	node scripts/proof-report.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:report:fhqcm	node scripts/proof-report.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:semantic-apply:v4	node scripts/proof-semantic-apply-v4.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:semantic-context:v4	node scripts/proof-semantic-context-v4.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:semantic-context:v4:fhqcm	node scripts/proof-semantic-context-v4.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:semantic-plan:v4	node scripts/proof-semantic-repair-plan-v4.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:semantic-plan:v4:fhqcm	node scripts/proof-semantic-repair-plan-v4.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:v2	node scripts/proof-engine-v2.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:v2:fhqcm	node scripts/proof-engine-v2.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:v3	bash scripts/phase1-proof-v3-loop.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:v3:apply-one	node scripts/proof-v3-apply-one.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:v3:context	node scripts/proof-v3-context.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:v3:context:fhqcm	node scripts/proof-v3-context.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:v3:fhqcm	bash scripts/phase1-proof-v3-loop.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:v3:plan	node scripts/proof-v3-repair-plan.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:v3:plan:fhqcm	node scripts/proof-v3-repair-plan.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:visual	node scripts/visual-proof-inspector.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	proof:visual:fhqcm	node scripts/visual-proof-inspector.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	publication:engine:v1	node scripts/publication-engine-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	publication:engine:v1:fhqcm	node scripts/publication-engine-v1.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	publication:gate:v2	node scripts/publication-gate-v2.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	publication:gate:v2:fhqcm	node scripts/publication-gate-v2.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	publish:energence	bash scripts/booksmith-publish-managed-v1.sh energence
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	quality:gate	node scripts/quality-gate.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	quality:gate:fhqcm	node scripts/quality-gate.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	reference:intelligence:v1	node scripts/reference-intelligence-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	reference:intelligence:v1:fhqcm	node scripts/reference-intelligence-v1.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	registry:build	node scripts/build-federation-library-registry.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	render:latex	node scripts/render-latex.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	render:latex:energence	node scripts/render-latex.mjs energence
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	render:latex:fhqcm	node scripts/render-latex.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	repair:proof	bash scripts/phase1-repair-loop.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	repair:proof:fhqcm	bash scripts/phase1-repair-loop.sh fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	repair:queue	node scripts/booksmith-proof-repair-engine.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	repair:queue:fhqcm	node scripts/booksmith-proof-repair-engine.mjs fhqcm queue
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	semantic:blocks	node scripts/semantic-block-parser-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	semantic:blocks:fhqcm	node scripts/semantic-block-parser-v1.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	server	bash scripts/booksmith-server.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	server:fhqcm	BOOKSMITH_SLUG=fhqcm bash scripts/booksmith-server.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	source-map:diagnostics	node scripts/proof-diagnostic-source-map.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	source-map:diagnostics:fhqcm	node scripts/proof-diagnostic-source-map.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	source-map:latex	node scripts/build-latex-source-map.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	source-map:latex:fhqcm	node scripts/build-latex-source-map.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	start	next start
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	studio	bash scripts/run-booksmith-studio.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	studio:dev	npm run studio:figures:prepare && npm run dev
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	studio:figures:prepare	npm run figure:art-director:pipeline:fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	system:health	node scripts/system-health-v1.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	typography:diagnostics:v4	node scripts/typography-diagnostics-v4.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	typography:diagnostics:v4:fhqcm	node scripts/typography-diagnostics-v4.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	typography:v3	node scripts/typography-repair-v3.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	typography:v3:fhqcm	node scripts/typography-repair-v3.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	validate:latex-integrity	node scripts/validate-latex-integrity.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	validate:latex-integrity:fhqcm	node scripts/validate-latex-integrity.mjs fhqcm
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	validate:library	node scripts/validate-library.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	validate:library:v2	node scripts/validate-library-v2.mjs
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	writing:queue:energence	node scripts/energence-writing-orchestrator.mjs energence
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	zip:latest	bash scripts/booksmith-export-latest-zip.sh
+AIFreedomTrustFederation/booksmith-ai	AIFreedomTrustFederation__booksmith-ai	zip:latest:fhqcm	bash scripts/booksmith-export-latest-zip.sh fhqcm
+private/redacted-2	-	-	-
+private/redacted-2	-	-	-
+private/redacted-2	-	-	-
+private/redacted-2	-	-	-
+private/redacted-2	-	-	-
+private/redacted-2	-	-	-
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	build	next build --webpack
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	dev	next dev --webpack
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	license:audit	node scripts/audit-open-source-licenses.mjs
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	lint	eslint .
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	start	next start
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	test:git-sync	node --test tests/auto-sync-safe.test.mjs
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	test:preflight-sync	node --test tests/preflight-sync.test.mjs
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	test:quote-read-access	node --test tests/quote-read-access.test.mjs
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	typecheck	tsc --noEmit --incremental false
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	typegen	next typegen
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	vercel-build	next build --webpack
+AIFreedomTrustFederation/capital-city-provisions	AIFreedomTrustFederation__capital-city-provisions	verify	npm run test:quote-read-access && npm run test:git-sync && npm run test:preflight-sync && npm run typegen && npm run typecheck && npm run lint && npm run license:audit && npm run build
+private/redacted-3	-	-	-
+private/redacted-3	-	-	-
+private/redacted-3	-	-	-
+private/redacted-3	-	-	-
+private/redacted-3	-	-	-
+private/redacted-4	-	-	-
+private/redacted-4	-	-	-
+private/redacted-4	-	-	-
+private/redacted-4	-	-	-
+private/redacted-4	-	-	-
+private/redacted-4	-	-	-
+private/redacted-4	-	-	-
+private/redacted-4	-	-	-
+private/redacted-4	-	-	-
+private/redacted-4	-	-	-

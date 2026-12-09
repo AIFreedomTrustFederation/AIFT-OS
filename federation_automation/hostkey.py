@@ -31,6 +31,52 @@ from .evidence import (HOST, Signer, TrustedKeys, canonical, key_id, statement_f
                        verifier_statement, verify_statement)
 
 
+
+def _publish_key_noreplace(source, target):
+    """Publish a completed key atomically, without overwriting."""
+
+    link = getattr(os, "link", None)
+
+    if callable(link):
+        link(source, target)
+        return
+
+    # Android Python may omit os.link. Use the platform's
+    # atomic RENAME_NOREPLACE operation instead.
+    import ctypes
+
+    libc = ctypes.CDLL(None, use_errno=True)
+
+    rename = getattr(libc, "renameat2", None)
+
+    if rename is None:
+        raise Blocked(
+            "Atomic no-overwrite publication is unavailable"
+        )
+
+    rename.argtypes = [
+        ctypes.c_int, ctypes.c_char_p,
+        ctypes.c_int, ctypes.c_char_p,
+        ctypes.c_uint
+    ]
+
+    rename.restype = ctypes.c_int
+
+    AT_FDCWD = -100
+    RENAME_NOREPLACE = 1
+
+    result = rename(
+        AT_FDCWD, os.fsencode(source),
+        AT_FDCWD, os.fsencode(target),
+        RENAME_NOREPLACE
+    )
+
+    if result != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error))
+
+
+
 def generate(out, host_id):
     if not HOST.fullmatch(host_id or ""):
         raise Blocked("Invalid host id")
@@ -47,11 +93,11 @@ def generate(out, host_id):
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            timeout=30)
             os.chmod(temp, 0o600)
-            os.link(temp, target)  # atomic, fails if the target appeared meanwhile
+            _publish_key_noreplace(temp, target)
         except (OSError, subprocess.SubprocessError):
             raise Blocked("Host key generation failed") from None
         finally:
-            os.unlink(temp)
+            Path(temp).unlink(missing_ok=True)
     finally:
         os.umask(old)
     signer = Signer(str(target))

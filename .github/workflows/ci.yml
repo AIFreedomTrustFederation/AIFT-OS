@@ -21,6 +21,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
@@ -47,6 +48,39 @@ jobs:
 
       - name: Test read-only federation ruleset audit
         run: python3 -B -m unittest discover -s tests -p 'test_federation_rulesets.py' -v
+
+      - name: Verify reconciliation negative controls against rejected V6
+        shell: bash
+        run: |
+          fixture="$(mktemp -d)"
+          trap 'rm -rf "$fixture"' EXIT
+          mkdir -p "$fixture/federation_automation"
+          touch "$fixture/federation_automation/__init__.py"
+          # Preserve the exact rejected V6 source blob across squash merges.
+          test "$(git hash-object tests/fixtures/reconciliation-v6-rejected.py.txt)" = "c643fc801db931878d42e18ba8a0bdd5b6e5b73a"
+          cp tests/fixtures/reconciliation-v6-rejected.py.txt "$fixture/federation_automation/reconciliation.py"
+          cp tests/test_reconciliation.py "$fixture/test_reconciliation.py"
+          (
+            cd "$fixture"
+            python3 -B - <<'PY'
+          import unittest
+          from test_reconciliation import ReconciliationTests
+          names = [
+              "test_linked_worktree_as_only_root",
+              "test_dirty_linked_worktree_blocks_repository",
+              "test_submodule_and_nested_repository_discovery",
+              "test_same_root_basename_and_relative_paths_remain_distinct",
+          ]
+          result = unittest.TextTestRunner(verbosity=2).run(
+              unittest.TestSuite(ReconciliationTests(name) for name in names))
+          if result.testsRun != len(names) or result.errors or len(result.failures) != len(names):
+              raise SystemExit("Negative control failed: expected four assertion failures on rejected V6")
+          print("PASS: all four regression tests detect rejected V6 defects")
+          PY
+          )
+
+      - name: Test complete Python suite including reconciliation regressions
+        run: python3 -B -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Verify bounded Termux synchronization
         run: |
@@ -89,3 +123,4 @@ jobs:
             registry/architecture.json
             reports/architecture-report.md
           if-no-files-found: warn
+

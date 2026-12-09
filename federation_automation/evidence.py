@@ -9,9 +9,9 @@ digests. Any host holding only the *public* key can verify it independently.
 Completion credit (operator-approved 2026-12-02, t50u) is granted by
 `receipts.verify` only when such a statement verifies against a key enrolled
 for the producing worker in the trusted-keys registry and the verifier is not
-that worker. Signing uses the OpenSSL CLI already required by the worker, reading the
-private key from its existing host path and the message from an in-memory
-anonymous file (no key material is copied to disk). Verification is done
+that worker. Signing uses the cryptography library in-process with an owner-private
+Ed25519 key, without copying key material to disk or reopening inherited
+file descriptors. Verification is done
 in-process with the cryptography library so public keys are never written
 to a temporary file. Key material never enters arguments, logs or receipts.
 """
@@ -65,22 +65,43 @@ class Signer:
         self.key_id = key_id(self.public_pem)
 
     def sign(self, data):
-        # Message goes through an anonymous in-memory fd so openssl can seek it;
-        # the private key is read from its existing host path, not copied.
+        """Sign in-process without reopening inherited descriptors."""
         try:
-            fd = os.memfd_create("aift-evidence-msg", 0)
-        except (AttributeError, OSError):
-            raise Blocked("In-memory message fd is required for evidence signing") from None
+            from cryptography.hazmat.primitives.serialization import (
+                load_pem_private_key, Encoding, PublicFormat
+            )
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+                Ed25519PrivateKey
+            )
+        except ImportError:
+            raise Blocked(
+                "The cryptography package is required for evidence signing"
+            ) from None
+
+        pem = read_private(self.key_path)
+
         try:
-            os.write(fd, data)
-            os.lseek(fd, 0, os.SEEK_SET)
-            os.set_inheritable(fd, True)
-            raw = _openssl(["pkeyutl", "-sign", "-inkey", self.key_path, "-rawin",
-                            "-in", f"/dev/fd/{fd}"], pass_fds=(fd,))
+            key = load_pem_private_key(pem, password=None)
+        except (ValueError, TypeError):
+            raise Blocked("Invalid evidence signing key") from None
         finally:
-            os.close(fd)
+            del pem
+
+        if not isinstance(key, Ed25519PrivateKey):
+            raise Blocked("Evidence key must be Ed25519")
+
+        public = key.public_key().public_bytes(
+            Encoding.PEM, PublicFormat.SubjectPublicKeyInfo
+        )
+
+        if public != self.public_pem:
+            raise Blocked("Evidence signing key changed")
+
+        raw = key.sign(data)
+
         if len(raw) != 64:
             raise Blocked("Unexpected Ed25519 signature length")
+
         return base64.b64encode(raw).decode()
 
 
