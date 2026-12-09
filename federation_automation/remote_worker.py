@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import signal
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -215,7 +216,7 @@ class Worker:
             if self.announcement_trust is not None:
                 try:
                     self.poll_announcements()
-                except (Blocked, OSError) as error:
+                except (Blocked, OSError, sqlite3.Error) as error:
                     print(json.dumps({"event": "announcement_unavailable", "error_type": type(error).__name__}), flush=True)
                     if self.once:
                         return 1

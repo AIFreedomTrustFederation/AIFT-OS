@@ -1,5 +1,7 @@
 """Offline signed fan-out; no production node or SMTP acceptance is claimed."""
 import json
+import io
+from urllib.error import HTTPError
 import sqlite3
 import threading
 import time
@@ -14,6 +16,7 @@ from federation_automation.hostkey import generate
 from federation_automation.node_announcements import digest, store_local
 from federation_automation.remote_controller import RemoteController, make_server
 from federation_automation.remote_worker import Worker
+from federation_automation.remote_protocol import post_json, RemoteError, MAX_RESPONSE_BYTES
 
 
 class NodeAnnouncementsTests(unittest.TestCase):
@@ -152,6 +155,48 @@ class NodeAnnouncementsTests(unittest.TestCase):
         with sqlite3.connect(self.root / "node-a-inbox" / "announcements.sqlite3") as db:
             self.assertEqual(db.execute("SELECT campaign_id FROM inbox").fetchall(), [("notice-1",)])
         self.assertEqual(self.store.status("notice-2")["acknowledged"], 0)
+
+    def test_optional_inbox_io_failure_does_not_stop_persistent_worker(self):
+        a = self.workers["node-a"]
+        with patch.object(a, "enroll", return_value=({}, None)), \
+                patch.object(a, "poll_announcements", side_effect=sqlite3.OperationalError("fixture")), \
+                patch.object(a, "claim", return_value=(None, RemoteError(403, "fixture_stop"))) as claim:
+            self.assertEqual(a.run_once(), 2)
+            claim.assert_called_once()
+        a.once = True
+        with patch.object(a, "enroll", return_value=({}, None)), \
+                patch.object(a, "poll_announcements", side_effect=sqlite3.OperationalError("fixture")), \
+                patch.object(a, "claim") as claim:
+            self.assertEqual(a.run_once(), 1)
+            claim.assert_not_called()
+
+    def test_transport_rejects_valid_prefix_of_oversized_response(self):
+        prefix = b'{}' + b' ' * (MAX_RESPONSE_BYTES - 2)
+        with patch("federation_automation.remote_protocol.urlopen",
+                   return_value=io.BytesIO(prefix + b'x')):
+            result, error = post_json("https://example.invalid", "/v1/announcements/poll",
+                                      {}, str(self.nodes["node-a"]))
+        self.assertIsNone(result)
+        self.assertEqual(error.code, "invalid_response")
+
+    def test_transport_rejects_nonobject_and_deep_success_responses(self):
+        for raw in (b'[]', b'null', b'[' * 3000 + b']' * 3000):
+            with self.subTest(raw=raw[:8]), patch("federation_automation.remote_protocol.urlopen",
+                                                 return_value=io.BytesIO(raw)):
+                result, error = post_json("https://example.invalid", "/v1/announcements/poll",
+                                          {}, str(self.nodes["node-a"]))
+                self.assertIsNone(result)
+                self.assertEqual(error.code, "invalid_response")
+
+    def test_transport_handles_nonobject_http_error(self):
+        for raw in (b'[]', b'null', b'{"error": []}', b'[' * 3000 + b']' * 3000):
+            with self.subTest(raw=raw[:8]), patch("federation_automation.remote_protocol.urlopen",
+                      side_effect=HTTPError("https://example.invalid", 503, "fixture", {}, io.BytesIO(raw))):
+                result, error = post_json("https://example.invalid", "/v1/announcements/poll",
+                                          {}, str(self.nodes["node-a"]))
+                self.assertIsNone(result)
+                self.assertEqual(error.status, 503)
+                self.assertEqual(error.code, "http_error")
 
 
 if __name__ == "__main__":
