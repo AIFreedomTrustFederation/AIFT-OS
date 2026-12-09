@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
 
 	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/modules"
 )
