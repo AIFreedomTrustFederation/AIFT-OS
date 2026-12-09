@@ -43,6 +43,11 @@ func scanObject(d *json.Decoder, depth int) error {
 		if !ok {
 			return errors.New("expected JSON key")
 		}
+		// The only nested struct is a desired release pin. Go JSON decoding
+		// otherwise accepts case-insensitive aliases for tagged fields.
+		if depth == 1 && key != "digest" && key != "requires" {
+			return fmt.Errorf("invalid release pin field: %q", key)
+		}
 		if seen[key] {
 			return fmt.Errorf("duplicate JSON key: %s", key)
 		}
