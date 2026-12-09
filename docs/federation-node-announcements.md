@@ -26,6 +26,13 @@ python -m federation_automation.node_announcements --db /path/to/existing/contro
 
 Pilot caps: 300 active enrolled nodes per campaign, 3,000 outstanding deliveries, ten
 offers per poll, eight offers with bounded backoff and expiry (at most seven days).
+Controller admission also caps all retained delivery rows (including acknowledged, expired,
+and exhausted history) at 12,000; each node inbox admits at most 3,000 unique campaigns.
+At capacity new work is refused, while identical existing campaign IDs and valid inbox retries
+remain idempotent. The caps are pilot row-count ceilings, not disk byte quotas or a data-erasure
+policy. No automatic deletion, eviction or campaign-ID reuse is authorized. Before commissioning,
+review a durable, privacy-preserving archival and retention policy, storage sizing and safe recovery
+at capacity; existing data and acknowledgement evidence must not be silently discarded.
 Same campaign ID and content is idempotent; changed content is refused. A new enrollment
 does not expand an old campaign. Revoked nodes and changed enrollment keys cannot receive
 old envelopes; a revoked worker cannot silently reactivate itself. Status distinguishes
