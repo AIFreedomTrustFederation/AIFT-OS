@@ -33,7 +33,7 @@ func TestModulesPlan(t *testing.T) {
 			t.Fatalf("input changed: %s", p)
 		}
 	}
-	for _, bad := range []string{`null`, `{"a":{},"a":{}}`, `{"a":{"digest":"x","requires":{"b":"x","b":"y"}}}`, `{"a":{"unexpected":true}}`, `{} {}`, `{"a":null}`} {
+	for _, bad := range []string{`null`, `{"a":{},"a":{}}`, `{"a":{"digest":"x","requires":{"b":"x","b":"y"}}}`, `{"a":{"unexpected":true}}`, `{} {}`, `{"a":null}`, `{"a":{"digest":"` + digest + `","Digest":"` + digest + `"}}`, `{"a":{"DIGEST":"` + digest + `"}}`, `{"a":{"digest":"` + digest + `","requires":{},"Requires":{}}}`} {
 		if err := os.WriteFile(d, []byte(bad), 0600); err != nil {
 			t.Fatal(err)
 		}
