@@ -25,6 +25,10 @@ MAX_TTL = 7 * 86400
 MAX_RECIPIENTS = 300
 MAX_ATTEMPTS = 8
 MAX_ACTIVE = 3000
+# Pilot admission ceilings include terminal history. No implicit deletion or
+# campaign-ID reuse: authorized archival/retention is a separate operation.
+MAX_RETAINED_DELIVERIES = 12000
+MAX_INBOX_MESSAGES = 3000
 
 
 def load_trust(path):
@@ -108,6 +112,9 @@ class Announcements:
                                      "AND expires>? AND offers<?", (now, MAX_ATTEMPTS)).fetchone()[0]
             if active + len(nodes) > MAX_ACTIVE:
                 raise Blocked("Announcement capacity exceeded")
+            retained = self.db.execute("SELECT COUNT(*) FROM node_announcements").fetchone()[0]
+            if retained + len(nodes) > MAX_RETAINED_DELIVERIES:
+                raise Blocked("Announcement history capacity exceeded; authorized retention review required")
             for worker_id, worker_key in nodes:
                 m = {"schema": SCHEMA, "campaign_id": campaign_id, "worker_id": worker_id,
                      "worker_key_id": worker_key, "publisher_key_id": signer.key_id, "subject": subject,
@@ -195,11 +202,17 @@ def store_local(folder, envelope, trusted, worker_id, worker_key_id, now):
         db.execute("CREATE TABLE IF NOT EXISTS inbox(campaign_id TEXT PRIMARY KEY,digest TEXT NOT NULL,"
                    "envelope TEXT NOT NULL)")
         with db:
+            # Serialize capacity check and insert across concurrent writers.
+            db.execute("BEGIN IMMEDIATE")
             old = db.execute("SELECT digest FROM inbox WHERE campaign_id=?", (m["campaign_id"],)).fetchone()
             if old and old[0] != checksum:
                 raise Blocked("Conflicting announcement in local inbox")
-            db.execute("INSERT OR IGNORE INTO inbox VALUES(?,?,?)",
-                       (m["campaign_id"], checksum, canonical(envelope).decode()))
+            if not old:
+                retained = db.execute("SELECT COUNT(*) FROM inbox").fetchone()[0]
+                if retained >= MAX_INBOX_MESSAGES:
+                    raise Blocked("Node inbox capacity exceeded; authorized retention review required")
+                db.execute("INSERT INTO inbox VALUES(?,?,?)",
+                           (m["campaign_id"], checksum, canonical(envelope).decode()))
     finally:
         db.close()
     return m["campaign_id"], checksum
