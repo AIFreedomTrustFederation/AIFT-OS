@@ -250,6 +250,13 @@ class Queue:
         if kind == "source_verify":
             source_verify_ok(payload)
         repo_ok(payload["repo"])
+        if kind == "doc_format":
+            doc_ok(payload.get("path"))
+            pending = self.db.execute("SELECT payload FROM jobs WHERE kind='doc_format'"
+                                      " AND state IN ('queued','retry','running')").fetchall()
+            if any((p := json.loads(row["payload"]))["repo"] == payload["repo"] and
+                   p.get("path") == payload["path"] for row in pending):
+                return False
         if kind == "inference":
             inference_ok(payload)
         if self.db.execute("SELECT 1 FROM jobs WHERE id=?", (ident,)).fetchone():
@@ -322,6 +329,11 @@ class Queue:
                                 (now, "dead", item["id"], "AttemptLimitReached"))
 
     def _select_and_claim(self, now, kinds, repos, lease_seconds):
+        writers = None
+        if kinds is None or "doc_format" in kinds:
+            writers = {json.loads(r["payload"])["repo"] for r in self.db.execute(
+                "SELECT payload FROM jobs WHERE kind='doc_format' AND state='running' AND lease>?",
+                (now,))}
         for row in self.db.execute(
                 "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?"
                 " ORDER BY due,id", (now,)).fetchall():
@@ -334,6 +346,9 @@ class Queue:
                     continue
                 if repo not in repos:
                     continue
+            if row["kind"] == "doc_format" and writers is not None and \
+                    json.loads(row["payload"])["repo"] in writers:
+                continue
             self.db.execute("UPDATE jobs SET state='running',attempts=attempts+1,"
                             " lease=?,updated=? WHERE id=?",
                             (now + lease_seconds, now, row["id"]))
@@ -487,6 +502,27 @@ class Queue:
         last = self.get("last_scheduled", "0")
         return {"paused": self.paused(), "jobs": dict(rows),
                 "last_scheduled": float(last) if last else None}
+
+    def operator_summary(self):
+        """Local aggregate evidence only; never infer live acceptance or host health."""
+        tables = {r[0] for r in self.db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        counts = None
+        if "receipts" in tables:
+            counts = dict(self.db.execute("SELECT classification,COUNT(*) FROM receipts GROUP BY classification"))
+        credit = (self.db.execute("SELECT COUNT(*) FROM receipts WHERE credit=1").fetchone()[0]
+                  if counts is not None else None)
+        recovered = (self.db.execute("SELECT COUNT(*) FROM checkpoint_imports").fetchone()[0]
+                     if "checkpoint_imports" in tables else None)
+        active = self.db.execute("SELECT COUNT(*) FROM jobs WHERE state='running' AND lease>?",
+                                 (self.clock(),)).fetchone()[0]
+        expired = self.db.execute("SELECT COUNT(*) FROM jobs WHERE state='running' AND lease<=?",
+                                  (self.clock(),)).fetchone()[0]
+        return {"receipt_classifications": counts, "recorded_credit_count": credit,
+                "checkpoint_imports": recovered,
+                "active_leases": active, "expired_leases": expired,
+                "scope": "local_database_only", "live_acceptance": "unverified",
+                "distributed_fencing": "unverified"}
 
     def recent(self, limit=40):
         """Bounded operator evidence. Results include no tokens, PEMs or raw API bodies."""
