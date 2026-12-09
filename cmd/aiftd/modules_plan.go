@@ -16,7 +16,7 @@ const maxPlanInput = 4 << 20
 // readPlanMap rejects duplicate IDs (including nested dependency keys), unknown
 // fields, trailing JSON, null roots and oversized files. No input is modified.
 func readPlanMap(path string, dst any) error {
-	f, err := os.Open(path)
+	f, err := openRegularPlanInput(path)
 	if err != nil {
 		return err
 	}
