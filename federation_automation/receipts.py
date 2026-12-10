@@ -492,6 +492,8 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
     provider = "deterministic"
     if job["kind"] == "audit":
         kind, action = "api_read", "GET pulls + check-runs (read-only audit)"
+        if isinstance(outcome, dict) and "dependabot" in outcome:
+            action = "GET pulls + check-runs + Dependabot alerts (read-only audit)"
     elif job["kind"] == "source_verify":
         kind, action = "api_read", "GET commit/tree/blob; compare SHA-256"
     elif job["kind"] == "inference":
