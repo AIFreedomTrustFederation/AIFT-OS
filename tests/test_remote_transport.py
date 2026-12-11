@@ -42,6 +42,21 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
             self.wfile.write(payload)
+        elif self.path in ("/array", "/null", "/deep", "/error-array", "/error-shape", "/error-large"):
+            status = 503 if self.path.startswith("/error-") else 200
+            payload = {
+                "/array": b"[]",
+                "/null": b"null",
+                "/deep": b"[" * 2000 + b"]" * 2000,
+                "/error-array": b"[]",
+                "/error-shape": b'{"error": [], "message": {}}',
+                "/error-large": b'{"error":"busy"}' + b" " * 65536,
+            }[self.path]
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
         elif self.path == "/large":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -89,6 +104,22 @@ class RemoteTransportTests(unittest.TestCase):
         self.assertIsNone(status)
         self.assertIsNotNone(error)
         self.assertEqual(error.code, "invalid_response")
+
+    def test_nonobject_or_deep_success_fails_closed(self):
+        for path in ("/array", "/null", "/deep"):
+            with self.subTest(path=path):
+                result, error = self._post(path)
+                self.assertIsNone(result)
+                self.assertEqual(error.code, "invalid_response")
+
+    def test_malformed_or_oversized_http_error_is_contained(self):
+        for path in ("/error-array", "/error-shape", "/error-large"):
+            with self.subTest(path=path):
+                result, error = self._post(path)
+                self.assertIsNone(result)
+                self.assertEqual(error.status, 503)
+                self.assertEqual(error.code, "http_error")
+                self.assertTrue(error.retryable)
 
     def test_oversized_response_fails_closed(self):
         status, error = self._post("/large")
