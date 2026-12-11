@@ -91,6 +91,28 @@ class NodeAnnouncementsTests(unittest.TestCase):
         self.assertEqual(b.poll_announcements(), 0)
         self.assertEqual(self.store.status("notice-1")["expired"], 2)
 
+    def test_invalid_unicode_is_refused_before_persistence(self):
+        self.publish()
+        a = self.workers["node-a"]
+        response, error = a._post("/v1/announcements/poll", {"worker_id": "node-a"})
+        self.assertIsNone(error)
+        original = response["announcements"][0]
+        for field in ("subject", "body"):
+            with self.subTest(field=field):
+                invalid = dict(original, message=dict(original["message"], **{field: "\ud800"}))
+                with self.assertRaisesRegex(Blocked, "Invalid announcement text"):
+                    store_local(a.announcement_inbox, invalid, a.announcement_trust,
+                                "node-a", Signer(str(self.nodes["node-a"])).key_id, self.now)
+                args = {"subject": "notice", "body": "valid"}
+                args[field] = "\ud800"
+                with self.assertRaisesRegex(Blocked, "Invalid announcement text"):
+                    self.store.publish(Signer(str(self.publisher)), "bad-" + field,
+                                       args["subject"], args["body"], 600)
+        self.assertFalse(Path(a.announcement_inbox).exists())
+        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM node_campaigns").fetchone()[0], 1)
+        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM node_announcements").fetchone()[0], 2)
+        self.assertEqual(self.publish(campaign="unicode-ok", body="Résumé — 你好 🌱")["recipients"], 2)
+
     def test_revocation_pause_and_unknown_ack(self):
         self.publish()
         self.controller.queue.set("paused", "1")
