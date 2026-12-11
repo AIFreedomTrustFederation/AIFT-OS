@@ -109,3 +109,113 @@ signature interoperability, changed-key rejection,
 existing-file protection and symlink protection.
 Passing offline tests does not constitute production
 deployment or independent execution acceptance.
+
+### V43 Article VI executable authorization (A0-A3)
+
+This increment adds a policy module and a decision gate to the existing
+`federation_automation` package. It does not start a service, a queue, a second
+ledger or a registry. Decisions are sealed records appended to the **existing**
+receipts ledger (`receipts.Ledger`, table `receipts`) under their own schema, so
+they inherit the append-only triggers, the per-worker hash chain and the replay
+protection already used for execution receipts. `receipts.verify` dispatches
+them; `acceptance.accept` lists them but never treats them as executions.
+
+Schemas:
+
+* `aift.policy/v1` — the trusted policy (repositories, A0-A3 tiers, standing
+  authorizations, enrolled independent verifier public keys, sovereign
+  principals, static revocations, financial ceilings and reserve floor,
+  protected-integration/deployment settings, global limits).
+* `aift.plan/v1` — the request: exact source/base commit, actions, path and
+  permission scope, attempt/runtime/operation limits, validity window, an
+  optional standing-authorization reference and/or a sovereign grant. The plan
+  carries its own SHA-256 (`plan_sha256`) over the plan without that field.
+* `aift.operation/v1` — one action to perform: exact plan binding, source SHA,
+  requester, attempt, permissions, paths, deadline, transport, optional
+  approver/amount/deployment/rollback context.
+* `aift.authorization-evidence/v1` — the independent collector's observation:
+  exact observed/base SHA, coverage completeness, observation/expiry, per-check
+  head SHA/status/conclusion, protected-branch flag, optional deployment/rollback
+  facts and an `evidence_sha256` self-hash. For A1 and above the evidence must
+  also carry a `bind` of policy version, plan hash and source SHA.
+* `aift.independent-verification/v1` — a signature by an enrolled verifier host
+  over the binding of plan hash, operation nonce, source SHA, policy version and
+  evidence hash.
+* `aift.authorization-decision/v1` / `aift.authorization-revocation/v1` — the
+  sealed gate outcome (or revocation) appended to the ledger.
+
+Classification is computed from the **operation**, never from a plan label:
+unknown actions, unknown repositories or missing tier context are `UNCLASSIFIED`
+and resolve to a read-only denial. A0 needs passing automated verification;
+A1 additionally binds the exact commit and policy version; A2 requires an
+explicit, unexpired, scoped standing authorization plus an independent verifier
+plus predefined limits; A3 requires a separate sovereign grant from a principal
+on the sovereign allowlist, distinct from the requester, and still fails closed
+without it. Scope is intersected, not replaced: operation permissions must
+equal the plan permissions, plan permissions must equal the tier grant, every
+operation path must match a plan/grant pattern, and the repository must be in
+both the plan and the policy. Any extra permission, out-of-plan path, unknown
+action or failed required check is a denial. Financial amounts are checked
+against the policy ceiling, the plan ceiling and the standing/sovereign ceiling,
+and against spendable funds after the reserve floor; a disabled financial
+authority denies any financial action. Protected integration requires
+pull-request transport (never a direct push), verified protected-branch state at
+the exact base, a reviewer who is not the requester and passing protected
+checks. Deployment requires post-deploy evidence on the exact SHA, healthy
+checks and a rollback plan; rollback requires a pre-authorized target the
+collector verified and that is not the current deploy. All of these are
+evaluated before any effect, and a failed check can never be overridden by a
+bypass flag.
+
+CLI (offline; no GitHub call is made by the gate):
+
+```sh
+python3 -m federation_automation.service authorize \
+  --policy policy.json --plan plan.json --operation operation.json \
+  --evidence evidence.json --verifier verification.json \
+  --db /var/lib/aift-federation-automation/jobs.db --now 2026-12-08T10:05:00Z
+# exit 0 = allow, 1 = deny, 2 = malformed input/not recorded
+
+python3 -m federation_automation.service verify-decision \
+  --decision decision.json --db jobs.db
+
+python3 -m federation_automation.service revoke \
+  --db jobs.db --target-type authorization --target sa-docs \
+  --revoker owner --reason "key rotation"
+
+python3 -m federation_automation.service retest \
+  --plan plan.json --operation operation.json --policy policy.json \
+  --evidence evidence.json --verifier verification.json \
+  --prior decision.json --db jobs.db
+# (add --diagnosis diagnosis.json to supply a pre-computed diagnosis; otherwise
+# the gate diagnoses the prior denial itself)
+```
+
+`retest` refuses the prior nonce (replay), prior evidence (not fresh), a plan or
+source drift, an attempt-budget violation and any diagnosis that does not
+explicitly allow a retest. A failed check is only retried when the collector
+declared the failure transient, the level is A0/A1, attempts remain and the
+evidence is new; the gate never lowers a ceiling, waives a check or re-authorizes
+an A2/A3 operation. Revocation records are append-only and take effect for every
+later evaluation, including operations that were previously allowed.
+
+Tests: `tests/test_federation_automation_authorization.py` (34 tests) and
+`tests/test_federation_automation_authorization_controls.py` (15 tests) cover
+unclassified defaults, every A0-A3 boundary, explicit A2 authorization and
+independent verification, A3 failure closed, scope/permission mismatches, stale
+or drifted plans, replay, expired and partial evidence, failed checks with and
+without bypass, credential scope mismatches, financial ceiling and reserve
+guards, revocation of a live authorization/principal/plan, decision and ledger
+tamper/replay, diagnosis and bounded retesting, protected integration,
+deployment verification and rollback. The full `tests` discovery run is green (574 tests: 111 s on CPython 3.14.9,
+100 s on CPython 3.13.5); the hosted job runs the focused suites on 3.13 plus
+`compileall` and a clean-tree check.
+
+Non-claims: this is an offline policy and evidence gate. It does not call
+GitHub, does not perform the operation, does not hold or rotate credentials, and
+does not move money. The policy, plan, evidence and verifier files are
+operator-supplied; a real deployment must enroll verifier keys on independent
+hosts, collect evidence from the trusted collector, and store the ledger with
+the same custody as the worker. Independent acceptance, live GitHub evidence,
+deployment, production activation and any merge remain separate evidence and are
+not claimed here.

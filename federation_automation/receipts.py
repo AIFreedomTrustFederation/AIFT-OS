@@ -59,6 +59,13 @@ SECRET = re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
 MAX_BYTES = 262144
 CLOCK_SKEW = 120
 
+# Sealed authorization records share this ledger with execution receipts. They
+# are not execution receipts: acceptance skips them, receipts.verify dispatches
+# them to the authorization module so they still inherit the append-only
+# triggers, the per-worker hash chain and replay protection.
+DECISION_SCHEMA = "aift.authorization-decision/v1"
+REVOCATION_SCHEMA = "aift.authorization-revocation/v1"
+
 
 class EvidenceUnavailable(Exception):
     """The evidence source could not answer; the receipt is not yet decidable."""
@@ -419,6 +426,28 @@ class Ledger:
             heads[worker] = digest
         return True
 
+    def contains(self, digest):
+        return self.db.execute("SELECT 1 FROM receipts WHERE digest=? LIMIT 1",
+                              (digest,)).fetchone() is not None
+
+    def authorization_records(self):
+        """Sealed authorization/revocation records in this ledger, oldest first.
+
+        These live in the same append-only table as execution receipts; this
+        reader only exposes them so the gate can enforce replay and revocation
+        without a second store.
+        """
+        from .authorization import DECISION_SCHEMA, REVOCATION_SCHEMA
+        out = []
+        for (body,) in self.db.execute("SELECT body FROM receipts ORDER BY rowid"):
+            try:
+                record = json.loads(body)
+            except ValueError:
+                continue
+            if isinstance(record, dict) and record.get("schema") in (DECISION_SCHEMA, REVOCATION_SCHEMA):
+                out.append(record)
+        return out
+
 
 def verify(receipt, source=None, ledger=None, now=None, max_age=72 * 3600, record=True,
            evidence=None, trusted=None, verifier_id=None, verifier_attestation=None):
@@ -431,6 +460,12 @@ def verify(receipt, source=None, ledger=None, now=None, max_age=72 * 3600, recor
     """
     now = time.time() if now is None else now
     out = {"verdict": "REJECTED", "credit": False, "errors": [], "pending": []}
+    if isinstance(receipt, dict) and receipt.get("schema") in (DECISION_SCHEMA, REVOCATION_SCHEMA):
+        # Sealed authorization records: same ledger, same chain, separate rules.
+        from . import authorization
+        if receipt["schema"] == DECISION_SCHEMA:
+            return authorization.verify_decision(receipt, ledger=ledger, now=now)
+        return authorization.verify_revocation(receipt, ledger=ledger, now=now)
     out["errors"] = structure(receipt)
     if out["errors"]:
         return out

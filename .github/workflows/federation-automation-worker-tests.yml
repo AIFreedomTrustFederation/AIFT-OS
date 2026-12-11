@@ -6,6 +6,10 @@ on:
   pull_request:
     paths:
       - 'federation_automation/**'
+      - 'tests/test_remote_transport.py'
+      - 'tests/authorization_support.py'
+      - 'tests/test_federation_automation_authorization.py'
+      - 'tests/test_federation_automation_authorization_controls.py'
       - 'tests/test_federation_automation_core.py'
       - 'tests/test_source_verify.py'
       - 'tests/test_federation_automation_supervisor.py'
@@ -24,6 +28,10 @@ on:
     branches: [main]
     paths:
       - 'federation_automation/**'
+      - 'tests/test_remote_transport.py'
+      - 'tests/authorization_support.py'
+      - 'tests/test_federation_automation_authorization.py'
+      - 'tests/test_federation_automation_authorization_controls.py'
       - 'tests/test_federation_automation_core.py'
       - 'tests/test_source_verify.py'
       - 'tests/test_federation_automation_supervisor.py'
@@ -59,6 +67,9 @@ jobs:
       - run: python -B -m unittest discover -s tests -p test_source_verify.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_supervisor.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_v101.py -v
+      - run: python -B -m unittest discover -s tests -p test_remote_transport.py -v
+      - run: python -B -m unittest discover -s tests -p test_federation_automation_authorization.py -v
+      - run: python -B -m unittest discover -s tests -p test_federation_automation_authorization_controls.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_platform.py -v
       - run: python -B -m unittest discover -s tests -p test_execution_receipts.py -v
       - run: python -B -m unittest discover -s tests -p test_bootstrap_local_app_key.py -v
