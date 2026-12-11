@@ -41,6 +41,21 @@ def digest(envelope):
     return hashlib.sha256(canonical(envelope)).hexdigest()
 
 
+def validate_text(subject, body):
+    """Reject invalid Unicode before canonicalization or persistent storage."""
+    if (not isinstance(subject, str) or not 0 < len(subject) <= 160
+            or any(ord(c) < 32 for c in subject)
+            or not isinstance(body, str) or not body
+            or any(ord(c) < 32 and c not in "\n\t" for c in body)):
+        raise Blocked("Invalid announcement text")
+    try:
+        subject.encode("utf-8")
+        if len(body.encode("utf-8")) > 8192:
+            raise Blocked("Invalid announcement text")
+    except UnicodeEncodeError:
+        raise Blocked("Invalid announcement text") from None
+
+
 def verify_envelope(envelope, trusted, worker_id, worker_key_id, now):
     if not isinstance(envelope, dict) or set(envelope) != {"message", "signature"}:
         raise Blocked("Invalid announcement envelope")
@@ -57,11 +72,7 @@ def verify_envelope(envelope, trusted, worker_id, worker_key_id, now):
             or not 0 < m["expires_at"] - m["created_at"] <= MAX_TTL
             or m["created_at"] > now + 120 or m["expires_at"] <= now):
         raise Blocked("Announcement expired or invalid time")
-    if (not isinstance(m["subject"], str) or not 0 < len(m["subject"]) <= 160
-            or any(ord(c) < 32 for c in m["subject"])
-            or not isinstance(m["body"], str) or not 0 < len(m["body"].encode()) <= 8192
-            or any(ord(c) < 32 and c not in "\n\t" for c in m["body"])):
-        raise Blocked("Invalid announcement text")
+    validate_text(m["subject"], m["body"])
     if not trusted.verify(canonical(m), envelope["signature"], m["publisher_key_id"]):
         raise Blocked("Announcement publisher signature invalid")
     return m
@@ -90,6 +101,7 @@ class Announcements:
             raise Blocked("Invalid campaign id or TTL")
         if signer.key_id not in self.trusted.keys:
             raise Blocked("Publisher key is not authorized")
+        validate_text(subject, body)
         now = int(self.clock())
         content_digest = hashlib.sha256(canonical({"subject": subject, "body": body, "ttl": ttl,
                                                    "publisher_key_id": signer.key_id})).hexdigest()
