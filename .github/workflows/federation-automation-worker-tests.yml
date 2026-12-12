@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - 'federation_automation/**'
+      - 'tests/test_remote_worker.py'
+      - 'tests/hosted_remote_worker_smoke.py'
       - 'tests/test_federation_automation_core.py'
       - 'tests/test_source_verify.py'
       - 'tests/test_federation_automation_supervisor.py'
@@ -24,6 +26,8 @@ on:
     branches: [main]
     paths:
       - 'federation_automation/**'
+      - 'tests/test_remote_worker.py'
+      - 'tests/hosted_remote_worker_smoke.py'
       - 'tests/test_federation_automation_core.py'
       - 'tests/test_source_verify.py'
       - 'tests/test_federation_automation_supervisor.py'
@@ -36,7 +40,7 @@ permissions:
 jobs:
   worker-regressions:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -62,5 +66,13 @@ jobs:
       - run: python -B -m unittest discover -s tests -p test_federation_automation_platform.py -v
       - run: python -B -m unittest discover -s tests -p test_execution_receipts.py -v
       - run: python -B -m unittest discover -s tests -p test_bootstrap_local_app_key.py -v
+      - name: Run existing signed remote-worker protocol regression suite
+        run: python -B -m unittest discover -s tests -p test_remote_worker.py -v
+      - name: Run real hosted source verification via signed worker subprocess
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          AIFT_HOSTED_GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python -B -m unittest discover -s tests -p hosted_remote_worker_smoke.py -v
       - run: PYTHONPYCACHEPREFIX="$RUNNER_TEMP/aift-pyc" python -m compileall -q federation_automation
       - run: git diff --check && test -z "$(git status --porcelain)"
