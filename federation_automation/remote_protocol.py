@@ -8,6 +8,7 @@ lease renewal or completion. The private key never enters controller logs or
 the job payload.
 """
 import hashlib
+from http.client import HTTPException
 import json
 import os
 import re
@@ -22,6 +23,8 @@ from .evidence import Signer, TrustedKeys, canonical, key_id
 SCHEMA = "aift.remote-request/v1"
 MAX_SKEW = 300
 NONCE_TTL = 900
+MAX_RESPONSE_BYTES = 1024 * 1024
+MAX_ERROR_BYTES = 65536
 NONCE = re.compile(r"[0-9a-f]{64}\Z")
 
 
@@ -99,20 +102,30 @@ def post_json(base_url, path, payload, key_path, timeout=15, allow_http=False):
     request = Request(base_url.rstrip("/") + path, data=body, headers=headers, method="POST")
     try:
         with urlopen(request, timeout=timeout) as response:
-            raw = response.read(1024 * 1024)
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+            if len(raw) > MAX_RESPONSE_BYTES:
+                return None, RemoteError(0, "invalid_response", "controller response exceeds limit")
     except HTTPError as error:
-        raw = error.read(65536)
+        fallback = {"error": "http_error", "message": "controller returned HTTP %d" % error.code}
         try:
-            data = json.loads(raw)
-        except (ValueError, UnicodeError):
-            data = {"error": "http_error", "message": "controller returned HTTP %d" % error.code}
+            with error:
+                raw = error.read(MAX_ERROR_BYTES + 1)
+            data = json.loads(raw) if len(raw) <= MAX_ERROR_BYTES else fallback
+        except (ValueError, UnicodeError, RecursionError, OSError, HTTPException):
+            data = fallback
+        if (not isinstance(data, dict) or not isinstance(data.get("error"), str)
+                or not isinstance(data.get("message", ""), str)):
+            data = fallback
         return None, RemoteError(error.code, data.get("error", "http_error"),
                                 data.get("message", ""))
-    except (URLError, TimeoutError, OSError) as error:
+    except (URLError, TimeoutError, OSError, HTTPException) as error:
         return None, RemoteError(0, "network", str(getattr(error, "reason", error)))
     try:
-        return json.loads(raw), None
-    except (ValueError, UnicodeError):
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError("controller response must be an object")
+        return data, None
+    except (ValueError, UnicodeError, RecursionError):
         return None, RemoteError(0, "invalid_response", "controller returned invalid JSON")
 
 
