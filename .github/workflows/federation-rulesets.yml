@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: federation-policy-audit
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Audit repository rulesets (read-only; apply mode is disabled)
         env:
           GH_TOKEN: ${{ secrets.AIFT_RULESET_ADMIN_TOKEN }}
