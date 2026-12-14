@@ -38,7 +38,11 @@ def main():
             repo = raw_payload.get("repo")
         if not isinstance(repo, str):
             raise Blocked("job payload has no repository")
-        outcome = work(job, TokenAuth(token, repo), set())
+        if job.get("kind") == "fixture_task":
+            from .fixture_executor import run_fixture_task
+            outcome = run_fixture_task(job, payload.get("lease"), payload.get("control"))
+        else:
+            outcome = work(job, TokenAuth(token, repo), set())
     except (Blocked, ApiError) as error:
         # A deterministic operation failure is still a completed attempt; the
         # controller records it as FAIL (never credit) after checking the lease.

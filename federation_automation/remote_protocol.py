@@ -156,8 +156,14 @@ def parse_enrollment(payload):
     """Validate the small enrollment body before signature checks."""
     if not isinstance(payload, dict):
         raise ValueError("enrollment body must be an object")
-    if set(payload) != {"worker_id", "public_key"}:
+    allowed = {"worker_id", "public_key", "capabilities", "capabilities_observed_at"}
+    if not set(payload) <= allowed:
         raise ValueError("invalid enrollment fields")
+    if "capabilities" in payload and not isinstance(payload["capabilities"], dict):
+        raise ValueError("capabilities must be an object")
+    if "capabilities_observed_at" in payload and not isinstance(
+            payload["capabilities_observed_at"], (int, float, str)):
+        raise ValueError("capabilities_observed_at must be a timestamp")
     worker_id = payload["worker_id"]
     if not isinstance(worker_id, str) or not re.fullmatch(
             r"[A-Za-z0-9][A-Za-z0-9._-]{0,119}", worker_id):
