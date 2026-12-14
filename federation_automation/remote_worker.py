@@ -18,6 +18,7 @@ from pathlib import Path
 from .core import Blocked, source_verify_ok
 from .evidence import Signer, canonical, statement
 from .receipts import job_receipt
+from . import ulp_gate
 from .remote_protocol import RemoteError, post_json
 from .supervisor import WorkerDeadlineExceeded, WorkerLeaseLost, run_process
 
@@ -95,20 +96,31 @@ class Worker:
         attempt = int(job["attempts"]) + 1
         started = self.clock()
         last_renew = [time.monotonic()]
+        parent = claim.get("ulps_parent")
+        if not isinstance(parent, dict) or not parent.get("id"):
+            raise Blocked("engineering lease missing from claim")
+        lease = ulp_gate.JobLease.acquire(ulp_gate.get_client(), self.worker_id, job, parent=parent)
+        self.last_ulps_lease = lease
 
         def renew():
             if self.stop.is_set():
                 raise WorkerLeaseLost("shutdown")
+            renewed = False
             for _ in range(3):
                 response, error = self.renew(job["id"], attempt, claim["lease_nonce"])
                 if error is None and response.get("status") == "renewed":
                     last_renew[0] = time.monotonic()
-                    return True
+                    renewed = True
+                    break
                 if error is not None and not error.retryable:
                     raise WorkerLeaseLost("lease renewal rejected")
                 time.sleep(1)
-            if time.monotonic() - last_renew[0] > self.lease_seconds - 60:
+            if not renewed:
                 raise WorkerLeaseLost("lease renewal lost")
+            try:
+                lease.renew()
+            except ulp_gate.LeaseGateError as error:
+                raise WorkerLeaseLost("ULP lease lost: " + str(error)) from None
             return True
 
         try:
@@ -120,6 +132,7 @@ class Worker:
             raise Blocked(str(error)) from None
         finally:
             claim["github"]["token"] = ""
+            lease.release_attempt()
         if not isinstance(result, dict) or result.get("ok") is not True:
             raise Blocked("worker process did not complete")
         outcome = result.get("outcome")

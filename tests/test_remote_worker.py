@@ -84,6 +84,15 @@ class RemoteWorkerTests(unittest.TestCase):
         (self.trusted / "worker-a.pem").write_bytes(self.key["public_pem"].encode())
         self.clock = FakeClock()
         self.github = FakeGitHub()
+        self.ulp_state = TemporaryDirectory()
+        self.addCleanup(self.ulp_state.cleanup)
+        cli = os.environ.get("AIFT_MONOLITHIC0DE_CLI") or (
+            "/opt/data/aift/monolithic0de-cli"
+            if Path("/opt/data/aift/monolithic0de-cli").exists() else None)
+        if cli is None:
+            self.skipTest("monolithic0de CLI not available for the ULP-001 lease gate")
+        os.environ["AIFT_MONOLITHIC0DE_CLI"] = cli
+        os.environ["AIFT_MONOLITHIC0DE_DIR"] = self.ulp_state.name
         self.controller = RemoteController(
             str(self.root / "controller.db"), str(self.trusted),
             github_factory=lambda repo: self.github, job_kinds=("source_verify",),

@@ -28,6 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .core import JOB_KINDS, READ, App, Blocked, Queue, repo_ok
 from . import evidence
+from . import ulp_gate
 from .evidence import TrustedKeys, operation_binding, verify_statement
 from .receipts import Ledger, seal, verify as verify_receipt
 from .remote_protocol import RemoteError, parse_enrollment, verify_signature
@@ -106,6 +107,10 @@ class RemoteController:
                 job_id TEXT PRIMARY KEY, attempts INTEGER NOT NULL,
                 first_claimed REAL NOT NULL, last_claimed REAL NOT NULL);
             """)
+            cols = {row[1] for row in self.queue.db.execute("PRAGMA table_info(remote_leases)").fetchall()}
+            for name, ddl in (("ulps_parent", "TEXT"), ("ulps_fencing", "INTEGER")):
+                if name not in cols:
+                    self.queue.db.execute(f"ALTER TABLE remote_leases ADD COLUMN {name} {ddl}")
 
     def _worker_key(self, worker_id):
         if not isinstance(worker_id, str) or not HOST_RE.fullmatch(worker_id):
@@ -344,6 +349,22 @@ class RemoteController:
                         (now, "claim_token_error", job["id"], "controller_token_failure"))
                 raise RemoteError(503, "controller_credential_unavailable",
                                  "cannot mint scoped token")
+            try:
+                # Scope the parent to this lease/claim so a reclaimed job gets a
+                # fresh parent instead of colliding with the previous holder's.
+                parent_scope = f"job:{job['id']}:{lease_nonce[:16]}"
+                parent = ulp_gate.acquire_parent(ulp_gate.get_client(), worker_id,
+                                                {"id": job["id"], "payload": source},
+                                                scope=parent_scope)
+                with self.queue.db:
+                    self.queue.db.execute(
+                        "UPDATE remote_leases SET ulps_parent=?, ulps_fencing=? WHERE job_id=?",
+                        (parent["id"], parent["fencing"], job["id"]))
+            except Exception as exc:
+                print(f"remote_controller_ulps_claim_failed: {exc}", flush=True)
+                self.queue.release_claim(job["id"], worker_id, lease_nonce, delay=30)
+                raise RemoteError(503, "engineering_lease_unavailable",
+                                 "ULP-001 parent lease unavailable")
             return 200, {
                 "status": "claimed",
                 "controller_id": self.controller_id,
@@ -353,6 +374,7 @@ class RemoteController:
                         "lease_expires": job["lease"]},
                 "lease_seconds": self.lease_seconds,
                 "lease_nonce": lease_nonce,
+                "ulps_parent": parent,
                 "prev_digest": self.ledger.head(worker_id),
                 "github": {"token": token, "api": "https://api.github.com"},
                 "max_attempts": self.max_attempts,
@@ -373,12 +395,20 @@ class RemoteController:
         self._authenticate(worker_id, "POST", "/v1/renew", raw, headers)
         now = self.clock()
         lease = self.queue.db.execute(
-            "SELECT worker_id,attempt,nonce,expires FROM remote_leases WHERE job_id=?",
+            "SELECT worker_id,attempt,nonce,expires,ulps_parent,ulps_fencing FROM remote_leases WHERE job_id=?",
             (job_id,)).fetchone()
         if (lease is None or lease["worker_id"] != worker_id or
                 lease["attempt"] != attempt or lease["nonce"] != lease_nonce or
                 lease["expires"] < now):
             raise RemoteError(409, "lease_invalid", "lease is not current")
+        if not lease["ulps_parent"]:
+            raise RemoteError(409, "lease_invalid", "engineering lease is not recorded")
+        try:
+            ulp_gate.renew_parent(ulp_gate.get_client(),
+                                  {"id": lease["ulps_parent"], "fencing": lease["ulps_fencing"]},
+                                  lease["worker_id"], ttl=600)
+        except Exception:
+            raise RemoteError(409, "lease_invalid", "engineering lease renewal failed")
         if not self.queue.renew({"id": job_id, "attempts": attempt - 1}, self.lease_seconds):
             raise RemoteError(409, "lease_invalid", "queue lease is not current")
         with self.queue.db:
@@ -412,7 +442,7 @@ class RemoteController:
         if job is None:
             raise RemoteError(404, "job_not_found", "job does not exist")
         lease = self.queue.db.execute(
-            "SELECT worker_id,attempt,nonce,expires FROM remote_leases WHERE job_id=?",
+            "SELECT worker_id,attempt,nonce,expires,ulps_parent,ulps_fencing FROM remote_leases WHERE job_id=?",
             (job_id,)).fetchone()
         if lease is None:
             raise RemoteError(409, "lease_missing", "lease is not current")
@@ -443,6 +473,13 @@ class RemoteController:
             raise RemoteError(500, "internal_error", "finish could not be completed")
         if state != "done":
             raise RemoteError(409, "finish_rejected", "finish did not complete")
+        try:
+            if lease["ulps_parent"]:
+                ulp_gate.release_parent(ulp_gate.get_client(),
+                                        {"id": lease["ulps_parent"], "fencing": lease["ulps_fencing"]},
+                                        lease["worker_id"])
+        except Exception:
+            print("remote_controller_ulps_release_failed", flush=True)
         return 200, {"status": "done", "job_id": job_id, "attempt": attempt,
                     "classification": receipt.get("classification"),
                     "receipt_digest": digest}
