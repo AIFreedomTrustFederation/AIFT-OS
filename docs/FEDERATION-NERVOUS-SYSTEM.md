@@ -7,7 +7,7 @@ accounting, retention/backup/verify) and V56b authenticated native transport
 plus a read-only Observatory HTTP API. Covered by unit and executed CLI smoke
 tests. Not deployed to production and not an execution authorization system.
 See [Non-claims](#non-claims) and
-[V56b](V56b-TRANSPORT-OBSERVATORY.md).
+[V56b](V56b-TRANSPORT-OBSERVATORY.md) and [V56c](V56c-SIGNALS.md).
 
 This is the first native implementation of Section II (Federation Nervous System)
 and the read-only projection required by Section VII (Event Observatory). It
@@ -255,6 +255,23 @@ count, revocation serial). The full suite passes, including `-race` for the
 nervous, transport and observatory packages. See
 [V56b-TRANSPORT-OBSERVATORY.md](V56b-TRANSPORT-OBSERVATORY.md) for the API,
 test matrix, limitations and recovery runbook.
+
+## 11a. V56c: signal contracts
+
+`internal/signals` defines 17 versioned signal kinds on `aift.signal.v1`
+(node enrollment/availability, capabilities, repository changes, objectives,
+lease acquired/renewed/expired/revoked, execution started/interrupted/completed,
+testing verified, architecture synchronized, service degraded/restored, and
+release authorized). High-risk lease and release signals require an authorized
+source plus an independent attestation from a different verification-capable
+node with a matching content digest; producer-declared classification is not
+sufficient, and a zero policy fails closed. `Store.Attestations` exposes
+recorded attestations read-only.
+
+See [V56c-SIGNALS.md](V56c-SIGNALS.md). Verification: 7 signal tests at 86.0%
+coverage, 64 passing tests across nervous/transport/observatory/signals, full
+suite and `-race` green (commit `15b6dfb`). Producer adapters, shadow
+comparison, Symbiosis reconciliation and the Studio AI client remain next.
 
 ## 12. Non-claims and next increments
 
