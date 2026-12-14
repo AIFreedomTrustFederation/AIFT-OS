@@ -1,0 +1,224 @@
+# Federation Nervous System — Durable Event Transport v1
+
+Status: implemented on branch `feat/federation-nervous-system`, covered by unit and
+executed CLI smoke tests. Not deployed, not a network transport, and not an
+execution authorization system. See [Non-claims](#non-claims).
+
+This is the first native implementation of Section II (Federation Nervous System)
+and the read-only projection required by Section VII (Event Observatory). It
+provides versioned event contracts, stable identities, per-source ordering,
+deduplication, bounded delivery, retry/dead-letter handling, consumer
+checkpoints and a sanitized Observatory view.
+
+## 1. Reconciliation with existing systems
+
+- **Monolithic0de / ULP-001:** unchanged. ULP-001 remains the execution lease
+  authority (600 s parent, 240 s bounded attempts, fencing, revocation). The
+  nervous system transports events; it does not grant or renew execution
+  authority. The first life-cycle fixture in `federation_automation` still uses
+  the controller/worker protocol directly; rewiring that fixture through this
+  transport is a separate, testable increment.
+- **Identity:** no new identity system. Nodes use the same `node_id` and
+  64-hex `key_id` convention as the existing worker key enrollment
+  (`federation_automation/hostkey.py`, `capabilities.py`). `key_id` is the
+  public-key fingerprint used for identity binding, not a bearer token.
+- **Event bus:** `internal/eventbus` remains the diagnostic append-only log.
+  It has no delivery contracts, subscribers or checkpoints. The nervous system
+  is the contract/delivery layer, not a replacement for producers. Existing
+  producers are not auto-migrated; migration must be shadowed and compared
+  before cutover.
+- **Event mesh:** `internal/eventmesh` describes repository event contracts
+  and subscribers statically. The nervous system carries those events
+  durably at runtime; the mesh remains the contract registry.
+- **Fixtures:** the disposable repository and controlled fixtures from the
+  first life-cycle slice are reused by the tests where relevant, but the
+  nervous system itself is storage/transport only and does not mutate repos.
+
+## 2. Event envelope contract
+
+Schema: `aift.federation.event.v1` (the only accepted schema at intake).
+
+| Field | Semantics |
+|---|---|
+| `id` | Stable producer identity. Retries must reuse it. A duplicate with identical content (ignoring broker `received_at`, producer `occurred_at`, and routing targets) is idempotent and returns the stored event. The same id with different content is rejected (`ErrIDConflict`). |
+| `schema` | Must be `aift.federation.event.v1`; unknown schemas are rejected, not guessed. |
+| `topic` | Namespaced topic, lowercase dot-separated, 2–6 segments. |
+| `kind` | Event verb, lowercase and bounded to 128 characters. |
+| `source` | Registered, active node id. Unregistered or revoked sources are rejected. |
+| `source_seq` | Per-source sequence, starting at 1 and strictly contiguous. This is the only ordering authority for a source. Gaps and replays (even with a new id) are rejected (`ErrSequenceGap`). |
+| `subject`, `correlation_id`, `causation_id` | Stable object and causal links, restricted to an identifier charset (no free text). Optional; useful for objectives, leases and receipts. |
+| `contract`, `contract_version` | Contract name and integer version. The contract name is validated; this transport does not interpret payload schemas yet. |
+| `classification` | One of `documented`, `verified`, `proposed`, `simulated`, `private`. It is a statement about evidence, not proof that an event occurred. |
+| `occurred_at` | Producer-clock timestamp. Advisory only: never used for ordering or freshness. Retries may carry a new value. |
+| `received_at` | Broker-assigned intake time. Used for Observatory freshness and ordering diagnostics. |
+| `payload` | JSON object/value, maximum 256 KiB. Must be valid JSON. Withheld by the Observatory. |
+| `headers` | Up to 64 entries, keys `[a-z0-9][a-z0-9_.-]{0,63}`, values up to 512 bytes without control characters. Routing/trace metadata; withheld by the Observatory. |
+| `subscribers` | Routing targets captured at intake. Infrastructure metadata, not content; excluded from the Observatory and ignored when comparing idempotent retries. |
+
+Encoded envelope limit: 512 KiB. Payload and encoded-envelope limits are
+enforced before append; a rejected publish writes nothing and does not advance
+the source sequence.
+
+## 3. Node identity, capability advertisement and revocation
+
+- `RegisterNode` validates node id, 64-hex lowercase `key_id`, at least one
+  capability, unique capability names, capability versions (`major.minor.patch`
+  with optional pre-release/build metadata) and optional contract names.
+- `RevokeNode` marks the node revoked and stamps `revoked_at`. Subsequent
+  publishes from that node fail with `ErrNodeRevoked`.
+- Nodes are append-only in intent: revocation is a state transition in a
+  sidecar file, not a delete. Historical events remain in the log with their
+  original source; the Observatory shows the source, not an implied current
+  trust status.
+- Capability declarations are informative for routing and operator review.
+  This transport does not use them to authorize execution.
+
+## 4. Delivery semantics
+
+- **At-least-once.** `deliver` returns due work and does not mark it in flight.
+  A process that crashes after delivery and before ack redelivers on reopen.
+  Consumers must deduplicate by event id; the tests demonstrate a crash
+  redelivery and a consumer that applies the effect once.
+- **Bounded per subscriber.** Each subscription has `max_pending` (default
+  256, max 100000) and `max_attempts` (default 5, max 100). If a subscriber is
+  full, `Publish` rejects the event with `ErrMailboxFull` before writing
+  anything, providing explicit backpressure rather than unbounded growth.
+- **Ack/nack.** Ack requires a pending delivery and advances the subscriber
+  checkpoint (last acked event id, ack count). Nack increments attempts,
+  schedules exponential backoff (2 s up to 256 s), and dead-letters when the
+  subscription's attempt budget is exhausted. Dead letters remain visible in
+  the Observatory summary and are never silently dropped or redelivered.
+- **Ordering.** Delivery scans in ingest order per subscriber, so a subscriber
+  sees a source's events in `source_seq` order. There is no global order and
+  no cross-source guarantees.
+- **Checkpoints.** The delivery log remains authoritative. Checkpoints are
+  recovery evidence and a resume marker for consumers that keep their own
+  processed-id sets. `Checkpoint` requires an existing subscription and
+  returns/creates the checkpoint record.
+- **Duplicate suppression.** Ingestion is one append per event. On reopen,
+  pending deliveries are synthesized from each event's captured routing
+  targets unless a delivery transition exists, so an acknowledged event is not
+  resurrected and an undelivered event is not lost.
+
+## 5. Persistence and crash behavior
+
+Files under the store directory (default `nervous-state`, or `--dir` /
+`AIFT_NERVOUS_DIR`):
+
+- `nodes.json`, `subscriptions.json`, `checkpoints.json` — atomically written
+  via temp file, fsync, rename, directory fsync, mode 0600.
+- `events.jsonl`, `deliveries.jsonl` — append-only, one JSON object per line,
+  fsynced before the append is acknowledged, mode 0600.
+
+Open rebuilds the full view by replaying logs and synthesizing pending
+deliveries. A corrupt JSON line fails closed (`Open` returns an error) rather
+than skipping data. There is no file locking: one writer per store directory
+is assumed. Concurrent writers are not supported in this increment.
+
+## 6. Observatory (Section VII)
+
+`Observe` / `ObservationSet` produce a read-only projection, schema
+`aift.federation.nervous.observation.v1`. Each observation includes id, schema,
+topic, kind, source, source_seq, subject, correlation id, contract and version,
+classification, occurred_at, received_at, freshness_seconds and stale.
+
+Deliberately absent: payload, headers, routing targets. Private prompts,
+credentials and private topology cannot leak through this projection because
+they are not mapped into it. Every row is a stored event with an identifiable
+source and observation time; freshness is measured from `received_at` against
+a policy horizon (default 24 h, configurable with `--policy-seconds`). Stale
+rows are flagged, not hidden. The summary counts events, subscribers, active
+nodes, topics, sources, classifications, pending deliveries and dead letters.
+
+The Observatory never synthesizes activity: an empty or quiet log is reported
+as quiet, not as healthy operation.
+
+## 7. CLI
+
+```
+aift nervous node register --id node-alpha --key-id <64-hex> \
+    --capability compute=1.0.0 --capability verify=1.0.0
+aift nervous node revoke --id node-alpha
+aift nervous node list
+aift nervous subscribe --id worker-a --max-pending 8 --max-attempts 3
+aift nervous publish --source node-alpha --seq 1 \
+    --topic cortex.objective.submitted --kind objective.submitted \
+    --contract aift.event.objective.v1 --payload '{"objective":"smoke"}' \
+    --header trace=abc
+aift nervous deliver --subscriber worker-a --limit 10
+aift nervous ack --subscriber worker-a --id <event-id>
+aift nervous nack --subscriber worker-a --id <event-id> --error "worker died"
+aift nervous checkpoint --subscriber worker-a
+aift nervous observe --policy-seconds 86400
+aift nervous summary
+aift nervous status
+```
+
+`--dir DIR` or `AIFT_NERVOUS_DIR` selects the store; the default is
+`nervous-state`. Producer retries must pass the stable `--id`; omitting it
+generates a new id and is not idempotent (it will also be rejected if it
+reuses a source sequence).
+
+## 8. Executed acceptance
+
+On this branch, with Go 1.22.5:
+
+- `go test ./internal/nervous/` — 21 tests, 88.7% statement coverage,
+  including: idempotent duplicates, id/content conflicts, sequence gaps and
+  replays, validation limits (payload/header/classification/contract),
+  bounded mailboxes, retry backoff and dead letters, crash redelivery with
+  idempotent consumers, delivery order and limits, checkpoint persistence,
+  Observatory payload/routing withholding and staleness, producer-clock
+  independence, node lifecycle and validation, and corrupt/empty store
+  rejection.
+- `go test ./...` — full repository suite passes.
+- `bash tests/nervous-smoke.sh` — 12 executed CLI checks covering the
+  duplicate-retry path, replay rejection, mailbox overflow, delivery/ack,
+  Observatory sanitization, and dead-lettering in isolated stores.
+
+Not executed: multi-host transport, TLS/mTLS, network partitions, load/soak,
+production deployment, independent hosted acceptance, or physical-node proof.
+
+## 9. Failure matrix
+
+| Condition | Behavior | Operator action |
+|---|---|---|
+| Unknown/revoked source | Publish rejected; nothing written | Verify enrollment/revocation; register or re-authorize |
+| Source sequence gap or replay | Publish rejected; sequence unchanged | Producer must resume at the next contiguous sequence; investigate lost producer writes |
+| Duplicate id, different content | Rejected (`ErrIDConflict`) | Use a new id for genuinely new content; investigate producer retry logic |
+| Duplicate id, same content | Idempotent success; original returned | Safe to retry |
+| Subscriber mailbox full | Publish rejected before append; sequence unchanged | Increase `max_pending`, drain/ack, or reduce publication rate |
+| Delivery failure/nack | Retries with backoff; dead letter after max attempts | Inspect delivery error; fix worker; requeue only through an explicit operator action (not implemented in v1) |
+| Crash before ack | Event redelivered after reopen | Consumer must dedupe by event id |
+| Crash after ack | Ack persisted; no redelivery | None |
+| Corrupt JSONL/sidecar | `Open`/read fails closed | Restore from an approved backup; do not delete logs to silence the error |
+| Clock skew | Ordering uses `source_seq`; freshness uses `received_at` | Correct producer clocks; investigate significant skew |
+
+## 10. Non-claims and next increments
+
+Non-claims for v1:
+
+- Not a network transport: no sockets, HTTP, TLS, mTLS, node-to-node auth or
+  roaming. It is a durable single-host log with an intake contract.
+- No consensus, distributed coordination, partition tolerance claim or
+  multi-writer locking.
+- `key_id` binds identity in the store but does not prove possession of the
+  private key at transport time.
+- No retention/garbage collection, encryption at rest, payload signing, or
+  end-to-end encryption.
+- No execution authorization, scheduling or release authority; ULP-001 and
+  Monolithic0de remain responsible for those.
+- No automatic migration of existing producers or the diagnostic event bus.
+
+Next increments, in order:
+
+1. Native transport adapter (length-prefixed or HTTP/2) with mTLS and proof of
+   key possession, reusing this envelope and validation.
+2. Producer migration with shadow publishing/dual-read comparison and a
+   rollback plan; only then retire the diagnostic bus for those topics.
+3. Retention/GC policy with explicit privacy and audit constraints, plus
+   encrypted payload storage if payloads must remain private at rest.
+4. Read-only Observatory API for ALIA/Studio AI and Tree of Life, with its own
+   authorization and freshness policy.
+5. Cross-node fan-out and partition/failure drills, with acceptance evidence
+   before any distributed-operation claim.

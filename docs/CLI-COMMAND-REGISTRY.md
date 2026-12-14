@@ -11,6 +11,7 @@ Subsystems own their command files:
 - `kernel_registry_command.go`
 - `kernel_runtime_command.go`
 - `event_bus_command.go`
+- `nervous.go` (Federation Nervous System CLI)
 - `patch_engine_command.go`
 - `modules_command.go`
 - `legacy_command_stubs.go`
