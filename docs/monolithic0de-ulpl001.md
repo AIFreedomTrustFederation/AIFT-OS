@@ -89,3 +89,32 @@ State directory: `--dir DIR` or `AIFT_MONOLITHIC0DE_DIR` (default
 - Backup/rollback/restoration drills and offline acceptance suites (next increments).
 
 These are recorded in the ledger; they are not implied as working.
+
+## 1b. Worker lease reconciliation (increment 1b)
+
+The existing AIFT-OS automation/remote-worker lease (240s attempt, 30s renewal,
+300s hard timeout, SQLite WAL queue, controller-authoritative protocol) is
+reconciled under ULP-001 rather than left as a competing authority. A worker
+attempt is now a **child lease** of a 600s ULP engineering lease:
+
+- The attempt scope must be a child scope (`parent.Scope + "/..."`), the holder
+  and revision must match the parent, and the parent must be active, unexpired
+  and at the recorded fencing token.
+- Attempt TTL is capped by `min(requested, 240s, parent remaining)`; renewals are
+  capped the same way, so an attempt can never outlive its engineering lease.
+- Renew, release and mutation checks on a child revalidate the parent; a released,
+  expired, superseded or fencing-moved parent denies with
+  `parent_not_active`/`parent_stale`/`parent_expired`/etc. A plain lease without a
+  parent is not a valid worker attempt (`CheckWorkerMutation` → `missing_parent`).
+- The parent remains the single authorization authority; the attempt is execution
+  ownership only. The controller/worker wiring is the next increment; the policy,
+  CLI (`lease acquire --parent ...`, which derives `<parent scope>/worker`) and
+  enforcement are implemented and tested.
+
+Evidence: 18/18 `go test ./internal/monolithic0de/` (12 ULP gates + 6 worker
+reconciliation gates: 240s cap, parent-remaining cap, parent fencing/revision
+gating, stale/expired parent denial, child-scope enforcement, missing-parent
+rejection, renewal cap); CLI parent/child smoke passes. Canonical inventory:
+`docs/monolithic0de-capability-inventory.json` (repository ownership, exact
+revisions, paths, interfaces, tests, status, dependencies, gaps, reuse mapping,
+and the acceptance-cycle plan).

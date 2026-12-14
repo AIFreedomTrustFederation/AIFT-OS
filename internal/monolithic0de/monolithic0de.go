@@ -19,16 +19,25 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
 
 const (
 	// StandardLease is the ULP-001 standard lease duration: exactly 600 seconds.
-	StandardLease      = 600 * time.Second
-	DefaultMaxRenewals = 3
-	DefaultMaxLifetime = 3600 * time.Second
-	StateVersion       = 1
+	StandardLease = 600 * time.Second
+	// Worker attempt-lease limits reconcile the existing AIFT-OS automation and
+	// remote-worker protocol (240s lease, 30s renewal, 300s hard timeout) under
+	// a ULP-001 engineering lease. An attempt is a child lease: it cannot outlive
+	// its parent, cannot exceed 240s, and every renewal/check is gated by the parent.
+	DefaultWorkerAttemptLease  = 240 * time.Second
+	DefaultWorkerRenewInterval = 30 * time.Second
+	DefaultWorkerHardTimeout   = 300 * time.Second
+	WorkerChildSuffix          = "/worker"
+	DefaultMaxRenewals         = 3
+	DefaultMaxLifetime         = 3600 * time.Second
+	StateVersion               = 1
 )
 
 var (
@@ -59,21 +68,23 @@ type State struct {
 }
 
 type Lease struct {
-	ID          string        `json:"id"`
-	Holder      string        `json:"holder"`
-	Scope       string        `json:"scope"`
-	Revision    string        `json:"revision"`
-	Fencing     int64         `json:"fencing"`
-	IssuedAt    time.Time     `json:"issuedAt"`
-	ExpiresAt   time.Time     `json:"expiresAt"`
-	Renewals    int           `json:"renewals"`
-	MaxRenewals int           `json:"maxRenewals"`
-	MaxLifetime time.Duration `json:"maxLifetime"`
-	State       string        `json:"state"` // active|expired|released|superseded
-	RequestID   string        `json:"requestId,omitempty"`
-	CreatedAt   time.Time     `json:"createdAt"`
-	UpdatedAt   time.Time     `json:"updatedAt"`
-	Reason      string        `json:"reason,omitempty"`
+	ID            string        `json:"id"`
+	Holder        string        `json:"holder"`
+	Scope         string        `json:"scope"`
+	Revision      string        `json:"revision"`
+	Fencing       int64         `json:"fencing"`
+	IssuedAt      time.Time     `json:"issuedAt"`
+	ExpiresAt     time.Time     `json:"expiresAt"`
+	Renewals      int           `json:"renewals"`
+	MaxRenewals   int           `json:"maxRenewals"`
+	MaxLifetime   time.Duration `json:"maxLifetime"`
+	State         string        `json:"state"` // active|expired|released|superseded
+	RequestID     string        `json:"requestId,omitempty"`
+	CreatedAt     time.Time     `json:"createdAt"`
+	UpdatedAt     time.Time     `json:"updatedAt"`
+	Reason        string        `json:"reason,omitempty"`
+	ParentLeaseID string        `json:"parentLeaseId,omitempty"`
+	ParentFencing int64         `json:"parentFencing,omitempty"`
 }
 
 type Request struct {
@@ -86,29 +97,32 @@ type Request struct {
 }
 
 type AuditEntry struct {
-	Seq       int64     `json:"seq"`
-	TS        time.Time `json:"ts"`
-	Action    string    `json:"action"`
-	LeaseID   string    `json:"leaseId,omitempty"`
-	Holder    string    `json:"holder,omitempty"`
-	Scope     string    `json:"scope,omitempty"`
-	Revision  string    `json:"revision,omitempty"`
-	Fencing   int64     `json:"fencing,omitempty"`
-	RequestID string    `json:"requestId,omitempty"`
-	Result    string    `json:"result"`
-	Detail    string    `json:"detail,omitempty"`
-	PrevHash  string    `json:"prevHash"`
-	Hash      string    `json:"hash"`
+	Seq           int64     `json:"seq"`
+	TS            time.Time `json:"ts"`
+	Action        string    `json:"action"`
+	LeaseID       string    `json:"leaseId,omitempty"`
+	Holder        string    `json:"holder,omitempty"`
+	Scope         string    `json:"scope,omitempty"`
+	Revision      string    `json:"revision,omitempty"`
+	Fencing       int64     `json:"fencing,omitempty"`
+	RequestID     string    `json:"requestId,omitempty"`
+	ParentLeaseID string    `json:"parentLeaseId,omitempty"`
+	ParentFencing int64     `json:"parentFencing,omitempty"`
+	Result        string    `json:"result"`
+	Detail        string    `json:"detail,omitempty"`
+	PrevHash      string    `json:"prevHash"`
+	Hash          string    `json:"hash"`
 }
 
 type AcquireRequest struct {
-	RequestID   string        `json:"requestId"`
-	Holder      string        `json:"holder"`
-	Scope       string        `json:"scope"`
-	Revision    string        `json:"revision"`
-	TTL         time.Duration `json:"ttl,omitempty"`
-	MaxRenewals int           `json:"maxRenewals,omitempty"`
-	MaxLifetime time.Duration `json:"maxLifetime,omitempty"`
+	RequestID     string        `json:"requestId"`
+	Holder        string        `json:"holder"`
+	Scope         string        `json:"scope"`
+	Revision      string        `json:"revision"`
+	ParentLeaseID string        `json:"parentLeaseId,omitempty"`
+	TTL           time.Duration `json:"ttl,omitempty"`
+	MaxRenewals   int           `json:"maxRenewals,omitempty"`
+	MaxLifetime   time.Duration `json:"maxLifetime,omitempty"`
 }
 
 type RenewRequest struct {
@@ -349,6 +363,10 @@ func (s *Store) auditLocked(st *State, ts time.Time, action string, lease *Lease
 		e.Scope = lease.Scope
 		e.Revision = lease.Revision
 		e.Fencing = lease.Fencing
+		if lease.ParentLeaseID != "" {
+			e.ParentLeaseID = lease.ParentLeaseID
+			e.ParentFencing = lease.ParentFencing
+		}
 	}
 	e.Hash = auditHash(e)
 	st.Audit = append(st.Audit, e)
@@ -368,6 +386,67 @@ func (s *Store) expireLocked(st *State, now time.Time) int {
 		}
 	}
 	return count
+}
+
+// parentForLocked validates that parentID is an active, unexpired, correctly
+// held lease whose scope fencing has not moved and whose revision matches, and
+// that childScope is a child scope beneath the parent. It returns the parent
+// and the remaining parent lifetime. Must run under the store lock.
+func (s *Store) parentForLocked(st *State, parentID, holder, childScope, childRevision string, expectedParentFencing int64, now time.Time) (*Lease, time.Duration, error) {
+	parent, ok := st.Leases[parentID]
+	if !ok {
+		return nil, 0, ErrLeaseNotFound
+	}
+	if parent.State != "active" {
+		if parent.State == "expired" && !now.Before(parent.ExpiresAt) {
+			return nil, 0, fmt.Errorf("%w: parent %s", ErrExpired, parentID)
+		}
+		return nil, 0, fmt.Errorf("%w: parent %s", ErrLeaseNotActive, parentID)
+	}
+	if !now.Before(parent.ExpiresAt) {
+		return nil, 0, fmt.Errorf("%w: parent %s", ErrExpired, parentID)
+	}
+	if parent.Holder != holder {
+		return nil, 0, ErrHolderMismatch
+	}
+	if st.ScopeFencing[parent.Scope] != parent.Fencing {
+		return nil, 0, fmt.Errorf("%w: parent %s", ErrStaleFencing, parentID)
+	}
+	if expectedParentFencing != 0 && parent.Fencing != expectedParentFencing {
+		return nil, 0, fmt.Errorf("%w: parent %s", ErrStaleFencing, parentID)
+	}
+	if parent.Revision != childRevision {
+		return nil, 0, fmt.Errorf("%w: parent %s", ErrRevisionMismatch, parentID)
+	}
+	if !strings.HasPrefix(childScope, parent.Scope+"/") {
+		return nil, 0, fmt.Errorf("%w: child scope %q is not under parent %q", ErrInvalidRequest, childScope, parent.Scope)
+	}
+	remaining := parent.ExpiresAt.Sub(now)
+	if remaining <= 0 {
+		return nil, 0, ErrExpired
+	}
+	return parent, remaining, nil
+}
+
+func parentReason(err error) string {
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, ErrLeaseNotFound):
+		return "parent_not_found"
+	case errors.Is(err, ErrExpired):
+		return "parent_expired"
+	case errors.Is(err, ErrStaleFencing):
+		return "parent_stale"
+	case errors.Is(err, ErrRevisionMismatch):
+		return "parent_revision_mismatch"
+	case errors.Is(err, ErrHolderMismatch):
+		return "parent_holder_mismatch"
+	case errors.Is(err, ErrLeaseNotActive):
+		return "parent_not_active"
+	default:
+		return "parent_invalid"
+	}
 }
 
 // Acquire atomically grants a lease for a scope, binds the source revision and
@@ -416,6 +495,24 @@ func (s *Store) Acquire(req AcquireRequest) (*Lease, string, error) {
 				return ErrConflict
 			}
 		}
+		var parent *Lease
+		parentFencing := int64(0)
+		effectiveTTL := ttl
+		if req.ParentLeaseID != "" {
+			var remaining time.Duration
+			var perr error
+			parent, remaining, perr = s.parentForLocked(st, req.ParentLeaseID, req.Holder, req.Scope, req.Revision, 0, now)
+			if perr != nil {
+				return perr
+			}
+			parentFencing = parent.Fencing
+			if remaining < effectiveTTL {
+				effectiveTTL = remaining
+			}
+			if effectiveTTL > DefaultWorkerAttemptLease {
+				effectiveTTL = DefaultWorkerAttemptLease
+			}
+		}
 		for _, l := range st.Leases {
 			if l.Scope == req.Scope && l.State == "active" && now.Before(l.ExpiresAt) {
 				return fmt.Errorf("%w: lease %s fencing %d", ErrScopeBusy, l.ID, l.Fencing)
@@ -425,26 +522,32 @@ func (s *Store) Acquire(req AcquireRequest) (*Lease, string, error) {
 		st.ScopeFencing[req.Scope] = fencing
 		ts := s.now()
 		lease := &Lease{
-			ID:          newID(),
-			Holder:      req.Holder,
-			Scope:       req.Scope,
-			Revision:    req.Revision,
-			Fencing:     fencing,
-			IssuedAt:    ts,
-			ExpiresAt:   ts.Add(ttl),
-			Renewals:    0,
-			MaxRenewals: maxRenewals,
-			MaxLifetime: maxLifetime,
-			State:       "active",
-			RequestID:   req.RequestID,
-			CreatedAt:   ts,
-			UpdatedAt:   ts,
+			ID:            newID(),
+			Holder:        req.Holder,
+			Scope:         req.Scope,
+			Revision:      req.Revision,
+			Fencing:       fencing,
+			IssuedAt:      ts,
+			ExpiresAt:     ts.Add(effectiveTTL),
+			Renewals:      0,
+			MaxRenewals:   maxRenewals,
+			MaxLifetime:   maxLifetime,
+			State:         "active",
+			RequestID:     req.RequestID,
+			CreatedAt:     ts,
+			UpdatedAt:     ts,
+			ParentLeaseID: req.ParentLeaseID,
+			ParentFencing: parentFencing,
 		}
 		st.Leases[lease.ID] = lease
 		if req.RequestID != "" {
 			st.Requests[req.RequestID] = &Request{Action: "acquire", LeaseID: lease.ID, Holder: req.Holder, Scope: req.Scope, Revision: req.Revision, At: ts}
 		}
-		s.auditLocked(st, ts, "acquire", lease, "granted", "")
+		detail := ""
+		if parent != nil {
+			detail = fmt.Sprintf("parent=%s fencing=%d", req.ParentLeaseID, parent.Fencing)
+		}
+		s.auditLocked(st, ts, "acquire", lease, "granted", detail)
 		out = lease
 		result = "acquired"
 		return nil
@@ -511,6 +614,20 @@ func (s *Store) Renew(req RenewRequest) (*Lease, error) {
 		}
 		if st.ScopeFencing[l.Scope] != l.Fencing {
 			return fmt.Errorf("%w: scope %s", ErrStaleFencing, l.Scope)
+		}
+		if l.ParentLeaseID != "" {
+			var remaining time.Duration
+			var perr error
+			_, remaining, perr = s.parentForLocked(st, l.ParentLeaseID, l.Holder, l.Scope, l.Revision, l.ParentFencing, now)
+			if perr != nil {
+				return perr
+			}
+			if remaining < ttl {
+				ttl = remaining
+			}
+			if ttl > DefaultWorkerAttemptLease {
+				ttl = DefaultWorkerAttemptLease
+			}
 		}
 		if l.Renewals >= l.MaxRenewals {
 			return ErrRenewalsExceeded
@@ -579,6 +696,11 @@ func (s *Store) Release(req ReleaseRequest) (*Lease, error) {
 		}
 		if l.Fencing != req.Fencing {
 			return fmt.Errorf("%w: lease %d", ErrStaleFencing, l.Fencing)
+		}
+		if l.ParentLeaseID != "" {
+			if _, _, err := s.parentForLocked(st, l.ParentLeaseID, l.Holder, l.Scope, l.Revision, l.ParentFencing, now); err != nil {
+				return err
+			}
 		}
 		l.State = "released"
 		l.Reason = "released"
@@ -649,10 +771,33 @@ func (s *Store) CheckMutation(req MutationRequest) (MutationDecision, error) {
 			out = MutationDecision{Lease: l, Reason: "stale_fencing"}
 			return nil
 		}
+		if l.ParentLeaseID != "" {
+			if _, _, err := s.parentForLocked(st, l.ParentLeaseID, l.Holder, l.Scope, l.Revision, l.ParentFencing, now); err != nil {
+				out = MutationDecision{Lease: l, Reason: parentReason(err)}
+				return nil
+			}
+		}
 		out = MutationDecision{Allowed: true, Lease: l}
 		return nil
 	})
 	return out, err
+}
+
+// CheckWorkerMutation enforces the worker-attempt policy: a worker attempt must
+// be a child lease of a valid ULP engineering lease. A plain lease is not a
+// valid worker attempt.
+func (s *Store) CheckWorkerMutation(req MutationRequest) (MutationDecision, error) {
+	d, err := s.CheckMutation(req)
+	if err != nil {
+		return d, err
+	}
+	if !d.Allowed {
+		return d, nil
+	}
+	if d.Lease == nil || d.Lease.ParentLeaseID == "" {
+		return MutationDecision{Reason: "missing_parent"}, nil
+	}
+	return d, nil
 }
 
 // ExpireDue sweeps elapsed leases and is idempotent.

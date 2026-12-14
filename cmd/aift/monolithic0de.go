@@ -233,9 +233,16 @@ func m0Lease(sub string, args []string) error {
 		if err != nil {
 			return err
 		}
-		scope, err := m0Need(flags, "scope")
-		if err != nil {
-			return err
+		scope := flags["--scope"]
+		if scope == "" && flags["--parent"] != "" {
+			parent, err := s.Inspect(flags["--parent"])
+			if err != nil {
+				return err
+			}
+			scope = parent.Scope + monolithic0de.WorkerChildSuffix
+		}
+		if scope == "" {
+			return fmt.Errorf("missing --scope (or --parent with a derivable child scope)")
 		}
 		rev, err := m0Need(flags, "revision")
 		if err != nil {
@@ -254,13 +261,14 @@ func m0Lease(sub string, args []string) error {
 			return err
 		}
 		l, result, err := s.Acquire(monolithic0de.AcquireRequest{
-			RequestID:   flags["--request-id"],
-			Holder:      holder,
-			Scope:       scope,
-			Revision:    rev,
-			TTL:         ttl,
-			MaxRenewals: maxRenewals,
-			MaxLifetime: maxLifetime,
+			RequestID:     flags["--request-id"],
+			Holder:        holder,
+			Scope:         scope,
+			Revision:      rev,
+			ParentLeaseID: flags["--parent"],
+			TTL:           ttl,
+			MaxRenewals:   maxRenewals,
+			MaxLifetime:   maxLifetime,
 		})
 		if err != nil {
 			return err

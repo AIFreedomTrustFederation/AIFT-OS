@@ -13,7 +13,7 @@
   "commands": {
     "status": "aift monolithic0de status",
     "node list": "aift monolithic0de node list",
-    "lease acquire": "aift monolithic0de lease acquire --holder H --scope S --revision R [--request-id ID] [--ttl 600s] [--max-renewals N] [--max-lifetime 1h]",
+    "lease acquire": "aift monolithic0de lease acquire --holder H --scope S --revision R [--request-id ID] [--ttl 600s] [--parent PARENT_ID] [--max-renewals N] [--max-lifetime 1h]",
     "lease inspect": "aift monolithic0de lease inspect --id ID",
     "lease renew": "aift monolithic0de lease renew --id ID --holder H --fencing N [--request-id ID] [--ttl 600s]",
     "lease release": "aift monolithic0de lease release --id ID --holder H --fencing N [--request-id ID]",
@@ -31,7 +31,8 @@
     "idempotent acquisition and replay resistance",
     "stale-holder and stale-fencing rejection",
     "hash-chained audit",
-    "fail-closed mutation boundary"
+    "fail-closed mutation boundary",
+    "worker attempt leases as children of ULP engineering leases (240s cap, parent remaining/parent fencing/revision gating)"
   ],
   "docs": ["docs/monolithic0de-ulpl001.md"],
   "healthChecks": [
