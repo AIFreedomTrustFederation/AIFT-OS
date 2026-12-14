@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/observatory"
@@ -39,13 +40,25 @@ func runObservatory(args []string) error {
 	addr := fs.String("addr", "127.0.0.1:8080", "listen address")
 	policySeconds := fs.Int("policy-seconds", 86400, "freshness policy in seconds")
 	publicOnly := fs.Bool("public-only", false, "serve only public endpoints")
+	operatorTokenEnv := fs.String("operator-token-env", "AIFT_OBSERVER_OPERATOR_TOKEN", "env var holding the operator bearer token")
+	publicTokenEnv := fs.String("public-token-env", "AIFT_OBSERVER_PUBLIC_TOKEN", "env var holding the optional public bearer token")
+	workspaceTokenEnv := fs.String("workspace-token-env", "AIFT_OBSERVER_WORKSPACE_TOKEN", "env var holding the optional workspace bearer token")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
+	operatorToken := os.Getenv(*operatorTokenEnv)
+	publicToken := os.Getenv(*publicTokenEnv)
+	workspaceToken := os.Getenv(*workspaceTokenEnv)
+	if !*publicOnly && operatorToken == "" {
+		return fmt.Errorf("observatory serve: set %s or use --public-only", *operatorTokenEnv)
+	}
 	server, err := observatory.New(observatory.Config{
-		StoreDir:   *storeDir,
-		Policy:     time.Duration(*policySeconds) * time.Second,
-		PublicOnly: *publicOnly,
+		StoreDir:       *storeDir,
+		Policy:         time.Duration(*policySeconds) * time.Second,
+		PublicOnly:     *publicOnly,
+		OperatorToken:  operatorToken,
+		PublicToken:    publicToken,
+		WorkspaceToken: workspaceToken,
 	})
 	if err != nil {
 		return err

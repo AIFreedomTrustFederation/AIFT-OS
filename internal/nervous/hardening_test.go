@@ -1,6 +1,12 @@
 package nervous
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -30,9 +36,32 @@ func newPlainStore(t *testing.T) *Store {
 func newVerifierStore(t *testing.T) (*Store, string) {
 	t.Helper()
 	s := newPlainStore(t)
+	privateKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatalf("verifier key: %v", err)
+	}
+	publicDER, err := x509.MarshalPKIXPublicKey(&privateKey.PublicKey)
+	if err != nil {
+		t.Fatalf("marshal verifier key: %v", err)
+	}
+	keySum := sha256.Sum256(publicDER)
+	verifierKey := hex.EncodeToString(keySum[:])
+	s.attestationSignHook = func(input AttestationInput) (AttestationInput, error) {
+		input.PublicKey = publicDER
+		digest, err := hex.DecodeString(input.EventDigest)
+		if err != nil {
+			return input, err
+		}
+		signature, err := ecdsa.SignASN1(rand.Reader, privateKey, digest)
+		if err != nil {
+			return input, err
+		}
+		input.Signature = signature
+		return input, nil
+	}
 	if err := s.RegisterNode(Node{
 		ID:    "verifier-a",
-		KeyID: testKeyID(2),
+		KeyID: verifierKey,
 		Capabilities: []Capability{
 			{Name: "verify", Version: "1.0.0"},
 			{Name: "verification", Version: "1.0.0"},
@@ -40,7 +69,7 @@ func newVerifierStore(t *testing.T) (*Store, string) {
 	}, testBase.Add(time.Minute)); err != nil {
 		t.Fatalf("RegisterNode verifier: %v", err)
 	}
-	return s, testKeyID(2)
+	return s, verifierKey
 }
 
 func TestExclusiveStoreLock(t *testing.T) {

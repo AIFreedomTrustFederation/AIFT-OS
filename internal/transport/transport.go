@@ -60,6 +60,9 @@ type Config struct {
 	Server         tls.Certificate
 	RevocationPath string
 	MaxFrameBytes  int
+	// Store optionally supplies an already-open store. When nil, Listen opens
+	// StoreDir and owns it; combined services share one store instead.
+	Store *nervous.Store
 }
 
 // Server serves authenticated publishing and delivery for one nervous store.
@@ -68,6 +71,7 @@ type Server struct {
 	ln          net.Listener
 	maxFrame    int
 	revocations string
+	ownsStore   bool
 }
 
 // Listen opens the store and TLS listener. It fails if the store is already
@@ -76,9 +80,16 @@ func Listen(cfg Config) (*Server, error) {
 	if cfg.MaxFrameBytes == 0 {
 		cfg.MaxFrameBytes = defaultMaxFrameBytes
 	}
-	store, err := nervous.Open(cfg.StoreDir)
-	if err != nil {
-		return nil, err
+	ownsStore := cfg.Store == nil
+	var store *nervous.Store
+	var err error
+	if ownsStore {
+		store, err = nervous.Open(cfg.StoreDir)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		store = cfg.Store
 	}
 	pool := x509.NewCertPool()
 	pool.AddCert(cfg.CACert)
@@ -93,7 +104,7 @@ func Listen(cfg Config) (*Server, error) {
 		_ = store.Close()
 		return nil, err
 	}
-	return &Server{store: store, ln: ln, maxFrame: cfg.MaxFrameBytes, revocations: cfg.RevocationPath}, nil
+	return &Server{store: store, ownsStore: ownsStore, ln: ln, maxFrame: cfg.MaxFrameBytes, revocations: cfg.RevocationPath}, nil
 }
 
 // Addr returns the listener address (useful when bound to port 0).
@@ -102,11 +113,16 @@ func (s *Server) Addr() string { return s.ln.Addr().String() }
 // Store returns the backing nervous store for inspection and verification.
 func (s *Server) Store() *nervous.Store { return s.store }
 
-// Close stops the listener and closes the store.
+// Stop closes the listener without closing an owned/external store.
+func (s *Server) Stop() error { return s.ln.Close() }
+
+// Close stops the listener and closes the store when this server owns it.
 func (s *Server) Close() error {
 	err := s.ln.Close()
-	if closeErr := s.store.Close(); err == nil {
-		err = closeErr
+	if s.ownsStore {
+		if closeErr := s.store.Close(); err == nil {
+			err = closeErr
+		}
 	}
 	return err
 }

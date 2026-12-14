@@ -12,6 +12,7 @@ package nervous
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"time"
@@ -108,23 +109,31 @@ const (
 // per-source ordering; OccurredAt is producer-clock metadata and is never used
 // for ordering. ReceivedAt is stamped by the broker at intake.
 type Envelope struct {
-	ID              string            `json:"id"`
-	Schema          string            `json:"schema"`
-	Topic           string            `json:"topic"`
-	Kind            string            `json:"kind"`
-	Source          string            `json:"source"`
-	SourceSeq       uint64            `json:"source_seq"`
-	Subject         string            `json:"subject,omitempty"`
-	CorrelationID   string            `json:"correlation_id,omitempty"`
-	CausationID     string            `json:"causation_id,omitempty"`
-	Contract        string            `json:"contract"`
-	ContractVersion int               `json:"contract_version"`
-	Classification  Classification    `json:"classification"`
-	Visibility      Visibility        `json:"visibility"`
-	OccurredAt      time.Time         `json:"occurred_at"`
-	ReceivedAt      time.Time         `json:"received_at"`
-	Payload         json.RawMessage   `json:"payload,omitempty"`
-	Headers         map[string]string `json:"headers,omitempty"`
+	ID              string         `json:"id"`
+	Schema          string         `json:"schema"`
+	Topic           string         `json:"topic"`
+	Kind            string         `json:"kind"`
+	Source          string         `json:"source"`
+	SourceSeq       uint64         `json:"source_seq"`
+	Subject         string         `json:"subject,omitempty"`
+	CorrelationID   string         `json:"correlation_id,omitempty"`
+	CausationID     string         `json:"causation_id,omitempty"`
+	Contract        string         `json:"contract"`
+	ContractVersion int            `json:"contract_version"`
+	Classification  Classification `json:"classification"`
+	Visibility      Visibility     `json:"visibility"`
+	// EvidenceState is the durable verification state for this event:
+	// not_required, pending_verification, verified or rejected. High-risk
+	// signals are staged pending and remain undeliverable until an independent
+	// attestation verifies them.
+	EvidenceState  string            `json:"evidence_state,omitempty"`
+	VerifiedAt     time.Time         `json:"verified_at,omitempty"`
+	AttestationID  string            `json:"attestation_id,omitempty"`
+	EvidenceReason string            `json:"evidence_reason,omitempty"`
+	OccurredAt     time.Time         `json:"occurred_at"`
+	ReceivedAt     time.Time         `json:"received_at"`
+	Payload        json.RawMessage   `json:"payload,omitempty"`
+	Headers        map[string]string `json:"headers,omitempty"`
 	// Subscribers are the routing targets captured at intake. They are
 	// infrastructure metadata, not event content, and are excluded from every
 	// published projection.
@@ -186,35 +195,44 @@ type Checkpoint struct {
 // content digest. It is not a producer claim: RecordAttestation requires an
 // active verifier node with the verification capability and a matching digest.
 type Attestation struct {
-	ID            string    `json:"id"`
-	EventID       string    `json:"event_id"`
-	VerifierNode  string    `json:"verifier_node"`
-	VerifierKeyID string    `json:"verifier_key_id"`
-	Method        string    `json:"method"`
-	EventDigest   string    `json:"event_digest"`
-	ObservedAt    time.Time `json:"observed_at"`
-	Note          string    `json:"note,omitempty"`
+	ID            string `json:"id"`
+	EventID       string `json:"event_id"`
+	VerifierNode  string `json:"verifier_node"`
+	VerifierKeyID string `json:"verifier_key_id"`
+	Method        string `json:"method"`
+	EventDigest   string `json:"event_digest"`
+	// PublicKey is the verifier's DER SubjectPublicKeyInfo and Signature is
+	// the ECDSA SHA-256 signature over the event content digest. Both are
+	// required so an attestation proves possession of the enrolled key.
+	PublicKey  []byte    `json:"public_key"`
+	Signature  []byte    `json:"signature"`
+	ObservedAt time.Time `json:"observed_at"`
+	Note       string    `json:"note,omitempty"`
 }
 
 type Observation struct {
-	ID               string    `json:"id"`
-	Schema           string    `json:"schema"`
-	Topic            string    `json:"topic"`
-	Kind             string    `json:"kind"`
-	Source           string    `json:"source"`
-	SourceSeq        uint64    `json:"source_seq"`
-	Subject          string    `json:"subject,omitempty"`
-	CorrelationID    string    `json:"correlation_id,omitempty"`
-	Contract         string    `json:"contract"`
-	ContractVersion  int       `json:"contract_version"`
-	Classification   string    `json:"classification"`
-	Visibility       string    `json:"visibility"`
-	Evidence         string    `json:"evidence"`
-	Attestations     int       `json:"attestations"`
-	OccurredAt       time.Time `json:"occurred_at"`
-	ReceivedAt       time.Time `json:"received_at"`
-	FreshnessSeconds int64     `json:"freshness_seconds"`
-	Stale            bool      `json:"stale"`
+	ID                string    `json:"id"`
+	Schema            string    `json:"schema"`
+	Topic             string    `json:"topic"`
+	Kind              string    `json:"kind"`
+	Source            string    `json:"source"`
+	SourceSeq         uint64    `json:"source_seq"`
+	Subject           string    `json:"subject,omitempty"`
+	CorrelationID     string    `json:"correlation_id,omitempty"`
+	Contract          string    `json:"contract"`
+	ContractVersion   int       `json:"contract_version"`
+	Classification    string    `json:"classification"`
+	Visibility        string    `json:"visibility"`
+	Evidence          string    `json:"evidence"`
+	Attestations      int       `json:"attestations"`
+	VerificationState string    `json:"verification_state"`
+	VerifiedAt        time.Time `json:"verified_at,omitempty"`
+	AttestationID     string    `json:"attestation_id,omitempty"`
+	EvidenceReason    string    `json:"evidence_reason,omitempty"`
+	OccurredAt        time.Time `json:"occurred_at"`
+	ReceivedAt        time.Time `json:"received_at"`
+	FreshnessSeconds  int64     `json:"freshness_seconds"`
+	Stale             bool      `json:"stale"`
 	// Payload and Headers are deliberately absent: the projection is read-only
 	// and withholds event content by construction.
 }
@@ -223,50 +241,59 @@ type Observation struct {
 // source identifiers, subjects and correlation IDs, and includes only
 // intentionally public events.
 type PublicObservation struct {
-	ID               string    `json:"id"`
-	Schema           string    `json:"schema"`
-	Topic            string    `json:"topic"`
-	Kind             string    `json:"kind"`
-	Contract         string    `json:"contract"`
-	ContractVersion  int       `json:"contract_version"`
-	Classification   string    `json:"classification"`
-	Evidence         string    `json:"evidence"`
-	Attestations     int       `json:"attestations"`
-	OccurredAt       time.Time `json:"occurred_at"`
-	ReceivedAt       time.Time `json:"received_at"`
-	FreshnessSeconds int64     `json:"freshness_seconds"`
-	Stale            bool      `json:"stale"`
+	ID                string    `json:"id"`
+	Schema            string    `json:"schema"`
+	Topic             string    `json:"topic"`
+	Kind              string    `json:"kind"`
+	Contract          string    `json:"contract"`
+	ContractVersion   int       `json:"contract_version"`
+	Classification    string    `json:"classification"`
+	Evidence          string    `json:"evidence"`
+	Attestations      int       `json:"attestations"`
+	VerificationState string    `json:"verification_state"`
+	OccurredAt        time.Time `json:"occurred_at"`
+	ReceivedAt        time.Time `json:"received_at"`
+	FreshnessSeconds  int64     `json:"freshness_seconds"`
+	Stale             bool      `json:"stale"`
 }
 
 type PublicSummary struct {
-	Schema          string         `json:"schema"`
-	GeneratedAt     time.Time      `json:"generated_at"`
-	Events          int            `json:"events"`
-	Topics          map[string]int `json:"topics"`
-	Classifications map[string]int `json:"classifications"`
-	Evidence        map[string]int `json:"evidence"`
-	DeadLetters     int            `json:"dead_letters"`
-	Pending         int            `json:"pending"`
-	OldestReceived  time.Time      `json:"oldest_received,omitempty"`
-	NewestReceived  time.Time      `json:"newest_received,omitempty"`
+	Schema              string         `json:"schema"`
+	GeneratedAt         time.Time      `json:"generated_at"`
+	Events              int            `json:"events"`
+	Topics              map[string]int `json:"topics"`
+	Classifications     map[string]int `json:"classifications"`
+	Evidence            map[string]int `json:"evidence"`
+	DeadLetters         int            `json:"dead_letters"`
+	Pending             int            `json:"pending"`
+	Blocked             int            `json:"blocked"`
+	PendingVerification int            `json:"pending_verification"`
+	Verified            int            `json:"verified"`
+	Rejected            int            `json:"rejected"`
+	OldestReceived      time.Time      `json:"oldest_received,omitempty"`
+	NewestReceived      time.Time      `json:"newest_received,omitempty"`
 }
 
 type Summary struct {
-	Schema          string         `json:"schema"`
-	GeneratedAt     time.Time      `json:"generated_at"`
-	Events          int            `json:"events"`
-	Subscribers     int            `json:"subscribers"`
-	Nodes           int            `json:"nodes"`
-	ActiveNodes     int            `json:"active_nodes"`
-	Topics          map[string]int `json:"topics"`
-	Sources         map[string]int `json:"sources"`
-	Classifications map[string]int `json:"classifications"`
-	ByVisibility    map[string]int `json:"by_visibility"`
-	Evidence        map[string]int `json:"evidence"`
-	DeadLetters     int            `json:"dead_letters"`
-	Pending         int            `json:"pending"`
-	OldestReceived  time.Time      `json:"oldest_received,omitempty"`
-	NewestReceived  time.Time      `json:"newest_received,omitempty"`
+	Schema              string         `json:"schema"`
+	GeneratedAt         time.Time      `json:"generated_at"`
+	Events              int            `json:"events"`
+	Subscribers         int            `json:"subscribers"`
+	Nodes               int            `json:"nodes"`
+	ActiveNodes         int            `json:"active_nodes"`
+	Topics              map[string]int `json:"topics"`
+	Sources             map[string]int `json:"sources"`
+	Classifications     map[string]int `json:"classifications"`
+	ByVisibility        map[string]int `json:"by_visibility"`
+	Evidence            map[string]int `json:"evidence"`
+	DeadLetters         int            `json:"dead_letters"`
+	Pending             int            `json:"pending"`
+	Blocked             int            `json:"blocked"`
+	PendingVerification int            `json:"pending_verification"`
+	Verified            int            `json:"verified"`
+	Rejected            int            `json:"rejected"`
+	OldestReceived      time.Time      `json:"oldest_received,omitempty"`
+	NewestReceived      time.Time      `json:"newest_received,omitempty"`
 }
 
 type RetentionPolicy struct {
@@ -311,20 +338,28 @@ type AttestationInput struct {
 	VerifierKeyID string
 	Method        string
 	EventDigest   string
-	ObservedAt    time.Time
-	Note          string
+	// PublicKey/Signature prove possession of the verifier's enrolled key.
+	PublicKey  []byte
+	Signature  []byte
+	ObservedAt time.Time
+	Note       string
 }
 
 var (
-	idRE           = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$`)
-	hostRE         = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$`)
-	topicRE        = regexp.MustCompile(`^[a-z0-9]+(\.[a-z0-9]+){1,5}$`)
-	contractRE     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$`)
-	keyIDRE        = regexp.MustCompile(`^[0-9a-f]{64}$`)
-	digestRE       = regexp.MustCompile(`^[0-9a-f]{64}$`)
-	headerKeyRE    = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,63}$`)
-	refRE          = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,199}$`)
-	topicPatternRE = regexp.MustCompile(`^[a-z0-9]+(\.[a-z0-9*]{0,63})*$`)
+	ErrInvalidSignal             = errors.New("nervous: invalid signal envelope")
+	ErrUnauthorizedSignalSource  = errors.New("nervous: signal source not authorized")
+	ErrAttestationRequiredSignal = errors.New("nervous: independent attestation required")
+	ErrSelfAttestation           = errors.New("nervous: producer self-attestation rejected")
+	ErrDeliveryBlocked           = errors.New("nervous: delivery blocked pending verification")
+	idRE                         = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$`)
+	hostRE                       = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$`)
+	topicRE                      = regexp.MustCompile(`^[a-z0-9]+(\.[a-z0-9]+){1,5}$`)
+	contractRE                   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$`)
+	keyIDRE                      = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	digestRE                     = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	headerKeyRE                  = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,63}$`)
+	refRE                        = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,199}$`)
+	topicPatternRE               = regexp.MustCompile(`^[a-z0-9]+(\.[a-z0-9*]{0,63})*$`)
 )
 
 var (

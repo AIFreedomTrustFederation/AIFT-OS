@@ -51,6 +51,8 @@ type Store struct {
 	seq                 map[string]uint64
 	checkpoints         map[string]*Checkpoint
 	pending             map[string]int
+	blocked             map[string]int
+	signalPolicy        SignalPolicy
 	attestations        map[string]*Attestation
 	attestationsByEvent map[string][]string
 
@@ -61,6 +63,10 @@ type Store struct {
 	// without weakening production write paths.
 	appendHook func(name string) error
 	writeHook  func(path string) error
+
+	// attestationSignHook is a test-only seam that fills a missing key pair
+	// and signature. Production leaves it nil, which forces proof fields.
+	attestationSignHook func(AttestationInput) (AttestationInput, error)
 }
 
 // Open loads or creates the nervous store at dir. The store takes an exclusive
@@ -88,6 +94,8 @@ func Open(dir string) (*Store, error) {
 		seq:                 map[string]uint64{},
 		checkpoints:         map[string]*Checkpoint{},
 		pending:             map[string]int{},
+		blocked:             map[string]int{},
+		signalPolicy:        DefaultSignalPolicy(),
 		attestations:        map[string]*Attestation{},
 		attestationsByEvent: map[string][]string{},
 		maxPendingDefault:   DefaultMaxPending,
@@ -97,6 +105,15 @@ func Open(dir string) (*Store, error) {
 		_ = s.Close()
 		return nil, err
 	}
+	if err := s.loadSignalPolicy(); err != nil {
+		_ = s.Close()
+		return nil, err
+	}
+	if err := s.loadEvidence(); err != nil {
+		_ = s.Close()
+		return nil, err
+	}
+	s.reconcileUnverifiedHighRisk()
 	return s, nil
 }
 

@@ -67,7 +67,7 @@ func newAPIServer(t *testing.T, publicOnly bool, policy time.Duration) *apiServe
 		t.Fatalf("close seed store: %v", err)
 	}
 
-	srv, err := New(Config{StoreDir: dir, Policy: policy, PublicOnly: publicOnly})
+	srv, err := New(Config{StoreDir: dir, Policy: policy, PublicOnly: publicOnly, OperatorToken: "test-operator"})
 	if err != nil {
 		t.Fatalf("new observatory: %v", err)
 	}
@@ -81,7 +81,12 @@ func newAPIServer(t *testing.T, publicOnly bool, policy time.Duration) *apiServe
 
 func getJSON(t *testing.T, ts *httptest.Server, path string) map[string]any {
 	t.Helper()
-	resp, err := http.Get(ts.URL + path)
+	req, err := http.NewRequest(http.MethodGet, ts.URL+path, nil)
+	if err != nil {
+		t.Fatalf("request %s: %v", path, err)
+	}
+	req.Header.Set("Authorization", "Bearer test-operator")
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("GET %s: %v", path, err)
 	}
@@ -144,7 +149,12 @@ func TestObservatoryPaginationIsStableAndComplete(t *testing.T) {
 func TestObservatoryBoundedLimitsAndCursors(t *testing.T) {
 	api := newAPIServer(t, false, time.Hour)
 	for _, path := range []string{"/v1/observations?limit=201", "/v1/observations?limit=-1", "/v1/observations?cursor=!!!not-base64!!!"} {
-		resp, err := http.Get(api.ts.URL + path)
+		req, err := http.NewRequest(http.MethodGet, api.ts.URL+path, nil)
+		if err != nil {
+			t.Fatalf("request %s: %v", path, err)
+		}
+		req.Header.Set("Authorization", "Bearer test-operator")
+		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatalf("GET %s: %v", path, err)
 		}
@@ -216,7 +226,12 @@ func TestObservatoryFiltersAndStatus(t *testing.T) {
 func TestPublicOnlyModeHidesOperatorRoutes(t *testing.T) {
 	api := newAPIServer(t, true, time.Hour)
 	for _, path := range []string{"/v1/observations", "/v1/summary", "/v1/status"} {
-		resp, err := http.Get(api.ts.URL + path)
+		req, err := http.NewRequest(http.MethodGet, api.ts.URL+path, nil)
+		if err != nil {
+			t.Fatalf("request %s: %v", path, err)
+		}
+		req.Header.Set("Authorization", "Bearer test-operator")
+		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatalf("GET %s: %v", path, err)
 		}
@@ -224,6 +239,15 @@ func TestPublicOnlyModeHidesOperatorRoutes(t *testing.T) {
 		if resp.StatusCode != http.StatusNotFound {
 			t.Fatalf("GET %s: status = %d, want 404", path, resp.StatusCode)
 		}
+	}
+	// Operator routes are not merely hidden: without a token they are refused.
+	resp, err := http.Get(api.ts.URL + "/v1/observations")
+	if err != nil {
+		t.Fatalf("GET no token: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("GET no token: status = %d, want 401", resp.StatusCode)
 	}
 	public := getJSON(t, api.ts, "/v1/public/observations?limit=100")
 	if got := len(public["observations"].([]any)); got != 2 {
@@ -247,6 +271,40 @@ func TestStaleFilterUsesBrokerReceiptTime(t *testing.T) {
 	nonStale := getJSON(t, steady.ts, "/v1/observations?stale_only=true&limit=100")
 	if got := len(nonStale["observations"].([]any)); got != 0 {
 		t.Fatalf("stale observations under a 24h policy = %d, want 0", got)
+	}
+}
+
+func TestObservatoryOperatorTokenRequired(t *testing.T) {
+	api := newAPIServer(t, false, time.Hour)
+	resp, err := http.Get(api.ts.URL + "/v1/observations?limit=1")
+	if err != nil {
+		t.Fatalf("GET: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("no token: status = %d, want 401", resp.StatusCode)
+	}
+	req, err := http.NewRequest(http.MethodGet, api.ts.URL+"/v1/observations?limit=1", nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer wrong")
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("GET wrong token: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("wrong token: status = %d, want 401", resp.StatusCode)
+	}
+	// Public endpoints remain readable without the operator token.
+	resp, err = http.Get(api.ts.URL + "/v1/public/observations?limit=1")
+	if err != nil {
+		t.Fatalf("GET public: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("public without token: status = %d, want 200", resp.StatusCode)
 	}
 }
 

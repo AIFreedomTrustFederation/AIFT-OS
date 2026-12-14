@@ -31,4 +31,5 @@ A planned stub must return a clear error and must not simulate functionality.
 ## V56b active handlers
 
 - `aift transport ca|enroll|revoke|serve` — authenticated native transport.
-- `aift observatory serve` — read-only Observatory API (operator or public-only).
+- `aift observatory serve` — read-only Observatory API with operator/public/workspace bearer tokens (or `--public-only`).
+- `aift federation serve` — combined authenticated transport + one-store-owner Observatory; `--operator-token-env`, `--public-token-env`, `--workspace-token-env`, `--public-only`.

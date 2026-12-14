@@ -15,6 +15,7 @@ const (
 	statePending = "pending"
 	stateAcked   = "acked"
 	stateDead    = "dead"
+	stateBlocked = "blocked"
 )
 
 var (
@@ -191,13 +192,24 @@ func (s *Store) Publish(e Envelope, now time.Time) (*Envelope, error) {
 		return nil, fmt.Errorf("%w: %s expected source_seq %d, got %d", ErrSequenceGap, e.Source, expected, e.SourceSeq)
 	}
 
+	// High-risk signals are staged pending verification and receive no
+	// deliveries until an independent attestation verifies them. Ingress
+	// authorization is enforced here, so CLI, transport and adapters cannot
+	// bypass it by calling Store.Publish.
+	staged := isHighRiskSignal(&e)
+	if staged {
+		if err := s.authorizeSignal(e, s.signalPolicy); err != nil {
+			return nil, err
+		}
+	}
+
 	subs := make([]string, 0, len(s.subscriptions))
 	for id, sub := range s.subscriptions {
 		if !subscriptionMatches(*sub, e) {
 			continue
 		}
-		if s.pending[id] >= sub.MaxPending {
-			return nil, fmt.Errorf("%w: %s (%d/%d)", ErrMailboxFull, id, s.pending[id], sub.MaxPending)
+		if s.pending[id]+s.blocked[id] >= sub.MaxPending {
+			return nil, fmt.Errorf("%w: %s (%d/%d)", ErrMailboxFull, id, s.pending[id]+s.blocked[id], sub.MaxPending)
 		}
 		subs = append(subs, id)
 	}
@@ -205,6 +217,9 @@ func (s *Store) Publish(e Envelope, now time.Time) (*Envelope, error) {
 
 	envelope := e
 	envelope.Schema = EventSchema
+	if staged {
+		envelope.EvidenceState = EvidencePending
+	}
 	envelope.ReceivedAt = now.UTC()
 	if envelope.Payload == nil {
 		envelope.Payload = json.RawMessage("{}")
@@ -223,13 +238,24 @@ func (s *Store) Publish(e Envelope, now time.Time) (*Envelope, error) {
 	s.seq[stored.Source] = stored.SourceSeq
 	for _, id := range stored.Subscribers {
 		key := deliveryKey{subscriber: id, eventID: stored.ID}
+		state := statePending
+		blocked := 0
+		if staged {
+			// Staged high-risk signals are not actionable until verified.
+			state = stateBlocked
+			blocked = 1
+		}
 		s.deliveries[key] = &Delivery{
 			Subscriber: id,
 			EventID:    stored.ID,
-			State:      statePending,
+			State:      state,
 			UpdatedAt:  now.UTC(),
 		}
-		s.pending[id]++
+		if blocked > 0 {
+			s.blocked[id]++
+		} else {
+			s.pending[id]++
+		}
 	}
 	return &stored, nil
 }
@@ -280,6 +306,9 @@ func (s *Store) Ack(subscriber, eventID string, now time.Time) error {
 	if !exists {
 		return ErrUnknownEvent
 	}
+	if d.State == stateBlocked {
+		return ErrDeliveryBlocked
+	}
 	if d.State != statePending {
 		return fmt.Errorf("%w: %s is %s", ErrInvalidState, eventID, d.State)
 	}
@@ -312,6 +341,9 @@ func (s *Store) Nack(subscriber, eventID, reason string, now time.Time) (*Delive
 	d, exists := s.deliveries[key]
 	if !exists {
 		return nil, ErrUnknownEvent
+	}
+	if d.State == stateBlocked {
+		return nil, ErrDeliveryBlocked
 	}
 	if d.State != statePending {
 		return nil, fmt.Errorf("%w: %s is %s", ErrInvalidState, eventID, d.State)
@@ -423,24 +455,28 @@ func (s *Store) Observe(now time.Time, policy time.Duration) ([]Observation, Sum
 			age = now.Sub(e.ReceivedAt).Seconds()
 		}
 		observations = append(observations, Observation{
-			ID:               e.ID,
-			Schema:           e.Schema,
-			Topic:            e.Topic,
-			Kind:             e.Kind,
-			Source:           e.Source,
-			SourceSeq:        e.SourceSeq,
-			Subject:          e.Subject,
-			CorrelationID:    e.CorrelationID,
-			Contract:         e.Contract,
-			ContractVersion:  e.ContractVersion,
-			Classification:   string(e.Classification),
-			Visibility:       string(e.Visibility),
-			Evidence:         evidence,
-			Attestations:     attestations,
-			OccurredAt:       e.OccurredAt,
-			ReceivedAt:       e.ReceivedAt,
-			FreshnessSeconds: int64(age),
-			Stale:            time.Duration(age*float64(time.Second)) > policy,
+			ID:                e.ID,
+			Schema:            e.Schema,
+			Topic:             e.Topic,
+			Kind:              e.Kind,
+			Source:            e.Source,
+			SourceSeq:         e.SourceSeq,
+			Subject:           e.Subject,
+			CorrelationID:     e.CorrelationID,
+			Contract:          e.Contract,
+			ContractVersion:   e.ContractVersion,
+			Classification:    string(e.Classification),
+			Visibility:        string(e.Visibility),
+			Evidence:          evidence,
+			Attestations:      attestations,
+			VerificationState: s.evidenceStateLocked(e),
+			VerifiedAt:        e.VerifiedAt,
+			AttestationID:     e.AttestationID,
+			EvidenceReason:    e.EvidenceReason,
+			OccurredAt:        e.OccurredAt,
+			ReceivedAt:        e.ReceivedAt,
+			FreshnessSeconds:  int64(age),
+			Stale:             time.Duration(age*float64(time.Second)) > policy,
 		})
 		summary.Topics[e.Topic]++
 		summary.Sources[e.Source]++
@@ -448,6 +484,14 @@ func (s *Store) Observe(now time.Time, policy time.Duration) ([]Observation, Sum
 		summary.ByVisibility[string(e.Visibility)]++
 		evidence, _ = s.evidenceFor(e)
 		summary.Evidence[evidence]++
+		switch s.evidenceStateLocked(e) {
+		case EvidencePending:
+			summary.PendingVerification++
+		case EvidenceVerified:
+			summary.Verified++
+		case EvidenceRejected:
+			summary.Rejected++
+		}
 		if e.ReceivedAt.After(newest) || newest.IsZero() {
 			newest = e.ReceivedAt
 		}
@@ -467,6 +511,10 @@ func (s *Store) Observe(now time.Time, policy time.Duration) ([]Observation, Sum
 	}
 	summary.DeadLetters = dead
 	summary.Pending = pending
+	summary.Blocked = 0
+	for _, blocked := range s.blocked {
+		summary.Blocked += blocked
+	}
 	return observations, summary, nil
 }
 
@@ -589,25 +637,30 @@ func (s *Store) ObservePublic(now time.Time, policy time.Duration) (*PublicObser
 			// classifications, and identifiers are replaced by a token.
 			continue
 		}
+		if isHighRiskSignal(e) && s.evidenceStateLocked(e) != EvidenceVerified {
+			// Unverified high-risk signals are staged, not public.
+			continue
+		}
 		evidence, attestations := s.evidenceFor(e)
 		age := 0.0
 		if now.After(e.ReceivedAt) {
 			age = now.Sub(e.ReceivedAt).Seconds()
 		}
 		observations = append(observations, PublicObservation{
-			ID:               publicToken(e.ID),
-			Schema:           e.Schema,
-			Topic:            e.Topic,
-			Kind:             e.Kind,
-			Contract:         e.Contract,
-			ContractVersion:  e.ContractVersion,
-			Classification:   string(e.Classification),
-			Evidence:         evidence,
-			Attestations:     attestations,
-			OccurredAt:       e.OccurredAt,
-			ReceivedAt:       e.ReceivedAt,
-			FreshnessSeconds: int64(age),
-			Stale:            time.Duration(age*float64(time.Second)) > policy,
+			ID:                publicToken(e.ID),
+			Schema:            e.Schema,
+			Topic:             e.Topic,
+			Kind:              e.Kind,
+			Contract:          e.Contract,
+			ContractVersion:   e.ContractVersion,
+			Classification:    string(e.Classification),
+			Evidence:          evidence,
+			Attestations:      attestations,
+			VerificationState: s.evidenceStateLocked(e),
+			OccurredAt:        e.OccurredAt,
+			ReceivedAt:        e.ReceivedAt,
+			FreshnessSeconds:  int64(age),
+			Stale:             time.Duration(age*float64(time.Second)) > policy,
 		})
 		summary.Topics[e.Topic]++
 		summary.Classifications[string(e.Classification)]++

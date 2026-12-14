@@ -289,6 +289,25 @@ Non-claims for v1:
   Monolithic0de remain responsible for those.
 - No automatic migration of existing producers or the diagnostic event bus.
 
+## V57 slice — trust boundary and one store owner
+
+Implemented and tested in this workspace: policy enforcement at durable ingest
+for every producer path; ECDSA P-256 proof-of-possession with verifier
+fingerprint binding and explicit producer self-attestation rejection; blocked
+pending-verification state for high-risk signals; public projection exclusion
+until independent verification; policy/evidence persistence across reopen
+(including a fixed signal-policy path defect); per-caller operator/workspace
+bearer tokens for the Observatory; and `aift federation serve`, which opens the
+store once and shares it with transport and the HTTP Observatory.
+
+Verification: full suite passes; race tests pass; nervous 76.7%, signals
+83.7%, transport 66.9%, observatory 75.0% statement coverage; V56b smoke 12/12
+and V57 integration 9/9. See `docs/V57-TRUST-BOUNDARY.md` for the correction
+table, commands, limits and the remaining production gaps.
+
+No production deployment, independent third-party rerun or distributed-safety
+claim is made by this slice.
+
 Next increments, in order:
 
 1. Native transport adapter (length-prefixed or HTTP/2) with mTLS and proof of

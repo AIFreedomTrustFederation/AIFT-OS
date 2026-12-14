@@ -266,6 +266,57 @@ func TestCrossNodeLifecycleAndInterruption(t *testing.T) {
 	}
 }
 
+func TestObservatorySharesTransportStore(t *testing.T) {
+	env := newTestEnv(t)
+	a := env.client(t, "node-a")
+	env.subscribe(t, a, 64, 3)
+	if _, err := a.Publish(testEnvelope("shared-1", "node-a", 1, nervous.VisibilityPublic)); err != nil {
+		t.Fatalf("publish: %v", err)
+	}
+	// The Observatory must use the transport's already-open store, not open a
+	// second exclusive handle.
+	obs, err := obsapi.New(obsapi.Config{Store: env.server.Store(), OperatorToken: "op", Policy: time.Hour})
+	if err != nil {
+		t.Fatalf("observatory: %v", err)
+	}
+	ts := httptest.NewServer(obs.Handler())
+	defer ts.Close()
+	req, err := http.NewRequest(http.MethodGet, ts.URL+"/v1/observations?limit=10", nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer op")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("GET observations: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("observations status = %d, want 200", resp.StatusCode)
+	}
+	var body struct {
+		Observations []struct {
+			ID string `json:"id"`
+		} `json:"observations"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	found := false
+	for _, observation := range body.Observations {
+		if observation.ID == "shared-1" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("shared store observation missing from Observatory")
+	}
+	// The transport remains writable while the Observatory is serving.
+	if _, err := a.Publish(testEnvelope("shared-2", "node-a", 2, nervous.VisibilityPublic)); err != nil {
+		t.Fatalf("publish after observatory attached: %v", err)
+	}
+}
+
 func TestTransportScopedSubscriptions(t *testing.T) {
 	env := newTestEnv(t)
 	a := env.client(t, "node-a")
@@ -347,7 +398,12 @@ func TestTransportRejectsOversizedFrame(t *testing.T) {
 
 func fetchJSON(t *testing.T, url string) map[string]any {
 	t.Helper()
-	resp, err := http.Get(url)
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		t.Fatalf("request %s: %v", url, err)
+	}
+	req.Header.Set("Authorization", "Bearer op")
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("GET %s: %v", url, err)
 	}
@@ -459,7 +515,7 @@ func TestCrossNodeLifecycleScopedObservatory(t *testing.T) {
 	if err := env.server.Close(); err != nil {
 		t.Fatalf("close transport server: %v", err)
 	}
-	obs, err := obsapi.New(obsapi.Config{StoreDir: env.storeDir, Policy: time.Hour})
+	obs, err := obsapi.New(obsapi.Config{StoreDir: env.storeDir, OperatorToken: "op", Policy: time.Hour})
 	if err != nil {
 		t.Fatalf("observatory: %v", err)
 	}

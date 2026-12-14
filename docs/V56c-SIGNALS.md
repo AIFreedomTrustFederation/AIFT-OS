@@ -41,11 +41,11 @@ authorizes nobody and requires an explicit high-risk attestation policy.
 
 ## 3. Verification performed
 
-- `go test ./internal/signals` — 7 tests pass, 86.0% statement coverage.
+- `go test ./internal/signals` — 9 tests pass, 83.7% statement coverage.
 - `go test ./...` — full suite passes.
 - `go test -race ./internal/signals ./internal/transport ./internal/observatory ./internal/nervous` — passes.
-- Coverage across the four packages: nervous 84.0%, transport 66.8%,
-  observatory 77.9%, signals 86.0% (78.8% combined).
+- Coverage across the four packages: nervous 76.7%, transport 66.9%,
+  observatory 75.0%, signals 83.7%.
 
 Tests cover: all 17 kinds build/publish/deliver/ack; high-risk authorization
 and independent attestation; producer-only rejection; non-high-risk no
@@ -62,6 +62,21 @@ available); and zero-policy fail-closed behavior.
   lifecycle for signals.
 - No automatic attestation service, verifier registration workflow or key
   ceremony for verifiers.
+## 5. V57 additions: proof of possession and policy at ingest
+
+Attestations now require a PKIX public key and ECDSA P-256 ASN.1 signature
+over the exact 32-byte event content digest, with the key fingerprint bound to
+the registered verifier. Producer self-attestation, missing proofs, wrong
+signatures and key-ID mismatches are rejected; unauthorized sources and
+missing independent attestation are rejected at `Store.Publish`, so high-risk
+signals are staged blocked and are not deliverable or publicly represented
+until verified. Policy and evidence state persist across reopen; a
+signal-policy path defect (relative instead of store-scoped write) was found
+by that test and fixed.
+
+See `docs/V57-TRUST-BOUNDARY.md` for the full correction table, combined-service
+behavior and remaining limits.
+
 - Next: producer adapters with shadow comparison and rollback, then Symbiosis
   reconciliation against repository-change/verification signals, then a
   cross-node signal lifecycle through the transport.

@@ -63,6 +63,7 @@ check "enrolled key id is lowercase hex" "yes" "$(printf '%s' "$KEY_ID" | grep -
 	--contract aift.event.objective.v1 --visibility private \
 	--id evt-private --payload '{"prompt":"PRIVATE_SECRET"}' >/dev/null
 
+export AIFT_OBSERVER_OPERATOR_TOKEN=test-operator
 "$BIN" observatory serve --dir "$STORE" --addr "$ADDR" >"$WORK/obs.log" 2>&1 &
 PID=$!
 READY=0
@@ -74,14 +75,14 @@ if [ "$READY" != "200" ]; then cat "$WORK/obs.log" >&2; fi
 check "observatory health endpoint responds" "200" "$READY"
 
 PUBLIC_BODY=$(http_body "http://$ADDR/v1/public/observations?limit=100")
-OPERATOR_BODY=$(http_body "http://$ADDR/v1/observations?limit=100")
+OPERATOR_BODY=$(curl -sf -H "Authorization: Bearer test-operator" "http://$ADDR/v1/observations?limit=100")
 check "public projection hides private event secret" "no" "$(printf '%s' "$PUBLIC_BODY" | grep -q 'PRIVATE_SECRET' && echo yes || echo no)"
 check "public projection hides private event id" "no" "$(printf '%s' "$PUBLIC_BODY" | grep -q 'evt-private' && echo yes || echo no)"
 check "public projection hides operator identifiers" "no" "$(printf '%s' "$PUBLIC_BODY" | grep -q 'node-alpha' && echo yes || echo no)"
 check "public projection contains the public topic" "yes" "$(printf '%s' "$PUBLIC_BODY" | grep -q 'cortex.objective.submitted' && echo yes || echo no)"
 check "operator projection includes the private event id and source" "yes" "$(printf '%s' "$OPERATOR_BODY" | grep -q 'evt-private' && printf '%s' "$OPERATOR_BODY" | grep -q 'node-alpha' && echo yes || echo no)"
 check "public summary counts one public event" "1" "$(python3 -c 'import json,sys; print(json.load(sys.stdin)["summary"]["events"])' <<<"$PUBLIC_BODY" 2>/dev/null || python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print(d["summary"]["events"])' "$PUBLIC_BODY")"
-check "bounded limit is rejected" "400" "$(http_status "http://$ADDR/v1/observations?limit=201")"
+check "bounded limit is rejected" "400" "$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer test-operator" "http://$ADDR/v1/observations?limit=201")"
 check "public-only endpoint works" "200" "$(http_status "http://$ADDR/v1/public/observations?limit=1")"
 
 kill "$PID" 2>/dev/null || true

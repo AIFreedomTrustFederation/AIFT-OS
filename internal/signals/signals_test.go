@@ -1,6 +1,12 @@
 package signals
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,16 +16,30 @@ import (
 	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/nervous"
 )
 
-const (
-	authorityKey = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	verifierKey  = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-	workerKey    = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
-	scopedKey    = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+var (
+	testVerifierKey  string
+	testPublicKeyDER []byte
+	testVerifierPriv *ecdsa.PrivateKey
 )
 
-func newTestStore(t *testing.T) *nervous.Store {
+func newTestKey(t *testing.T) (*ecdsa.PrivateKey, []byte, string) {
 	t.Helper()
-	store, err := nervous.Open(t.TempDir())
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatalf("generate key: %v", err)
+	}
+	der, err := x509.MarshalPKIXPublicKey(&key.PublicKey)
+	if err != nil {
+		t.Fatalf("marshal public key: %v", err)
+	}
+	sum := sha256.Sum256(der)
+	return key, der, hex.EncodeToString(sum[:])
+}
+
+func openSignalStore(t *testing.T) (*nervous.Store, string) {
+	t.Helper()
+	dir := t.TempDir()
+	store, err := nervous.Open(dir)
 	if err != nil {
 		t.Fatalf("open store: %v", err)
 	}
@@ -30,18 +50,42 @@ func newTestStore(t *testing.T) *nervous.Store {
 			t.Fatalf("register %s: %v", id, err)
 		}
 	}
-	register("signal-authority", authorityKey, nervous.Capability{Name: "signals", Version: "1.0.0"})
-	register("verifier-node", verifierKey, nervous.Capability{Name: "verification", Version: "1.0.0"})
-	register("worker", workerKey, nervous.Capability{Name: "compute", Version: "1.0.0"})
+	register("signal-authority", stringsRepeat("a", 64), nervous.Capability{Name: "signals", Version: "1.0.0"})
+	register("worker", stringsRepeat("c", 64), nervous.Capability{Name: "compute", Version: "1.0.0"})
+	testVerifierPriv, testPublicKeyDER, testVerifierKey = newTestKey(t)
+	register("verifier-node", testVerifierKey, nervous.Capability{Name: "verification", Version: "1.0.0"})
+	policy := DefaultPolicy()
+	policy.AuthorizedSources["signal-authority"] = true
+	if err := store.SetSignalPolicy(nervousPolicy(policy)); err != nil {
+		t.Fatalf("set signal policy: %v", err)
+	}
 	if _, err := store.Subscribe(nervous.Subscription{ID: "worker", MaxPending: 100, MaxAttempts: 3}, now); err != nil {
 		t.Fatalf("subscribe worker: %v", err)
 	}
+	return store, dir
+}
+
+func newTestStore(t *testing.T) *nervous.Store {
+	t.Helper()
+	store, _ := openSignalStore(t)
 	return store
+}
+
+func stringsRepeat(prefix string, n int) string {
+	out := make([]byte, n)
+	for i := range out {
+		out[i] = prefix[0]
+	}
+	return string(out)
+}
+
+func buildSignal(id string, kind Kind, seq uint64, now time.Time) (nervous.Envelope, error) {
+	return Build(id, kind, "signal-authority", seq, nervous.VisibilityPublic, nervous.ClassificationProposed, map[string]any{"id": id}, now)
 }
 
 func publishSignal(t *testing.T, store *nervous.Store, id string, kind Kind, seq uint64, now time.Time) nervous.Envelope {
 	t.Helper()
-	env, err := Build(id, kind, "signal-authority", seq, nervous.VisibilityPublic, nervous.ClassificationProposed, map[string]any{"id": id}, now)
+	env, err := buildSignal(id, kind, seq, now)
 	if err != nil {
 		t.Fatalf("build %s: %v", id, err)
 	}
@@ -51,21 +95,42 @@ func publishSignal(t *testing.T, store *nervous.Store, id string, kind Kind, seq
 	return env
 }
 
+func attest(t *testing.T, store *nervous.Store, eventID, attestationID string, now time.Time) {
+	t.Helper()
+	digest, err := store.EventDigest(eventID)
+	if err != nil {
+		t.Fatalf("digest: %v", err)
+	}
+	digestBytes, err := hex.DecodeString(digest)
+	if err != nil {
+		t.Fatalf("decode digest: %v", err)
+	}
+	signature, err := ecdsa.SignASN1(rand.Reader, testVerifierPriv, digestBytes)
+	if err != nil {
+		t.Fatalf("sign attestation: %v", err)
+	}
+	if _, err := store.RecordAttestation(nervous.AttestationInput{
+		ID:            attestationID,
+		EventID:       eventID,
+		VerifierNode:  "verifier-node",
+		VerifierKeyID: testVerifierKey,
+		Method:        "digest-sha256",
+		EventDigest:   digest,
+		PublicKey:     testPublicKeyDER,
+		Signature:     signature,
+		ObservedAt:    now,
+	}, now); err != nil {
+		t.Fatalf("record attestation %s: %v", attestationID, err)
+	}
+}
+
 func TestSignalBuildAllKinds(t *testing.T) {
 	store := newTestStore(t)
 	now := time.Now().UTC()
 	kinds := AllKinds()
+	highRiskIDs := map[string]string{}
 	for i, kind := range kinds {
-		env, err := Build(
-			fmt.Sprintf("sig-%04d", i+1),
-			kind,
-			"signal-authority",
-			uint64(i+1),
-			nervous.VisibilityPublic,
-			nervous.ClassificationProposed,
-			map[string]any{"index": i + 1, "kind": string(kind)},
-			now,
-		)
+		env, err := buildSignal(fmt.Sprintf("sig-%04d", i+1), kind, uint64(i+1), now)
 		if err != nil {
 			t.Fatalf("build %s: %v", kind, err)
 		}
@@ -75,81 +140,142 @@ func TestSignalBuildAllKinds(t *testing.T) {
 		if _, err := store.Publish(env, now); err != nil {
 			t.Fatalf("publish %s: %v", kind, err)
 		}
+		if isHighRiskKind(kind) {
+			highRiskIDs[string(kind)] = env.ID
+		}
 	}
 	deliveries, err := store.Deliver("worker", 100, now)
 	if err != nil {
 		t.Fatalf("deliver: %v", err)
 	}
-	if len(deliveries) != len(kinds) {
-		t.Fatalf("worker received %d deliveries, want %d", len(deliveries), len(kinds))
-	}
-	for _, delivery := range deliveries {
-		if err := store.Ack("worker", delivery.EventID, now); err != nil {
-			t.Fatalf("ack %s: %v", delivery.EventID, err)
-		}
+	if len(deliveries) != len(kinds)-3 {
+		t.Fatalf("worker received %d deliveries, want %d (high-risk staged)", len(deliveries), len(kinds)-3)
 	}
 	summary, err := store.Summary(now)
 	if err != nil {
 		t.Fatalf("summary: %v", err)
 	}
-	if summary.Events != len(kinds) || summary.Pending != 0 {
-		t.Fatalf("summary = %+v, want %d events and no pending", summary, len(kinds))
+	if summary.PendingVerification != 3 || summary.Verified != 0 {
+		observations, _, _ := store.Observe(now, nervous.DefaultFreshness)
+		for _, observation := range observations {
+			if observation.VerificationState == nervous.EvidencePending {
+				t.Logf("pending: %s kind=%s topic=%s", observation.ID, observation.Kind, observation.Topic)
+			}
+		}
+		t.Fatalf("summary = %+v, want 3 pending verification and 0 verified", summary)
+	}
+	// Drain and ack the actionable deliveries before verification.
+	for _, delivery := range deliveries {
+		if err := store.Ack("worker", delivery.EventID, now); err != nil {
+			t.Fatalf("ack %s: %v", delivery.EventID, err)
+		}
+	}
+	// Independent verification unblocks the staged high-risk signals.
+	for kind, id := range highRiskIDs {
+		attest(t, store, id, "att-"+kind, now)
+	}
+	remaining, err := store.Deliver("worker", 100, now)
+	if err != nil {
+		t.Fatalf("deliver after verification: %v", err)
+	}
+	if len(remaining) != 3 {
+		t.Fatalf("worker received %d verified deliveries, want 3", len(remaining))
+	}
+	for _, delivery := range remaining {
+		if err := store.Ack("worker", delivery.EventID, now); err != nil {
+			t.Fatalf("ack %s: %v", delivery.EventID, err)
+		}
+	}
+	summary, err = store.Summary(now)
+	if err != nil {
+		t.Fatalf("summary: %v", err)
+	}
+	if summary.Pending != 0 || summary.PendingVerification != 0 || summary.Verified != 3 {
+		t.Fatalf("summary = %+v, want no pending and 3 verified", summary)
 	}
 }
 
-func TestHighRiskRequiresAuthorizationAndIndependentAttestation(t *testing.T) {
+func isHighRiskKind(kind Kind) bool {
+	switch kind {
+	case LeaseAcquired, LeaseRevoked, ReleaseAuthorized:
+		return true
+	}
+	return false
+}
+
+func TestHighRiskRequiresAuthorizationThenIndependentAttestation(t *testing.T) {
 	store := newTestStore(t)
 	now := time.Now().UTC()
-	env := publishSignal(t, store, "sig-high-1", LeaseRevoked, 1, now)
+	env, err := buildSignal("sig-high-1", LeaseRevoked, 1, now)
+	if err != nil {
+		t.Fatalf("build: %v", err)
+	}
+
+	// Default policy denies the source at ingress.
+	if err := store.SetSignalPolicy(nervous.DefaultSignalPolicy()); err != nil {
+		t.Fatalf("reset policy: %v", err)
+	}
+	if _, err := store.Publish(env, now); !errors.Is(err, nervous.ErrUnauthorizedSignalSource) {
+		t.Fatalf("publish with default policy = %v, want ErrUnauthorizedSignalSource", err)
+	}
 
 	policy := DefaultPolicy()
-	if err := Validate(store, env, policy); !errors.Is(err, ErrUnauthorizedSource) {
-		t.Fatalf("validate without authorization = %v, want ErrUnauthorizedSource", err)
-	}
 	policy.AuthorizedSources["signal-authority"] = true
+	if err := store.SetSignalPolicy(nervousPolicy(policy)); err != nil {
+		t.Fatalf("set policy: %v", err)
+	}
+	if _, err := store.Publish(env, now); err != nil {
+		t.Fatalf("publish authorized high-risk: %v", err)
+	}
+	// Staged, but not trusted or deliverable without independent evidence.
 	if err := Validate(store, env, policy); !errors.Is(err, ErrAttestationRequired) {
 		t.Fatalf("validate without attestation = %v, want ErrAttestationRequired", err)
 	}
-
-	digest, err := store.EventDigest(env.ID)
+	publicBefore, err := store.ObservePublic(now, nervous.DefaultFreshness)
 	if err != nil {
-		t.Fatalf("digest: %v", err)
+		t.Fatalf("public observe: %v", err)
 	}
-	if _, err := store.RecordAttestation(nervous.AttestationInput{
-		ID:            "att-1",
-		EventID:       env.ID,
-		VerifierNode:  "verifier-node",
-		VerifierKeyID: verifierKey,
-		Method:        "digest-sha256",
-		EventDigest:   digest,
-		ObservedAt:    now,
-	}, now); err != nil {
-		t.Fatalf("record attestation: %v", err)
+	for _, observation := range publicBefore.Observations {
+		if observation.Topic == env.Topic {
+			t.Fatalf("unverified high-risk signal exposed publicly: %s", observation.ID)
+		}
 	}
+	operatorObservations, _, err := store.Observe(now, nervous.DefaultFreshness)
+	if err != nil {
+		t.Fatalf("operator observe: %v", err)
+	}
+	for _, observation := range operatorObservations {
+		if observation.ID == env.ID && observation.VerificationState != nervous.EvidencePending {
+			t.Fatalf("staged verification state = %q, want pending", observation.VerificationState)
+		}
+	}
+	attest(t, store, env.ID, "att-high-1", now)
 	if err := Validate(store, env, policy); err != nil {
 		t.Fatalf("validated attested high-risk signal: %v", err)
 	}
-
-	attestations, err := store.Attestations(env.ID)
+	publicAfter, err := store.ObservePublic(now.Add(time.Minute), nervous.DefaultFreshness)
 	if err != nil {
-		t.Fatalf("attestations: %v", err)
+		t.Fatalf("public observe after attestation: %v", err)
 	}
-	independent := false
-	for _, attestation := range attestations {
-		if attestation.VerifierNode != "signal-authority" && attestation.VerifierKeyID != "" {
-			independent = true
+	publicFound := false
+	for _, observation := range publicAfter.Observations {
+		if observation.Topic == env.Topic && observation.VerificationState == nervous.EvidenceVerified {
+			publicFound = true
 		}
 	}
-	if !independent {
-		t.Fatalf("expected an independent attestation, got %+v", attestations)
+	if !publicFound {
+		t.Fatalf("verified high-risk signal missing from public projection")
 	}
-
-	// A producer-declared verified classification never substitutes for the
-	// independent attestation.
-	producerDeclared := env
-	producerDeclared.Classification = nervous.ClassificationVerified
-	if err := Validate(store, producerDeclared, policy); err != nil {
-		t.Fatalf("producer-declared verified classification rejected attested signal: %v", err)
+	observations, _, err := store.Observe(now.Add(time.Minute), nervous.DefaultFreshness)
+	if err != nil {
+		t.Fatalf("observe: %v", err)
+	}
+	for _, observation := range observations {
+		if observation.ID == env.ID {
+			if observation.VerificationState != nervous.EvidenceVerified {
+				t.Fatalf("verification state = %q, want verified", observation.VerificationState)
+			}
+		}
 	}
 }
 
@@ -160,20 +286,14 @@ func TestProducerAttestationAloneIsNotIndependent(t *testing.T) {
 	policy := DefaultPolicy()
 	policy.AuthorizedSources["signal-authority"] = true
 
-	digest, err := store.EventDigest(env.ID)
-	if err != nil {
-		t.Fatalf("digest: %v", err)
-	}
-	// The store rejects a producer self-attestation when the producer lacks
-	// the verification capability, so producer-only evidence cannot satisfy
-	// the independent-attestation rule.
+	// The producer lacks the verification capability and cannot self-attest.
 	if _, err := store.RecordAttestation(nervous.AttestationInput{
 		ID:            "att-producer",
 		EventID:       env.ID,
 		VerifierNode:  "signal-authority",
-		VerifierKeyID: authorityKey,
+		VerifierKeyID: stringsRepeat("a", 64),
 		Method:        "digest-sha256",
-		EventDigest:   digest,
+		EventDigest:   mustDigest(t, store, env.ID),
 		ObservedAt:    now,
 	}, now); err == nil {
 		t.Fatalf("store accepted a producer self-attestation")
@@ -181,6 +301,23 @@ func TestProducerAttestationAloneIsNotIndependent(t *testing.T) {
 	if err := Validate(store, env, policy); !errors.Is(err, ErrAttestationRequired) {
 		t.Fatalf("producer-only attestation accepted = %v, want ErrAttestationRequired", err)
 	}
+}
+
+func nervousPolicy(policy Policy) nervous.SignalPolicy {
+	require := map[string]bool{}
+	for kind, required := range policy.RequireAttestation {
+		require[string(kind)] = required
+	}
+	return nervous.SignalPolicy{AuthorizedSources: policy.AuthorizedSources, RequireAttestation: require}
+}
+
+func mustDigest(t *testing.T, store *nervous.Store, eventID string) string {
+	t.Helper()
+	digest, err := store.EventDigest(eventID)
+	if err != nil {
+		t.Fatalf("digest: %v", err)
+	}
+	return digest
 }
 
 func TestNonHighRiskSignalDoesNotRequireAttestation(t *testing.T) {
@@ -227,37 +364,98 @@ func TestSignalRejectsUnknownKindAndContractMismatch(t *testing.T) {
 func TestSignalDeliveryScopes(t *testing.T) {
 	store := newTestStore(t)
 	now := time.Now().UTC()
-	if err := store.RegisterNode(nervous.Node{ID: "scoped-worker", KeyID: scopedKey, Capabilities: []nervous.Capability{{Name: "compute", Version: "1.0.0"}}}, now); err != nil {
+	if err := store.RegisterNode(nervous.Node{ID: "scoped-worker", KeyID: stringsRepeat("d", 64), Capabilities: []nervous.Capability{{Name: "compute", Version: "1.0.0"}}}, now); err != nil {
 		t.Fatalf("register scoped worker: %v", err)
 	}
 	if _, err := store.Subscribe(nervous.Subscription{
 		ID:           "scoped-worker",
 		MaxPending:   10,
 		MaxAttempts:  2,
-		Topics:       []string{"signals.lease.*"},
+		Topics:       []string{"signals.repository.*"},
 		Visibilities: []nervous.Visibility{nervous.VisibilityPublic},
 	}, now); err != nil {
 		t.Fatalf("subscribe scoped worker: %v", err)
 	}
-	lease := publishSignal(t, store, "sig-scope-lease", LeaseAcquired, 1, now)
+	repository := publishSignal(t, store, "sig-scope-repo", RepositoryChanged, 1, now)
 	available := publishSignal(t, store, "sig-scope-available", NodeAvailable, 2, now)
 	deliveries, err := store.Deliver("scoped-worker", 10, now)
 	if err != nil {
 		t.Fatalf("deliver scoped: %v", err)
 	}
-	if len(deliveries) != 1 || deliveries[0].EventID != lease.ID {
-		t.Fatalf("scoped worker received %+v, want only the lease signal (available=%s)", deliveries, available.ID)
+	if len(deliveries) != 1 || deliveries[0].EventID != repository.ID {
+		t.Fatalf("scoped worker received %+v, want only the repository signal (available=%s)", deliveries, available.ID)
 	}
 }
 
-func TestSignalPolicyRequiresExplicitAuthorizedSources(t *testing.T) {
-	store := newTestStore(t)
+func TestSignalPolicyAndEvidencePersistAcrossReopen(t *testing.T) {
+	store, dir := openSignalStore(t)
 	now := time.Now().UTC()
-	env := publishSignal(t, store, "sig-auth-1", ReleaseAuthorized, 1, now)
-	// A zero policy authorizes nobody; it must fail closed for high-risk
-	// signals rather than implicitly trusting the producer.
-	zero := Policy{}
-	if err := Validate(store, env, zero); !errors.Is(err, ErrUnauthorizedSource) {
-		t.Fatalf("zero policy accepted high-risk signal: %v", err)
+	policy := DefaultPolicy()
+	policy.AuthorizedSources["signal-authority"] = true
+	if err := store.SetSignalPolicy(nervousPolicy(policy)); err != nil {
+		t.Fatalf("set policy: %v", err)
+	}
+	env := publishSignal(t, store, "sig-reload-1", LeaseRevoked, 1, now)
+	attest(t, store, env.ID, "att-reload-1", now)
+	if err := store.Close(); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+	reopened, err := nervous.Open(dir)
+	if err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+	t.Cleanup(func() { _ = reopened.Close() })
+	// The durable policy still authorizes the source without reconfiguration.
+	second := publishSignal(t, reopened, "sig-reload-2", LeaseRevoked, 2, now)
+	if second.ID != "sig-reload-2" {
+		t.Fatalf("second high-risk publish failed or returned wrong ID")
+	}
+	// Evidence and verification state survived the reopen.
+	observations, _, err := reopened.Observe(now.Add(time.Minute), nervous.DefaultFreshness)
+	if err != nil {
+		t.Fatalf("observe: %v", err)
+	}
+	verified := false
+	for _, observation := range observations {
+		if observation.ID == env.ID && observation.VerificationState == nervous.EvidenceVerified {
+			verified = true
+		}
+	}
+	if !verified {
+		t.Fatalf("verified evidence state did not persist across reopen")
+	}
+	deliveries, err := reopened.Deliver("worker", 10, now)
+	if err != nil {
+		t.Fatalf("deliver after reopen: %v", err)
+	}
+	found := false
+	for _, delivery := range deliveries {
+		if delivery.EventID == env.ID {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("verified delivery did not unblock after reopen")
+	}
+	_ = second
+}
+
+func TestSignalPolicyRequiresExplicitAuthorizedSources(t *testing.T) {
+	store, err := nervous.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	now := time.Now().UTC()
+	if err := store.RegisterNode(nervous.Node{ID: "signal-authority", KeyID: stringsRepeat("a", 64), Capabilities: []nervous.Capability{{Name: "signals", Version: "1.0.0"}}}, now); err != nil {
+		t.Fatalf("register authority: %v", err)
+	}
+	env, err := buildSignal("sig-auth-1", ReleaseAuthorized, 1, now)
+	if err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	// Default policy has no authorized sources; high-risk publication fails closed.
+	if _, err := store.Publish(env, now); !errors.Is(err, nervous.ErrUnauthorizedSignalSource) {
+		t.Fatalf("publish with default policy = %v, want ErrUnauthorizedSignalSource", err)
 	}
 }

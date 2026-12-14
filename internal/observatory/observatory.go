@@ -5,6 +5,7 @@
 package observatory
 
 import (
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -25,19 +26,27 @@ const (
 
 // Config configures an Observatory server.
 type Config struct {
-	StoreDir   string
-	Policy     time.Duration
-	PublicOnly bool
+	StoreDir       string
+	Policy         time.Duration
+	PublicOnly     bool
+	Store          *nervous.Store
+	OperatorToken  string
+	PublicToken    string
+	WorkspaceToken string
 }
 
 // Server is a read-only HTTP API over one nervous store.
 type Server struct {
-	store      *nervous.Store
-	policy     time.Duration
-	publicOnly bool
-	storeDir   string
-	mux        *http.ServeMux
-	started    time.Time
+	store          *nervous.Store
+	ownsStore      bool
+	operatorToken  string
+	publicToken    string
+	workspaceToken string
+	policy         time.Duration
+	publicOnly     bool
+	storeDir       string
+	mux            *http.ServeMux
+	started        time.Time
 }
 
 // New opens the store (exclusive ownership) and builds the routes.
@@ -45,23 +54,90 @@ func New(cfg Config) (*Server, error) {
 	if cfg.Policy <= 0 {
 		cfg.Policy = nervous.DefaultFreshness
 	}
-	store, err := nervous.Open(cfg.StoreDir)
-	if err != nil {
-		return nil, err
+	ownsStore := cfg.Store == nil
+	var store *nervous.Store
+	var err error
+	if ownsStore {
+		store, err = nervous.Open(cfg.StoreDir)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		store = cfg.Store
 	}
-	s := &Server{store: store, policy: cfg.Policy, publicOnly: cfg.PublicOnly, storeDir: cfg.StoreDir, started: time.Now().UTC()}
+	s := &Server{
+		store:          store,
+		ownsStore:      ownsStore,
+		operatorToken:  cfg.OperatorToken,
+		publicToken:    cfg.PublicToken,
+		workspaceToken: cfg.WorkspaceToken,
+		policy:         cfg.Policy,
+		publicOnly:     cfg.PublicOnly,
+		storeDir:       cfg.StoreDir,
+		started:        time.Now().UTC(),
+	}
 	s.routes()
 	return s, nil
 }
 
-// Handler returns the HTTP handler.
-func (s *Server) Handler() http.Handler { return s.mux }
+// Handler returns the HTTP handler with per-caller token enforcement.
+func (s *Server) Handler() http.Handler {
+	return s.authMiddleware(s.mux)
+}
+
+func (s *Server) authMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path := r.URL.Path
+		switch {
+		case path == "/v1/healthz":
+			next.ServeHTTP(w, r)
+		case strings.HasPrefix(path, "/v1/public/"):
+			if s.publicToken != "" && !s.validToken(r, s.publicToken) {
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "public token required"})
+				return
+			}
+			next.ServeHTTP(w, r)
+		case path == "/v1/workspace/observations" || path == "/v1/workspace/summary":
+			if s.workspaceToken == "" || !s.validToken(r, s.workspaceToken) {
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "workspace token required"})
+				return
+			}
+			next.ServeHTTP(w, r)
+		default:
+			// Operator endpoints require a token; an empty token is a
+			// misconfiguration, not an implicit bypass.
+			if s.operatorToken == "" || !s.validToken(r, s.operatorToken) {
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "operator token required"})
+				return
+			}
+			next.ServeHTTP(w, r)
+		}
+	})
+}
+
+func (s *Server) validToken(r *http.Request, expected string) bool {
+	authorization := r.Header.Get("Authorization")
+	const prefix = "Bearer "
+	if !strings.HasPrefix(authorization, prefix) {
+		return false
+	}
+	got := strings.TrimSpace(strings.TrimPrefix(authorization, prefix))
+	if got == "" || expected == "" {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(got), []byte(expected)) == 1
+}
 
 // Store returns the backing store for inspection.
 func (s *Server) Store() *nervous.Store { return s.store }
 
-// Close closes the store.
-func (s *Server) Close() error { return s.store.Close() }
+// Close closes the store when this server owns it.
+func (s *Server) Close() error {
+	if !s.ownsStore {
+		return nil
+	}
+	return s.store.Close()
+}
 
 func (s *Server) routes() {
 	mux := http.NewServeMux()
@@ -95,6 +171,16 @@ func (s *Server) routes() {
 			return s.observationPage(r, false)
 		}))
 	}
+	mux.HandleFunc("/v1/workspace/observations", s.handle(func(w http.ResponseWriter, r *http.Request) (any, error) {
+		return s.observationPage(r, false)
+	}))
+	mux.HandleFunc("/v1/workspace/summary", s.handle(func(w http.ResponseWriter, r *http.Request) (any, error) {
+		summary, err := s.store.Summary(time.Now().UTC())
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"schema": "aift.federation.nervous.summary.api.v1", "summary": summary}, nil
+	}))
 	mux.HandleFunc("/v1/public/observations", s.handle(func(w http.ResponseWriter, r *http.Request) (any, error) {
 		return s.observationPage(r, true)
 	}))

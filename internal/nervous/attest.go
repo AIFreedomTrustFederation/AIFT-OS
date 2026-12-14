@@ -1,7 +1,9 @@
 package nervous
 
 import (
+	"crypto/ecdsa"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -20,6 +22,12 @@ func eventContentDigest(e *Envelope) string {
 	copyEnvelope.ReceivedAt = time.Time{}
 	copyEnvelope.OccurredAt = time.Time{}
 	copyEnvelope.Subscribers = nil
+	// Verification metadata is not event content: recording an attestation
+	// must not change the digest that later attestations are bound to.
+	copyEnvelope.EvidenceState = ""
+	copyEnvelope.VerifiedAt = time.Time{}
+	copyEnvelope.AttestationID = ""
+	copyEnvelope.EvidenceReason = ""
 	data, err := json.Marshal(copyEnvelope)
 	if err != nil {
 		return ""
@@ -76,6 +84,25 @@ func (s *Store) RecordAttestation(input AttestationInput, now time.Time) (*Attes
 	if got := eventContentDigest(event); got != input.EventDigest {
 		return nil, fmt.Errorf("%w: got %s, want %s", ErrDigestMismatch, got, input.EventDigest)
 	}
+	// Bind the attestation to proof of the verifier's private key and reject
+	// producer self-attestation explicitly. A key fingerprint alone is not
+	// possession proof. The hook is test-only and nil in production, so the
+	// production path always requires an embedded key pair and signature.
+	if input.PublicKey == nil || input.Signature == nil {
+		if s.attestationSignHook != nil {
+			var err error
+			input, err = s.attestationSignHook(input)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	if input.VerifierNode == event.Source {
+		return nil, ErrSelfAttestation
+	}
+	if err := verifyAttestationProof(input); err != nil {
+		return nil, err
+	}
 	for _, existingID := range s.attestationsByEvent[event.ID] {
 		existing := s.attestations[existingID]
 		if existing.VerifierNode == input.VerifierNode {
@@ -93,6 +120,8 @@ func (s *Store) RecordAttestation(input AttestationInput, now time.Time) (*Attes
 		VerifierKeyID: input.VerifierKeyID,
 		Method:        input.Method,
 		EventDigest:   input.EventDigest,
+		PublicKey:     input.PublicKey,
+		Signature:     input.Signature,
 		ObservedAt:    input.ObservedAt.UTC(),
 		Note:          input.Note,
 	}
@@ -101,7 +130,39 @@ func (s *Store) RecordAttestation(input AttestationInput, now time.Time) (*Attes
 	}
 	s.attestations[attestation.ID] = attestation
 	s.attestationsByEvent[attestation.EventID] = append(s.attestationsByEvent[attestation.EventID], attestation.ID)
+	if err := s.applyEvidenceLocked(event, attestation.ID, EvidenceVerified, now, "independent-attestation"); err != nil {
+		return nil, err
+	}
 	return attestation, nil
+}
+
+// verifyAttestationProof checks that the attestation carries the verifier's
+// public key, that the key fingerprint matches the enrolled KeyID, and that
+// the signature validates over the exact event content digest.
+func verifyAttestationProof(input AttestationInput) error {
+	if len(input.PublicKey) == 0 || len(input.Signature) == 0 {
+		return fmt.Errorf("%w: public key and signature are required", ErrAttestationInvalid)
+	}
+	parsed, err := x509.ParsePKIXPublicKey(input.PublicKey)
+	if err != nil {
+		return fmt.Errorf("%w: parse public key: %w", ErrAttestationInvalid, err)
+	}
+	key, ok := parsed.(*ecdsa.PublicKey)
+	if !ok {
+		return fmt.Errorf("%w: attestation key is not ECDSA", ErrAttestationInvalid)
+	}
+	digest, err := hex.DecodeString(input.EventDigest)
+	if err != nil || len(digest) != sha256.Size {
+		return fmt.Errorf("%w: digest must be 32 bytes", ErrAttestationInvalid)
+	}
+	if !ecdsa.VerifyASN1(key, digest, input.Signature) {
+		return fmt.Errorf("%w: signature does not match event digest", ErrAttestationInvalid)
+	}
+	sum := sha256.Sum256(input.PublicKey)
+	if hex.EncodeToString(sum[:]) != input.VerifierKeyID {
+		return fmt.Errorf("%w: public key fingerprint does not match enrolled key id", ErrVerifierInvalid)
+	}
+	return nil
 }
 
 // Attestations returns the independent attestations recorded for an event,
