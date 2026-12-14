@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"bytes"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -9,11 +10,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/nervous"
+	obsapi "github.com/AIFreedomTrustFederation/AIFT-OS/internal/observatory"
 )
 
 type testEnv struct {
@@ -23,6 +28,7 @@ type testEnv struct {
 	keys           map[string]*ecdsa.PrivateKey
 	addr           string
 	revocationPath string
+	storeDir       string
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -78,7 +84,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	go srv.Serve()
 	t.Cleanup(func() { _ = srv.Close() })
 
-	return &testEnv{ca: ca, server: srv, certs: certs, keys: keys, addr: srv.Addr(), revocationPath: filepath.Join(base, "revoked.json")}
+	return &testEnv{ca: ca, server: srv, certs: certs, keys: keys, addr: srv.Addr(), revocationPath: filepath.Join(base, "revoked.json"), storeDir: storeDir}
 }
 
 func certFor(t *testing.T, cert tls.Certificate) *x509.Certificate {
@@ -257,6 +263,241 @@ func TestCrossNodeLifecycleAndInterruption(t *testing.T) {
 	}
 	if report := env.server.Store().Verify(); report.Status != "ok" {
 		t.Fatalf("verify = %+v", report)
+	}
+}
+
+func TestTransportScopedSubscriptions(t *testing.T) {
+	env := newTestEnv(t)
+	a := env.client(t, "node-a")
+	b := env.client(t, "node-b")
+	env.subscribe(t, a, 64, 3)
+	if _, err := b.Subscribe(nervous.Subscription{
+		MaxPending:   64,
+		MaxAttempts:  3,
+		Topics:       []string{"cortex.objective.*"},
+		Visibilities: []nervous.Visibility{nervous.VisibilityPublic},
+	}); err != nil {
+		t.Fatalf("scoped subscribe: %v", err)
+	}
+
+	if _, err := a.Publish(testEnvelope("scope-1", "node-a", 1, nervous.VisibilityPublic)); err != nil {
+		t.Fatalf("publish scope-1: %v", err)
+	}
+	// Scope-2 matches the topic but is private, so node-b must not receive it.
+	if _, err := a.Publish(testEnvelope("scope-2", "node-a", 2, nervous.VisibilityPrivate)); err != nil {
+		t.Fatalf("publish scope-2: %v", err)
+	}
+	// Scope-3 is public but outside the subscribed topic, so node-b must not receive it.
+	scope3 := testEnvelope("scope-3", "node-a", 3, nervous.VisibilityPublic)
+	scope3.Topic = "cortex.telemetry"
+	if _, err := a.Publish(scope3); err != nil {
+		t.Fatalf("publish scope-3: %v", err)
+	}
+
+	bDeliveries, err := b.Deliver(10)
+	if err != nil {
+		t.Fatalf("b deliver: %v", err)
+	}
+	if len(bDeliveries) != 1 || bDeliveries[0].EventID != "scope-1" {
+		t.Fatalf("b received %+v, want only scope-1", bDeliveries)
+	}
+	aDeliveries, err := a.Deliver(10)
+	if err != nil {
+		t.Fatalf("a deliver: %v", err)
+	}
+	if len(aDeliveries) != 3 {
+		t.Fatalf("a received %d deliveries, want 3", len(aDeliveries))
+	}
+	for _, id := range []string{"scope-1", "scope-2", "scope-3"} {
+		if err := a.Ack(id); err != nil {
+			t.Fatalf("ack %s: %v", id, err)
+		}
+	}
+	if err := b.Ack("scope-1"); err != nil {
+		t.Fatalf("ack b scope-1: %v", err)
+	}
+	summary, err := env.server.Store().Summary(time.Now().UTC())
+	if err != nil {
+		t.Fatalf("summary: %v", err)
+	}
+	if summary.Pending != 0 || summary.DeadLetters != 0 {
+		t.Fatalf("summary = %+v, want no pending or dead letters", summary)
+	}
+}
+
+func TestTransportRejectsOversizedFrame(t *testing.T) {
+	env := newTestEnv(t)
+	a := env.client(t, "node-a")
+	big := testEnvelope("oversized", "node-a", 1, nervous.VisibilityPublic)
+	big.Payload = json.RawMessage(`{"pad":"` + strings.Repeat("a", 600<<10) + `"}`)
+	writeErr := writeFrame(a.writer, Frame{Type: publishFrame, Envelope: big, Seq: 2})
+	if writeErr == nil {
+		if err := a.writer.Flush(); err != nil {
+			writeErr = err
+		}
+	}
+	if writeErr == nil {
+		// The server closes when the frame exceeds its bound; either the write
+		// or the read fails, and never a successful application response.
+		if _, err := readFrame(a.conn, 1<<20); err == nil {
+			t.Fatalf("oversized frame was accepted")
+		}
+	}
+}
+
+func fetchJSON(t *testing.T, url string) map[string]any {
+	t.Helper()
+	resp, err := http.Get(url)
+	if err != nil {
+		t.Fatalf("GET %s: %v", url, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET %s: status %d", url, resp.StatusCode)
+	}
+	var value map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&value); err != nil {
+		t.Fatalf("decode %s: %v", url, err)
+	}
+	return value
+}
+
+func TestCrossNodeLifecycleScopedObservatory(t *testing.T) {
+	env := newTestEnv(t)
+	a := env.client(t, "node-a")
+	b := env.client(t, "node-b")
+	env.subscribe(t, a, 64, 3)
+	if _, err := b.Subscribe(nervous.Subscription{
+		MaxPending:   64,
+		MaxAttempts:  3,
+		Topics:       []string{"cortex.objective.*"},
+		Visibilities: []nervous.Visibility{nervous.VisibilityPublic},
+	}); err != nil {
+		t.Fatalf("scoped subscribe: %v", err)
+	}
+
+	if _, err := a.Publish(testEnvelope("e2e-1", "node-a", 1, nervous.VisibilityPublic)); err != nil {
+		t.Fatalf("publish e2e-1: %v", err)
+	}
+	if _, err := a.Publish(testEnvelope("e2e-2", "node-a", 2, nervous.VisibilityPrivate)); err != nil {
+		t.Fatalf("publish e2e-2: %v", err)
+	}
+	if _, err := b.Publish(testEnvelope("e2e-3", "node-b", 1, nervous.VisibilityOrganization)); err != nil {
+		t.Fatalf("publish e2e-3: %v", err)
+	}
+
+	bDeliveries, err := b.Deliver(10)
+	if err != nil || len(bDeliveries) != 1 || bDeliveries[0].EventID != "e2e-1" {
+		t.Fatalf("b deliveries = %+v, %v", bDeliveries, err)
+	}
+	if err := b.Ack("e2e-1"); err != nil {
+		t.Fatalf("ack b e2e-1: %v", err)
+	}
+	aDeliveries, err := a.Deliver(10)
+	if err != nil || len(aDeliveries) != 3 {
+		t.Fatalf("a deliveries = %d, %v", len(aDeliveries), err)
+	}
+	for _, d := range aDeliveries {
+		if err := a.Ack(d.EventID); err != nil {
+			t.Fatalf("ack a %s: %v", d.EventID, err)
+		}
+	}
+	if bDeliveries, err := b.Deliver(10); err != nil || len(bDeliveries) != 0 {
+		t.Fatalf("b received out-of-scope deliveries: %+v, %v", bDeliveries, err)
+	}
+
+	// Interrupt A before acking a new event, reconnect, and prove at-least-once
+	// redelivery with idempotent application.
+	if err := a.Close(); err != nil {
+		t.Fatalf("close a: %v", err)
+	}
+	a2 := env.client(t, "node-a")
+	if _, err := a2.Publish(testEnvelope("e2e-4", "node-a", 3, nervous.VisibilityPublic)); err != nil {
+		t.Fatalf("publish e2e-4: %v", err)
+	}
+	first, err := a2.Deliver(10)
+	if err != nil || len(first) != 1 || first[0].EventID != "e2e-4" {
+		t.Fatalf("first e2e-4 delivery = %+v, %v", first, err)
+	}
+	if err := a2.Close(); err != nil {
+		t.Fatalf("close a2: %v", err)
+	}
+	a3 := env.client(t, "node-a")
+	redelivered, err := a3.Deliver(10)
+	if err != nil || len(redelivered) != 1 || redelivered[0].EventID != "e2e-4" {
+		t.Fatalf("redelivered e2e-4 = %+v, %v", redelivered, err)
+	}
+	applied := map[string]bool{}
+	for _, d := range append(first, redelivered...) {
+		if applied[d.EventID] {
+			continue
+		}
+		applied[d.EventID] = true
+		if err := a3.Ack(d.EventID); err != nil {
+			t.Fatalf("ack e2e-4: %v", err)
+		}
+	}
+	if len(applied) != 1 {
+		t.Fatalf("idempotent effects = %d, want 1", len(applied))
+	}
+	// The scoped subscriber also receives the public objective, then must drain it.
+	if deliveries, err := b.Deliver(10); err != nil || len(deliveries) != 1 || deliveries[0].EventID != "e2e-4" {
+		t.Fatalf("b deliveries = %+v, %v", deliveries, err)
+	} else if err := b.Ack("e2e-4"); err != nil {
+		t.Fatalf("ack b e2e-4: %v", err)
+	}
+	summary, err := env.server.Store().Summary(time.Now().UTC())
+	if err != nil {
+		t.Fatalf("summary: %v", err)
+	}
+	if summary.Pending != 0 || summary.DeadLetters != 0 || summary.Events != 4 {
+		t.Fatalf("summary = %+v, want 4 events with no pending/dead", summary)
+	}
+
+	// The read-only Observatory exposes the same accepted facts: public tokens
+	// only, operator identifiers retained.
+	if err := env.server.Close(); err != nil {
+		t.Fatalf("close transport server: %v", err)
+	}
+	obs, err := obsapi.New(obsapi.Config{StoreDir: env.storeDir, Policy: time.Hour})
+	if err != nil {
+		t.Fatalf("observatory: %v", err)
+	}
+	defer func() { _ = obs.Close() }()
+	ts := httptest.NewServer(obs.Handler())
+	defer ts.Close()
+
+	public := fetchJSON(t, ts.URL+"/v1/public/observations?limit=100")
+	publicObs := public["observations"].([]any)
+	if len(publicObs) != 2 {
+		t.Fatalf("public observations = %d, want 2 (e2e-1, e2e-4)", len(publicObs))
+	}
+	publicEncoded, _ := json.Marshal(public)
+	for _, forbidden := range []string{"e2e-2", "e2e-3", "node-a", "node-b", "PRIVATE", "ORGANIZATION"} {
+		if bytes.Contains(publicEncoded, []byte(forbidden)) {
+			t.Fatalf("public projection leaked %q", forbidden)
+		}
+	}
+	for _, raw := range publicObs {
+		observation := raw.(map[string]any)
+		if len(observation["id"].(string)) != 32 {
+			t.Fatalf("public id %v is not a token", observation["id"])
+		}
+	}
+	operator := fetchJSON(t, ts.URL+"/v1/observations?limit=100")
+	operatorObs := operator["observations"].([]any)
+	if len(operatorObs) != 4 {
+		t.Fatalf("operator observations = %d, want 4", len(operatorObs))
+	}
+	operatorEncoded, _ := json.Marshal(operator)
+	for _, required := range []string{"e2e-2", "e2e-3", "node-a", "node-b"} {
+		if !bytes.Contains(operatorEncoded, []byte(required)) {
+			t.Fatalf("operator projection missing %q", required)
+		}
+	}
+	status := fetchJSON(t, ts.URL+"/v1/status")
+	if status["verify"].(map[string]any)["status"] != "ok" {
+		t.Fatalf("verify status = %v", status["verify"])
 	}
 }
 
