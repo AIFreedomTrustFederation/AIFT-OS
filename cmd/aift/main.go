@@ -115,6 +115,7 @@ func commands() []Command {
 		{"apps", "Discover and inspect truthful AIFT app manifests.", "aift apps <list|inspect|launch>", nil, "active", runApps},
 		{"help", "Show available commands.", "aift help", []string{"--help", "-h"}, "active", runHelp},
 		{"status", "Inspect the real local repository status.", "aift status", []string{"doctor"}, "active", runStatus},
+		{"monolithic0de", "Native coordination module (ULP-001 leases, recovery, audit).", "aift monolithic0de status", nil, "active", runMonolithic0de},
 		{"verify", "Run real local bootstrap verification checks.", "aift verify", []string{"check"}, "active", runVerify},
 		{"registry", "Print command registry as JSON.", "aift registry", []string{"commands"}, "active", runRegistry},
 		{"bootstrap", "Print federation bootstrap discovery JSON.", "aift bootstrap", nil, "active", runBootstrap},

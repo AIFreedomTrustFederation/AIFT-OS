@@ -1,0 +1,352 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/monolithic0de"
+)
+
+const monolithic0deVersion = "0.1.0"
+
+// m0SplitDir extracts --dir DIR / --dir=DIR (or AIFT_MONOLITHIC0DE_DIR) from
+// the arguments and returns the remaining positional/flag arguments.
+func m0SplitDir(args []string) (string, []string) {
+	dir := os.Getenv("AIFT_MONOLITHIC0DE_DIR")
+	out := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "--dir" && i+1 < len(args):
+			dir = args[i+1]
+			i++
+		case strings.HasPrefix(a, "--dir="):
+			dir = strings.TrimPrefix(a, "--dir=")
+		default:
+			out = append(out, a)
+		}
+	}
+	if dir == "" {
+		dir = "monolithic0de-state"
+	}
+	return dir, out
+}
+
+func m0Flags(args []string) (map[string]string, []string) {
+	flags := map[string]string{}
+	var pos []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if !strings.HasPrefix(a, "--") {
+			pos = append(pos, a)
+			continue
+		}
+		if eq := strings.Index(a, "="); eq >= 0 {
+			flags[a[:eq]] = a[eq+1:]
+			continue
+		}
+		if i+1 < len(args) && !strings.HasPrefix(args[i+1], "--") {
+			flags[a] = args[i+1]
+			i++
+			continue
+		}
+		flags[a] = "true"
+	}
+	return flags, pos
+}
+
+func m0Open(args []string) (*monolithic0de.Store, string, error) {
+	dir, _ := m0SplitDir(args)
+	s, err := monolithic0de.Open(dir, nil)
+	if err != nil {
+		return nil, dir, err
+	}
+	return s, dir, nil
+}
+
+func m0Need(flags map[string]string, names ...string) (string, error) {
+	for _, n := range names {
+		if v := strings.TrimSpace(flags["--"+n]); v != "" {
+			return v, nil
+		}
+	}
+	return "", fmt.Errorf("missing --%s", names[0])
+}
+
+func m0Duration(flags map[string]string, name string, def time.Duration) (time.Duration, error) {
+	v := flags["--"+name]
+	if v == "" || v == "true" {
+		return def, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		return 0, fmt.Errorf("--%s must be a duration (e.g. 600s): %w", name, err)
+	}
+	return d, nil
+}
+
+func m0Int(flags map[string]string, name string, def int) (int, error) {
+	v := flags["--"+name]
+	if v == "" || v == "true" {
+		return def, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return 0, fmt.Errorf("--%s must be an integer: %w", name, err)
+	}
+	return n, nil
+}
+
+func runMonolithic0de(args []string) error {
+	if len(args) == 0 {
+		return m0Usage()
+	}
+	sub := args[0]
+	rest := args[1:]
+	switch sub {
+	case "status":
+		s, dir, err := m0Open(rest)
+		if err != nil {
+			return err
+		}
+		st, err := s.Status()
+		if err != nil {
+			return err
+		}
+		return printJSON(map[string]any{
+			"module":                    "monolithic0de",
+			"version":                   monolithic0deVersion,
+			"ulpStandardSeconds":        int(monolithic0de.StandardLease / time.Second),
+			"storePath":                 dir,
+			"status":                    st,
+			"capabilities":              []string{"lease acquire", "lease inspect", "lease renew", "lease release", "lease check", "recover", "audit"},
+			"notEnabledInThisIncrement": []string{"distributed consensus/replication", "work queue", "identity integration", "UXI", "Compose install/upgrade/rollback"},
+		})
+	case "node":
+		if len(rest) == 0 || rest[0] != "list" {
+			return fmt.Errorf("usage: aift monolithic0de node list [--dir DIR]")
+		}
+		s, dir, err := m0Open(rest[1:])
+		if err != nil {
+			return err
+		}
+		st, err := s.Status()
+		if err != nil {
+			return err
+		}
+		// The local node identity is real; the remote registry is not enabled
+		// in this increment and is reported empty rather than simulated.
+		return printJSON(map[string]any{
+			"module":  "monolithic0de",
+			"version": monolithic0deVersion,
+			"local":   map[string]any{"node": st.Node, "storePath": dir},
+			"remote":  []any{},
+			"note":    "remote node registry not enabled in this increment; no simulated nodes",
+		})
+	case "lease":
+		if len(rest) == 0 {
+			return fmt.Errorf("usage: aift monolithic0de lease <acquire|inspect|renew|release|check> ...")
+		}
+		return m0Lease(rest[0], rest[1:])
+	case "recover":
+		s, dir, err := m0Open(rest)
+		if err != nil {
+			return err
+		}
+		report, err := s.Recover()
+		if err != nil {
+			return err
+		}
+		return printJSON(map[string]any{"module": "monolithic0de", "version": monolithic0deVersion, "report": report, "storePath": dir})
+	case "audit":
+		s, dir, err := m0Open(rest)
+		if err != nil {
+			return err
+		}
+		flags, _ := m0Flags(rest)
+		limit := 50
+		if v := flags["--limit"]; v != "" && v != "true" {
+			if n, err := strconv.Atoi(v); err == nil {
+				limit = n
+			}
+		}
+		entries, err := s.Audit(limit)
+		if err != nil {
+			return err
+		}
+		verifyErr := s.VerifyAudit()
+		return printJSON(map[string]any{
+			"module":        "monolithic0de",
+			"version":       monolithic0deVersion,
+			"storePath":     dir,
+			"auditVerified": verifyErr == nil,
+			"auditHead": func() string {
+				if len(entries) > 0 {
+					return entries[len(entries)-1].Hash
+				}
+				return ""
+			}(),
+			"entries": entries,
+		})
+	case "work":
+		return fmt.Errorf("work queue is not enabled in this increment (ULP-001 leases are); see the increment ledger")
+	case "help", "--help", "-h":
+		return m0Usage()
+	default:
+		return fmt.Errorf("unknown monolithic0de subcommand %q (see: aift monolithic0de help)", sub)
+	}
+}
+
+func m0Usage() error {
+	return printJSON(map[string]any{
+		"module":             "monolithic0de",
+		"version":            monolithic0deVersion,
+		"ulpStandardSeconds": int(monolithic0de.StandardLease / time.Second),
+		"commands": []string{
+			"status",
+			"node list",
+			"lease acquire --holder H --scope S --revision R [--request-id ID] [--ttl 600s] [--max-renewals N] [--max-lifetime 1h]",
+			"lease inspect --id ID",
+			"lease renew --id ID --holder H --fencing N [--request-id ID] [--ttl 600s]",
+			"lease release --id ID --holder H --fencing N [--request-id ID]",
+			"lease check --id ID --holder H --fencing N --scope S --revision R",
+			"recover [--dir DIR]",
+			"audit [--limit N] [--dir DIR]",
+			"work discover|claim|execute|verify|complete (not enabled in this increment)",
+		},
+		"note": "Read-only commands (status, node list, inspect, audit) do not require a lease. Every protected mutation must pass lease check at the mutation boundary.",
+	})
+}
+
+func m0Lease(sub string, args []string) error {
+	flags, _ := m0Flags(args)
+	s, _, err := m0Open(args)
+	if err != nil {
+		return err
+	}
+	switch sub {
+	case "acquire":
+		holder, err := m0Need(flags, "holder")
+		if err != nil {
+			return err
+		}
+		scope, err := m0Need(flags, "scope")
+		if err != nil {
+			return err
+		}
+		rev, err := m0Need(flags, "revision")
+		if err != nil {
+			return err
+		}
+		ttl, err := m0Duration(flags, "ttl", 0)
+		if err != nil {
+			return err
+		}
+		maxRenewals, err := m0Int(flags, "max-renewals", 0)
+		if err != nil {
+			return err
+		}
+		maxLifetime, err := m0Duration(flags, "max-lifetime", 0)
+		if err != nil {
+			return err
+		}
+		l, result, err := s.Acquire(monolithic0de.AcquireRequest{
+			RequestID:   flags["--request-id"],
+			Holder:      holder,
+			Scope:       scope,
+			Revision:    rev,
+			TTL:         ttl,
+			MaxRenewals: maxRenewals,
+			MaxLifetime: maxLifetime,
+		})
+		if err != nil {
+			return err
+		}
+		return printJSON(map[string]any{"module": "monolithic0de", "version": monolithic0deVersion, "result": result, "lease": l})
+	case "inspect":
+		id, err := m0Need(flags, "id")
+		if err != nil {
+			return err
+		}
+		l, err := s.Inspect(id)
+		if err != nil {
+			return err
+		}
+		return printJSON(map[string]any{"module": "monolithic0de", "version": monolithic0deVersion, "lease": l})
+	case "renew":
+		id, err := m0Need(flags, "id")
+		if err != nil {
+			return err
+		}
+		holder, err := m0Need(flags, "holder")
+		if err != nil {
+			return err
+		}
+		fencing, err := strconv.ParseInt(flags["--fencing"], 10, 64)
+		if err != nil {
+			return fmt.Errorf("--fencing must be an integer")
+		}
+		ttl, err := m0Duration(flags, "ttl", 0)
+		if err != nil {
+			return err
+		}
+		l, err := s.Renew(monolithic0de.RenewRequest{RequestID: flags["--request-id"], LeaseID: id, Holder: holder, Fencing: fencing, TTL: ttl})
+		if err != nil {
+			return err
+		}
+		return printJSON(map[string]any{"module": "monolithic0de", "version": monolithic0deVersion, "lease": l})
+	case "release":
+		id, err := m0Need(flags, "id")
+		if err != nil {
+			return err
+		}
+		holder, err := m0Need(flags, "holder")
+		if err != nil {
+			return err
+		}
+		fencing, err := strconv.ParseInt(flags["--fencing"], 10, 64)
+		if err != nil {
+			return fmt.Errorf("--fencing must be an integer")
+		}
+		l, err := s.Release(monolithic0de.ReleaseRequest{RequestID: flags["--request-id"], LeaseID: id, Holder: holder, Fencing: fencing})
+		if err != nil {
+			return err
+		}
+		return printJSON(map[string]any{"module": "monolithic0de", "version": monolithic0deVersion, "lease": l})
+	case "check":
+		id, err := m0Need(flags, "id")
+		if err != nil {
+			return err
+		}
+		holder, err := m0Need(flags, "holder")
+		if err != nil {
+			return err
+		}
+		fencing, err := strconv.ParseInt(flags["--fencing"], 10, 64)
+		if err != nil {
+			return fmt.Errorf("--fencing must be an integer")
+		}
+		scope, err := m0Need(flags, "scope")
+		if err != nil {
+			return err
+		}
+		rev, err := m0Need(flags, "revision")
+		if err != nil {
+			return err
+		}
+		d, err := s.CheckMutation(monolithic0de.MutationRequest{LeaseID: id, Holder: holder, Fencing: fencing, Scope: scope, Revision: rev})
+		if err != nil {
+			return err
+		}
+		if !d.Allowed {
+			_ = printJSON(map[string]any{"allowed": false, "reason": d.Reason, "lease": d.Lease})
+			return fmt.Errorf("mutation denied: %s", d.Reason)
+		}
+		return printJSON(map[string]any{"allowed": true, "lease": d.Lease})
+	default:
+		return fmt.Errorf("unknown lease subcommand %q", sub)
+	}
+}

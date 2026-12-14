@@ -1,0 +1,770 @@
+// Package monolithic0de implements the Monolithic0de native coordination module
+// and ULP-001 (Universal Lease Protocol): durable, scope-bound, fenced leases
+// with bounded renewal, expiry and recovery, idempotent acquisition, replay
+// resistance, an append-only audit chain, and a mutation boundary that rejects
+// unauthorized, stale, expired or incorrectly scoped work.
+//
+// The lease is a machine-enforced authorization prerequisite. Read-only
+// inspection/status does not require a lease; every protected mutation must
+// present a valid, unexpired, correctly scoped lease whose fencing token equals
+// the current scope fencing token at the mutation boundary.
+package monolithic0de
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+)
+
+const (
+	// StandardLease is the ULP-001 standard lease duration: exactly 600 seconds.
+	StandardLease      = 600 * time.Second
+	DefaultMaxRenewals = 3
+	DefaultMaxLifetime = 3600 * time.Second
+	StateVersion       = 1
+)
+
+var (
+	ErrInvalidRequest   = errors.New("monolithic0de: invalid request")
+	ErrScopeBusy        = errors.New("monolithic0de: scope busy")
+	ErrLeaseNotFound    = errors.New("monolithic0de: lease not found")
+	ErrLeaseNotActive   = errors.New("monolithic0de: lease not active")
+	ErrExpired          = errors.New("monolithic0de: lease expired")
+	ErrStaleFencing     = errors.New("monolithic0de: stale fencing token")
+	ErrHolderMismatch   = errors.New("monolithic0de: holder mismatch")
+	ErrScopeMismatch    = errors.New("monolithic0de: scope mismatch")
+	ErrRevisionMismatch = errors.New("monolithic0de: revision mismatch")
+	ErrRenewalsExceeded = errors.New("monolithic0de: renewal limit exceeded")
+	ErrLifetimeExceeded = errors.New("monolithic0de: maximum lease lifetime exceeded")
+	ErrConflict         = errors.New("monolithic0de: request replay with different parameters")
+	ErrStoreBusy        = errors.New("monolithic0de: store busy")
+	ErrCorrupt          = errors.New("monolithic0de: corrupt store")
+)
+
+type State struct {
+	Version      int                 `json:"version"`
+	Leases       map[string]*Lease   `json:"leases"`
+	ScopeFencing map[string]int64    `json:"scopeFencing"`
+	Requests     map[string]*Request `json:"requests"`
+	Audit        []AuditEntry        `json:"audit"`
+	Seq          int64               `json:"seq"`
+	Chain        string              `json:"chain"`
+}
+
+type Lease struct {
+	ID          string        `json:"id"`
+	Holder      string        `json:"holder"`
+	Scope       string        `json:"scope"`
+	Revision    string        `json:"revision"`
+	Fencing     int64         `json:"fencing"`
+	IssuedAt    time.Time     `json:"issuedAt"`
+	ExpiresAt   time.Time     `json:"expiresAt"`
+	Renewals    int           `json:"renewals"`
+	MaxRenewals int           `json:"maxRenewals"`
+	MaxLifetime time.Duration `json:"maxLifetime"`
+	State       string        `json:"state"` // active|expired|released|superseded
+	RequestID   string        `json:"requestId,omitempty"`
+	CreatedAt   time.Time     `json:"createdAt"`
+	UpdatedAt   time.Time     `json:"updatedAt"`
+	Reason      string        `json:"reason,omitempty"`
+}
+
+type Request struct {
+	Action   string    `json:"action"` // acquire|renew|release
+	LeaseID  string    `json:"leaseId,omitempty"`
+	Holder   string    `json:"holder,omitempty"`
+	Scope    string    `json:"scope,omitempty"`
+	Revision string    `json:"revision,omitempty"`
+	At       time.Time `json:"at"`
+}
+
+type AuditEntry struct {
+	Seq       int64     `json:"seq"`
+	TS        time.Time `json:"ts"`
+	Action    string    `json:"action"`
+	LeaseID   string    `json:"leaseId,omitempty"`
+	Holder    string    `json:"holder,omitempty"`
+	Scope     string    `json:"scope,omitempty"`
+	Revision  string    `json:"revision,omitempty"`
+	Fencing   int64     `json:"fencing,omitempty"`
+	RequestID string    `json:"requestId,omitempty"`
+	Result    string    `json:"result"`
+	Detail    string    `json:"detail,omitempty"`
+	PrevHash  string    `json:"prevHash"`
+	Hash      string    `json:"hash"`
+}
+
+type AcquireRequest struct {
+	RequestID   string        `json:"requestId"`
+	Holder      string        `json:"holder"`
+	Scope       string        `json:"scope"`
+	Revision    string        `json:"revision"`
+	TTL         time.Duration `json:"ttl,omitempty"`
+	MaxRenewals int           `json:"maxRenewals,omitempty"`
+	MaxLifetime time.Duration `json:"maxLifetime,omitempty"`
+}
+
+type RenewRequest struct {
+	RequestID string
+	LeaseID   string
+	Holder    string
+	Fencing   int64
+	TTL       time.Duration
+}
+
+type ReleaseRequest struct {
+	RequestID string
+	LeaseID   string
+	Holder    string
+	Fencing   int64
+}
+
+type MutationRequest struct {
+	LeaseID  string `json:"leaseId"`
+	Holder   string `json:"holder"`
+	Fencing  int64  `json:"fencing"`
+	Scope    string `json:"scope"`
+	Revision string `json:"revision"`
+}
+
+type MutationDecision struct {
+	Allowed bool   `json:"allowed"`
+	Lease   *Lease `json:"lease,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+type Status struct {
+	Initialized  bool   `json:"initialized"`
+	Leases       int    `json:"leases"`
+	ActiveNow    int    `json:"activeNow"`
+	Expired      int    `json:"expired"`
+	Released     int    `json:"released"`
+	Scopes       int    `json:"scopes"`
+	AuditEntries int    `json:"auditEntries"`
+	AuditHead    string `json:"auditHead"`
+	Node         string `json:"node"`
+	StorePath    string `json:"storePath"`
+}
+
+type RecoveryReport struct {
+	At        time.Time `json:"at"`
+	Expired   int       `json:"expired"`
+	Active    int       `json:"active"`
+	Released  int       `json:"released"`
+	Other     int       `json:"other"`
+	Scopes    int       `json:"scopes"`
+	AuditHead string    `json:"auditHead"`
+}
+
+type Store struct {
+	mu        sync.Mutex
+	dir       string
+	now       func() time.Time
+	lockPath  string
+	statePath string
+}
+
+func Open(dir string, now func() time.Time) (*Store, error) {
+	if now == nil {
+		now = time.Now
+	}
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
+	}
+	info, statErr := os.Stat(dir)
+	if statErr != nil || !info.IsDir() {
+		return nil, fmt.Errorf("%w: directory not found or not a directory", ErrCorrupt)
+	}
+	if info.Mode().Perm()&0o077 != 0 {
+		if err := os.Chmod(dir, 0700); err != nil {
+			return nil, fmt.Errorf("%w: cannot restrict directory permissions", ErrCorrupt)
+		}
+	}
+	s := &Store{dir: dir, now: now, lockPath: filepath.Join(dir, "lock"), statePath: filepath.Join(dir, "state.json")}
+	if _, err := os.Stat(s.statePath); errors.Is(err, os.ErrNotExist) {
+		if err := s.mutate(func(st *State) error { return nil }); err != nil {
+			return nil, err
+		}
+	} else if err != nil {
+		return nil, err
+	}
+	if _, err := s.readState(); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+func newState() *State {
+	sum := sha256.Sum256([]byte("aift-monolithic0de-genesis"))
+	return &State{
+		Version:      StateVersion,
+		Leases:       map[string]*Lease{},
+		ScopeFencing: map[string]int64{},
+		Requests:     map[string]*Request{},
+		Audit:        []AuditEntry{},
+		Seq:          0,
+		Chain:        hex.EncodeToString(sum[:]),
+	}
+}
+
+func (s *Store) readState() (*State, error) {
+	data, err := os.ReadFile(s.statePath)
+	if errors.Is(err, os.ErrNotExist) {
+		return newState(), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var st State
+	if err := json.Unmarshal(data, &st); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrCorrupt, err)
+	}
+	if st.Version != StateVersion || st.Leases == nil || st.ScopeFencing == nil || st.Requests == nil {
+		return nil, ErrCorrupt
+	}
+	if st.Audit == nil {
+		st.Audit = []AuditEntry{}
+	}
+	return &st, nil
+}
+
+func (s *Store) writeState(st *State) error {
+	st.Version = StateVersion
+	data, err := json.MarshalIndent(st, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := fmt.Sprintf("%s.tmp-%d", s.statePath, time.Now().UnixNano())
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		os.Remove(tmp)
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		os.Remove(tmp)
+		return err
+	}
+	if err := f.Close(); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if err := os.Rename(tmp, s.statePath); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if d, err := os.Open(s.dir); err == nil {
+		_ = d.Sync()
+		_ = d.Close()
+	}
+	return nil
+}
+
+// lock serializes writers across processes. The in-process mutex additionally
+// serializes goroutines. A stale lock (hard kill) is taken over after 30s.
+func (s *Store) lock() error {
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		f, err := os.OpenFile(s.lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if err == nil {
+			_, _ = fmt.Fprintf(f, "%d %d\n", os.Getpid(), time.Now().UnixNano())
+			_ = f.Close()
+			return nil
+		}
+		if !errors.Is(err, os.ErrExist) {
+			return err
+		}
+		if info, err := os.Stat(s.lockPath); err == nil && time.Since(info.ModTime()) > 30*time.Second {
+			_ = os.Remove(s.lockPath)
+			continue
+		}
+		if time.Now().After(deadline) {
+			return ErrStoreBusy
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func (s *Store) unlock() { _ = os.Remove(s.lockPath) }
+
+// mutate serializes, reloads the authoritative state from disk, applies fn and
+// persists atomically (temp + fsync + rename + directory fsync).
+func (s *Store) mutate(fn func(*State) error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.lock(); err != nil {
+		return err
+	}
+	defer s.unlock()
+	st, err := s.readState()
+	if err != nil {
+		return err
+	}
+	if err := fn(st); err != nil {
+		return err
+	}
+	return s.writeState(st)
+}
+
+func newID() string {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic(err)
+	}
+	return hex.EncodeToString(b[:])
+}
+
+func auditHash(e AuditEntry) string {
+	copy := e
+	copy.Hash = ""
+	data, _ := json.Marshal(copy)
+	sum := sha256.Sum256([]byte(e.PrevHash + string(data)))
+	return hex.EncodeToString(sum[:])
+}
+
+func (s *Store) auditLocked(st *State, ts time.Time, action string, lease *Lease, result, detail string) {
+	st.Seq++
+	e := AuditEntry{
+		Seq:      st.Seq,
+		TS:       ts,
+		Action:   action,
+		Result:   result,
+		Detail:   detail,
+		PrevHash: st.Chain,
+	}
+	if lease != nil {
+		e.LeaseID = lease.ID
+		e.Holder = lease.Holder
+		e.Scope = lease.Scope
+		e.Revision = lease.Revision
+		e.Fencing = lease.Fencing
+	}
+	e.Hash = auditHash(e)
+	st.Audit = append(st.Audit, e)
+	st.Chain = e.Hash
+}
+
+// expireLocked marks lapsed leases expired. It must run under the store lock.
+func (s *Store) expireLocked(st *State, now time.Time) int {
+	count := 0
+	for _, l := range st.Leases {
+		if l.State == "active" && !now.Before(l.ExpiresAt) {
+			l.State = "expired"
+			l.Reason = "expired"
+			l.UpdatedAt = now
+			s.auditLocked(st, now, "expire", l, "expired", "lease elapsed")
+			count++
+		}
+	}
+	return count
+}
+
+// Acquire atomically grants a lease for a scope, binds the source revision and
+// returns the fencing token. A repeated request id with identical parameters
+// returns the original lease (idempotent); different parameters under the same
+// request id are rejected as replay conflicts. An active lease on the scope is
+// exclusive.
+func (s *Store) Acquire(req AcquireRequest) (*Lease, string, error) {
+	if req.Holder == "" || req.Scope == "" {
+		return nil, "", ErrInvalidRequest
+	}
+	ttl := req.TTL
+	if ttl == 0 {
+		ttl = StandardLease
+	}
+	if ttl <= 0 || ttl > StandardLease {
+		return nil, "", ErrInvalidRequest
+	}
+	maxRenewals := req.MaxRenewals
+	if maxRenewals == 0 {
+		maxRenewals = DefaultMaxRenewals
+	}
+	maxLifetime := req.MaxLifetime
+	if maxLifetime == 0 {
+		maxLifetime = DefaultMaxLifetime
+	}
+	if maxRenewals < 0 || maxLifetime <= 0 || maxLifetime < ttl {
+		return nil, "", ErrInvalidRequest
+	}
+	var out *Lease
+	result := ""
+	err := s.mutate(func(st *State) error {
+		now := s.now()
+		s.expireLocked(st, now)
+		if req.RequestID != "" {
+			if r, ok := st.Requests[req.RequestID]; ok {
+				if r.Action == "acquire" && r.Holder == req.Holder && r.Scope == req.Scope && r.Revision == req.Revision {
+					lease, ok := st.Leases[r.LeaseID]
+					if !ok {
+						return ErrCorrupt
+					}
+					out = lease
+					result = "duplicate"
+					return nil
+				}
+				return ErrConflict
+			}
+		}
+		for _, l := range st.Leases {
+			if l.Scope == req.Scope && l.State == "active" && now.Before(l.ExpiresAt) {
+				return fmt.Errorf("%w: lease %s fencing %d", ErrScopeBusy, l.ID, l.Fencing)
+			}
+		}
+		fencing := st.ScopeFencing[req.Scope] + 1
+		st.ScopeFencing[req.Scope] = fencing
+		ts := s.now()
+		lease := &Lease{
+			ID:          newID(),
+			Holder:      req.Holder,
+			Scope:       req.Scope,
+			Revision:    req.Revision,
+			Fencing:     fencing,
+			IssuedAt:    ts,
+			ExpiresAt:   ts.Add(ttl),
+			Renewals:    0,
+			MaxRenewals: maxRenewals,
+			MaxLifetime: maxLifetime,
+			State:       "active",
+			RequestID:   req.RequestID,
+			CreatedAt:   ts,
+			UpdatedAt:   ts,
+		}
+		st.Leases[lease.ID] = lease
+		if req.RequestID != "" {
+			st.Requests[req.RequestID] = &Request{Action: "acquire", LeaseID: lease.ID, Holder: req.Holder, Scope: req.Scope, Revision: req.Revision, At: ts}
+		}
+		s.auditLocked(st, ts, "acquire", lease, "granted", "")
+		out = lease
+		result = "acquired"
+		return nil
+	})
+	if err != nil {
+		return nil, "", err
+	}
+	return out, result, nil
+}
+
+// Renew extends a valid lease within its bounded renewal count and maximum
+// lifetime. Expired, superseded, wrongly held or stale-fenced leases are
+// rejected; a repeated request id returns the current lease (idempotent).
+func (s *Store) Renew(req RenewRequest) (*Lease, error) {
+	if req.LeaseID == "" || req.Holder == "" {
+		return nil, ErrInvalidRequest
+	}
+	ttl := req.TTL
+	if ttl == 0 {
+		ttl = StandardLease
+	}
+	if ttl <= 0 || ttl > StandardLease {
+		return nil, ErrInvalidRequest
+	}
+	var out *Lease
+	err := s.mutate(func(st *State) error {
+		now := s.now()
+		s.expireLocked(st, now)
+		if req.RequestID != "" {
+			if r, ok := st.Requests[req.RequestID]; ok {
+				if r.Action == "renew" && r.LeaseID == req.LeaseID {
+					lease, ok := st.Leases[req.LeaseID]
+					if !ok {
+						return ErrCorrupt
+					}
+					out = lease
+					return nil
+				}
+				return ErrConflict
+			}
+		}
+		l, ok := st.Leases[req.LeaseID]
+		if !ok {
+			return ErrLeaseNotFound
+		}
+		if l.State != "active" {
+			if l.State == "expired" && !now.Before(l.ExpiresAt) {
+				return fmt.Errorf("%w: %s", ErrExpired, l.ID)
+			}
+			return fmt.Errorf("%w: %s", ErrLeaseNotActive, l.State)
+		}
+		if !now.Before(l.ExpiresAt) {
+			l.State = "expired"
+			l.Reason = "expired"
+			l.UpdatedAt = now
+			s.auditLocked(st, now, "expire", l, "expired", "lease elapsed")
+			return fmt.Errorf("%w: %s", ErrExpired, l.ID)
+		}
+		if l.Holder != req.Holder {
+			return ErrHolderMismatch
+		}
+		if l.Fencing != req.Fencing {
+			return fmt.Errorf("%w: lease %d", ErrStaleFencing, l.Fencing)
+		}
+		if st.ScopeFencing[l.Scope] != l.Fencing {
+			return fmt.Errorf("%w: scope %s", ErrStaleFencing, l.Scope)
+		}
+		if l.Renewals >= l.MaxRenewals {
+			return ErrRenewalsExceeded
+		}
+		if now.Add(ttl).After(l.IssuedAt.Add(l.MaxLifetime)) {
+			return ErrLifetimeExceeded
+		}
+		l.Renewals++
+		l.ExpiresAt = now.Add(ttl)
+		l.UpdatedAt = now
+		if req.RequestID != "" {
+			st.Requests[req.RequestID] = &Request{Action: "renew", LeaseID: l.ID, Holder: l.Holder, Scope: l.Scope, Revision: l.Revision, At: now}
+		}
+		s.auditLocked(st, now, "renew", l, "extended", fmt.Sprintf("renewals=%d expires=%s", l.Renewals, l.ExpiresAt.Format(time.RFC3339)))
+		out = l
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// Release releases a valid lease early. Expired leases are not released (their
+// scope is already free); a repeated request id returns the current lease.
+func (s *Store) Release(req ReleaseRequest) (*Lease, error) {
+	if req.LeaseID == "" || req.Holder == "" {
+		return nil, ErrInvalidRequest
+	}
+	var out *Lease
+	err := s.mutate(func(st *State) error {
+		now := s.now()
+		s.expireLocked(st, now)
+		if req.RequestID != "" {
+			if r, ok := st.Requests[req.RequestID]; ok {
+				if r.Action == "release" && r.LeaseID == req.LeaseID {
+					lease, ok := st.Leases[req.LeaseID]
+					if !ok {
+						return ErrCorrupt
+					}
+					out = lease
+					return nil
+				}
+				return ErrConflict
+			}
+		}
+		l, ok := st.Leases[req.LeaseID]
+		if !ok {
+			return ErrLeaseNotFound
+		}
+		if l.State != "active" {
+			if l.State == "expired" && !now.Before(l.ExpiresAt) {
+				return fmt.Errorf("%w: %s", ErrExpired, l.ID)
+			}
+			return fmt.Errorf("%w: %s", ErrLeaseNotActive, l.State)
+		}
+		if !now.Before(l.ExpiresAt) {
+			l.State = "expired"
+			l.Reason = "expired"
+			l.UpdatedAt = now
+			s.auditLocked(st, now, "expire", l, "expired", "lease elapsed")
+			return fmt.Errorf("%w: %s", ErrExpired, l.ID)
+		}
+		if l.Holder != req.Holder {
+			return ErrHolderMismatch
+		}
+		if l.Fencing != req.Fencing {
+			return fmt.Errorf("%w: lease %d", ErrStaleFencing, l.Fencing)
+		}
+		l.State = "released"
+		l.Reason = "released"
+		l.UpdatedAt = now
+		if req.RequestID != "" {
+			st.Requests[req.RequestID] = &Request{Action: "release", LeaseID: l.ID, Holder: l.Holder, Scope: l.Scope, Revision: l.Revision, At: now}
+		}
+		s.auditLocked(st, now, "release", l, "released", "")
+		out = l
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CheckMutation is the mutation boundary. It re-evaluates expiry and requires
+// an active, unexpired, correctly held, correctly scoped lease whose fencing
+// token equals the current scope fencing and whose revision matches. Any
+// denial fails closed; the gateway must not proceed on a non-allowed decision.
+func (s *Store) CheckMutation(req MutationRequest) (MutationDecision, error) {
+	if req.LeaseID == "" || req.Holder == "" || req.Scope == "" {
+		return MutationDecision{}, ErrInvalidRequest
+	}
+	var out MutationDecision
+	err := s.mutate(func(st *State) error {
+		now := s.now()
+		s.expireLocked(st, now)
+		l, ok := st.Leases[req.LeaseID]
+		if !ok {
+			out = MutationDecision{Reason: "lease_not_found"}
+			return nil
+		}
+		if l.State != "active" {
+			reason := "lease_not_active:" + l.State
+			if l.State == "expired" {
+				reason = "expired"
+			}
+			out = MutationDecision{Lease: l, Reason: reason}
+			return nil
+		}
+		if !now.Before(l.ExpiresAt) {
+			l.State = "expired"
+			l.Reason = "expired"
+			l.UpdatedAt = now
+			s.auditLocked(st, now, "expire", l, "expired", "lease elapsed at mutation boundary")
+			out = MutationDecision{Lease: l, Reason: "expired"}
+			return nil
+		}
+		if l.Holder != req.Holder {
+			out = MutationDecision{Lease: l, Reason: "holder_mismatch"}
+			return nil
+		}
+		if l.Fencing != req.Fencing {
+			out = MutationDecision{Lease: l, Reason: "stale_fencing"}
+			return nil
+		}
+		if l.Scope != req.Scope {
+			out = MutationDecision{Lease: l, Reason: "scope_mismatch"}
+			return nil
+		}
+		if l.Revision != req.Revision {
+			out = MutationDecision{Lease: l, Reason: "revision_mismatch"}
+			return nil
+		}
+		if st.ScopeFencing[l.Scope] != l.Fencing {
+			out = MutationDecision{Lease: l, Reason: "stale_fencing"}
+			return nil
+		}
+		out = MutationDecision{Allowed: true, Lease: l}
+		return nil
+	})
+	return out, err
+}
+
+// ExpireDue sweeps elapsed leases and is idempotent.
+func (s *Store) ExpireDue() (int, error) {
+	n := 0
+	err := s.mutate(func(st *State) error {
+		n = s.expireLocked(st, s.now())
+		return nil
+	})
+	return n, err
+}
+
+// Recover expires elapsed leases, records a recovery audit entry and returns a
+// report. Expired leases free their scopes; the fencing tokens are never
+// reused, so stale holders remain rejected.
+func (s *Store) Recover() (RecoveryReport, error) {
+	var report RecoveryReport
+	err := s.mutate(func(st *State) error {
+		now := s.now()
+		expired := s.expireLocked(st, now)
+		active, released, other := 0, 0, 0
+		for _, l := range st.Leases {
+			switch l.State {
+			case "active":
+				active++
+			case "released":
+				released++
+			default:
+				other++
+			}
+		}
+		report = RecoveryReport{At: now, Expired: expired, Active: active, Released: released, Other: other, Scopes: len(st.ScopeFencing), AuditHead: st.Chain}
+		s.auditLocked(st, now, "recover", nil, "ok", fmt.Sprintf("expired=%d active=%d released=%d", expired, active, released))
+		return nil
+	})
+	return report, err
+}
+
+// Inspect is read-only and never requires a lease.
+func (s *Store) Inspect(id string) (*Lease, error) {
+	st, err := s.readState()
+	if err != nil {
+		return nil, err
+	}
+	l, ok := st.Leases[id]
+	if !ok {
+		return nil, ErrLeaseNotFound
+	}
+	return l, nil
+}
+
+// Status is read-only and never requires a lease.
+func (s *Store) Status() (Status, error) {
+	st, err := s.readState()
+	if err != nil {
+		return Status{}, err
+	}
+	now := s.now()
+	active, expired, released := 0, 0, 0
+	for _, l := range st.Leases {
+		switch {
+		case l.State == "released":
+			released++
+		case l.State == "active" && now.Before(l.ExpiresAt):
+			active++
+		default:
+			expired++
+		}
+	}
+	hostname, _ := os.Hostname()
+	return Status{
+		Initialized:  true,
+		Leases:       len(st.Leases),
+		ActiveNow:    active,
+		Expired:      expired,
+		Released:     released,
+		Scopes:       len(st.ScopeFencing),
+		AuditEntries: len(st.Audit),
+		AuditHead:    st.Chain,
+		Node:         hostname,
+		StorePath:    s.statePath,
+	}, nil
+}
+
+// Audit returns the newest entries (limit <= 0 returns all).
+func (s *Store) Audit(limit int) ([]AuditEntry, error) {
+	st, err := s.readState()
+	if err != nil {
+		return nil, err
+	}
+	if limit > 0 && limit < len(st.Audit) {
+		return append([]AuditEntry(nil), st.Audit[len(st.Audit)-limit:]...), nil
+	}
+	return append([]AuditEntry(nil), st.Audit...), nil
+}
+
+// VerifyAudit checks the append-only hash chain and sequence continuity.
+func (s *Store) VerifyAudit() error {
+	st, err := s.readState()
+	if err != nil {
+		return err
+	}
+	for i, e := range st.Audit {
+		if e.Seq != int64(i)+1 {
+			return fmt.Errorf("audit sequence gap at %d", i)
+		}
+		if i > 0 && e.PrevHash != st.Audit[i-1].Hash {
+			return errors.New("audit hash chain broken")
+		}
+		if auditHash(e) != e.Hash {
+			return errors.New("audit hash mismatch")
+		}
+	}
+	return nil
+}
