@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"time"
 )
 
@@ -101,6 +102,22 @@ func (s *Store) RecordAttestation(input AttestationInput, now time.Time) (*Attes
 	s.attestations[attestation.ID] = attestation
 	s.attestationsByEvent[attestation.EventID] = append(s.attestationsByEvent[attestation.EventID], attestation.ID)
 	return attestation, nil
+}
+
+// Attestations returns the independent attestations recorded for an event,
+// sorted by attestation ID. It is read-only and does not imply producer trust.
+func (s *Store) Attestations(eventID string) ([]Attestation, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ids := s.attestationsByEvent[eventID]
+	out := make([]Attestation, 0, len(ids))
+	for _, id := range ids {
+		if attestation, ok := s.attestations[id]; ok {
+			out = append(out, *attestation)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
 }
 
 // EventDigest returns the content digest for an existing event, for verifier
