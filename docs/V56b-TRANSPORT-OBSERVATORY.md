@@ -1,6 +1,7 @@
 # V56b — Authenticated Native Transport and Read-Only Observatory
 
-Status: implemented on branch `feat/federation-nervous-system`, commit below.
+Status: implemented on branch `feat/federation-nervous-system`.
+Implementation commit: `975e0c5`; verification commit: `77f9076`.
 Not deployed to production. The transport is a single-process service backed by
 the exclusive nervous store; production exposure requires the operational and
 security review recorded in "Limitations".
@@ -99,9 +100,14 @@ CA/enrollment key IDs, public redaction of private IDs/secrets/operators,
 operator metadata visibility, public-only mode, 400 on `limit=201`, public
 summary count, and revocation serial recording.
 
-Test counts (passing `--- PASS` lines): nervous 39, transport 9, observatory 6
-(54 total). Statement coverage: nervous 85.1%, transport 66.3%, observatory
-77.9%.
+Test counts (passing `--- PASS` lines): nervous 39, transport 12, observatory 6
+(57 total). Statement coverage: nervous 85.1%, transport 66.8%, observatory
+77.9% (79.2% combined).
+
+Commit `77f9076` adds the cross-node scoped lifecycle (including interruption,
+idempotent redelivery, scoped delivery and Observatory operator/public
+checks), oversized-frame rejection, and per-subscriber mailbox-capacity
+regressions.
 
 Transport regressions cover: wrong private key, revoked certificate, forged
 source, unauthorized subscription ID, replay/out-of-order frame, mailbox
