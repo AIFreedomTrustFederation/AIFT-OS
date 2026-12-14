@@ -75,7 +75,7 @@ bash scripts/check-coverage.sh
 | `internal/patchengine` | 8 | 27.8% |
 | `internal/repo` | 7 | 17.7% |
 | `internal/eventmesh` | 18 | 17.0% |
-| `internal/nervous` | 21 | 88.7% |
+| `internal/nervous` | 39 | 85.7% |
 | `internal/servicecontracts` | 16 | 13.3% |
 | `internal/api` | 11 | 11.7% |
 | `internal/graph` | 15 | 11.0% |

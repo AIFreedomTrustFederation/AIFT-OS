@@ -55,6 +55,7 @@ func testEnvelope(id, source string, seq uint64, payload string) Envelope {
 		Contract:        "aift.event.objective.v1",
 		ContractVersion: 1,
 		Classification:  ClassificationVerified,
+		Visibility:      VisibilityPrivate,
 		OccurredAt:      testBase,
 		Payload:         json.RawMessage(payload),
 	}
@@ -100,6 +101,9 @@ func TestPublishDeliverAckCheckpointPersists(t *testing.T) {
 		t.Fatalf("checkpoint = %+v", ck)
 	}
 
+	if err := sClose(s); err != nil {
+		t.Fatalf("close: %v", err)
+	}
 	reopened, err := Open(s.dir)
 	if err != nil {
 		t.Fatalf("reopen: %v", err)
@@ -326,6 +330,9 @@ func TestCrashRedeliveryRequiresIdempotentConsumer(t *testing.T) {
 	if err := sClose(s); err != nil {
 		t.Fatalf("close: %v", err)
 	}
+	if err := sClose(s); err != nil {
+		t.Fatalf("close: %v", err)
+	}
 	reopened, err := Open(s.dir)
 	if err != nil {
 		t.Fatalf("reopen: %v", err)
@@ -536,8 +543,8 @@ func mustRegister(t *testing.T, s *Store, id, keyID string) {
 }
 
 func sClose(s *Store) error {
-	// The store is in-memory; closing is explicit for test readability.
-	return nil
+	// Release the exclusive lock before reopening in the same test process.
+	return s.Close()
 }
 
 func TestSubscriptionAccessorsAndObservationSet(t *testing.T) {

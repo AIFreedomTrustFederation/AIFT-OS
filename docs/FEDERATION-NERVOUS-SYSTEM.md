@@ -1,8 +1,11 @@
 # Federation Nervous System — Durable Event Transport v1
 
-Status: implemented on branch `feat/federation-nervous-system`, covered by unit and
-executed CLI smoke tests. Not deployed, not a network transport, and not an
-execution authorization system. See [Non-claims](#non-claims).
+Status: implemented on branch `feat/federation-nervous-system`, including V56a
+hardening (scoped visibility, public projection redaction, independent
+attestations, exclusive store locks, fail-closed writes, dead-letter
+accounting, retention/backup/verify). Covered by unit and executed CLI smoke
+tests. Not deployed, not a network transport, and not an execution
+authorization system. See [Non-claims](#non-claims).
 
 This is the first native implementation of Section II (Federation Nervous System)
 and the read-only projection required by Section VII (Event Observatory). It
@@ -163,18 +166,23 @@ reuses a source sequence).
 
 On this branch, with Go 1.22.5:
 
-- `go test ./internal/nervous/` — 21 tests, 88.7% statement coverage,
+- `go test ./internal/nervous/` — 39 tests, 85.7% statement coverage,
   including: idempotent duplicates, id/content conflicts, sequence gaps and
   replays, validation limits (payload/header/classification/contract),
   bounded mailboxes, retry backoff and dead letters, crash redelivery with
   idempotent consumers, delivery order and limits, checkpoint persistence,
-  Observatory payload/routing withholding and staleness, producer-clock
-  independence, node lifecycle and validation, and corrupt/empty store
+  scoped routing, public redaction, attestations, backup/verify/restore,
+  retention, exclusive locks, fail-closed writes, and corrupt/empty store
   rejection.
 - `go test ./...` — full repository suite passes.
-- `bash tests/nervous-smoke.sh` — 12 executed CLI checks covering the
+- `bash tests/nervous-smoke.sh` — 22 executed CLI checks covering the
   duplicate-retry path, replay rejection, mailbox overflow, delivery/ack,
-  Observatory sanitization, and dead-lettering in isolated stores.
+  Observatory sanitization, dead-lettering, and backup/restore corruption
+  handling in isolated stores.
+- `bash tests/nervous-hardening-smoke.sh` — 21 executed CLI checks covering
+  visibility/topic isolation, public projection redaction, independent
+  attestation, integrity verification, retention reporting, backup/restore,
+  and corruption recovery.
 
 Not executed: multi-host transport, TLS/mTLS, network partitions, load/soak,
 production deployment, independent hosted acceptance, or physical-node proof.
@@ -194,7 +202,27 @@ production deployment, independent hosted acceptance, or physical-node proof.
 | Corrupt JSONL/sidecar | `Open`/read fails closed | Restore from an approved backup; do not delete logs to silence the error |
 | Clock skew | Ordering uses `source_seq`; freshness uses `received_at` | Correct producer clocks; investigate significant skew |
 
-## 10. Non-claims and next increments
+## 10. V56a hardening: findings and fixes
+
+Each V55 finding has a code fix and a regression test; the hardening smoke
+adds executed CLI coverage.
+
+| Finding | Fix | Regression |
+|---|---|---|
+| Private metadata in public projections | Public projection is allowlisted to visibility `public` and non-`private` classifications; source, subject, correlation IDs and payload are omitted, and event IDs are replaced by a stable 32-hex public token | `TestPublicProjectionRedactsIdentifiers`, `TestPublicProjectionExcludesPrivateClassification`, hardening smoke |
+| Subscriber isolation | Subscriptions carry topic allowlists (exact or `prefix.*`) and visibility allowlists; empty lists remain the legacy broad scope. Missing visibility on publish defaults to private. Old logs normalize empty visibility to private on load | `TestVisibilityScopesRouteSelectively`, `TestPublishDefaultsMissingVisibilityToPrivate`, hardening smoke |
+| Store concurrency | Exclusive `flock` ownership (`store.lock`); a second open returns `ErrStoreLocked`; close releases | `TestExclusiveStoreLock` |
+| Persistence failures | Node/subscription commits swap memory only after the sidecar write succeeds; delivery transitions apply only after the append is durable; checkpoints are derived from the delivery log; failed acks/nacks leave pending state unchanged | `TestAckFailureKeepsStateConsistent`, `TestNackFailureKeepsStateConsistent`, `TestRevokeFailureKeepsStateConsistent` |
+| Dead-letter accounting | Dead-lettering decrements the subscriber pending counter and releases capacity; verified by capacity recovery and summary counts | `TestDeadLetterReleasesMailboxCapacity`, hardening smoke |
+| Evidence authenticity | `RecordAttestation` requires an active verifier node with the `verification` capability, matching key id and the exact content digest (receipt/routing metadata excluded). Observations expose `independent-attestation` vs `producer-declared` and an attestation count; producer "verified" alone never becomes evidence | `TestAttestationValidationPaths`, `TestAttestationSeparatesEvidenceFromClaim`, hardening smoke |
+
+Supporting hardening already in place: `Verify` checks per-source contiguity,
+delivery/subscriber references, pending counters and attestation bindings;
+`RetentionReport` reports age/event limits without deleting; `Backup`,
+`VerifyBackup` and `RestoreBackup` use a sha256 manifest and refuse to write
+into non-empty destinations; restore recovers corrupted logs.
+
+## 11. Non-claims and next increments
 
 Non-claims for v1:
 

@@ -1,13 +1,13 @@
-// Package nervous implements the first native Federation Nervous System
-// transport layer: durable, ordered, deduplicated event ingestion with bounded
-// per-subscriber delivery, retry/dead-letter handling, consumer checkpoints and
-// a sanitized read-only projection.
+// Package nervous implements the Federation Nervous System's durable event
+// core: versioned envelopes, per-source ordering, scoped delivery, retries,
+// dead letters, checkpoints, independent evidence attestations, backup and
+// integrity verification, and sanitized projections.
 //
-// Scope: this is a durable single-host log with an explicit intake contract.
-// It is not a network transport, a consensus protocol or an authorization
-// system; those remain separate native components. Published events carry the
-// identity of a registered node, but transport authentication is out of scope
-// until a native transport exists.
+// Scope: this is a durable single-host log with an explicit intake contract
+// and exclusive process ownership. It is not a network transport, a consensus
+// protocol or an execution authorization system; those remain separate native
+// components. Transport authentication and cross-node delivery are added by
+// the native transport increment on top of this core.
 package nervous
 
 import (
@@ -25,8 +25,11 @@ const (
 	// different schema are rejected at intake rather than interpreted.
 	EventSchema = "aift.federation.event.v1"
 
-	// ObservationSchema is the read-only projection schema.
+	// ObservationSchema is the operator projection schema.
 	ObservationSchema = "aift.federation.nervous.observation.v1"
+
+	// PublicObservationSchema is the sanitized public projection schema.
+	PublicObservationSchema = "aift.federation.nervous.observation.public.v1"
 
 	// DefaultMaxPending bounds one subscriber's queued work.
 	DefaultMaxPending = 256
@@ -46,11 +49,34 @@ const (
 	minAttempts     = 1
 	maxAttempts     = 100
 	maxPendingLimit = 100000
+	maxHeaders      = 64
+	maxHeaderValue  = 512
 )
 
+// Visibility separates intentionally public information from organizational,
+// workspace and private event metadata. A subscriber only receives events whose
+// visibility is in its scopes; the public projection contains only public
+// events and redacts identifiers by construction.
+type Visibility string
+
+const (
+	VisibilityPublic       Visibility = "public"
+	VisibilityOrganization Visibility = "organization"
+	VisibilityWorkspace    Visibility = "workspace"
+	VisibilityPrivate      Visibility = "private"
+)
+
+var visibilities = map[Visibility]bool{
+	VisibilityPublic:       true,
+	VisibilityOrganization: true,
+	VisibilityWorkspace:    true,
+	VisibilityPrivate:      true,
+}
+
 // Classification separates documented architecture, verified operation,
-// proposals and simulations. It is a statement about evidence, not a claim
-// that an event happened.
+// proposals and simulations. It is a producer-declared statement about
+// evidence, not independent proof; Attestation records establish independent
+// verification.
 type Classification string
 
 const (
@@ -69,6 +95,15 @@ var classifications = map[Classification]bool{
 	ClassificationPrivate:    true,
 }
 
+const (
+	// EvidenceIndependent means a verifier node recorded an attestation bound
+	// to this event's content digest.
+	EvidenceIndependent = "independent-attestation"
+	// EvidenceProducerDeclared means the producer's classification is the
+	// only evidence available.
+	EvidenceProducerDeclared = "producer-declared"
+)
+
 // Envelope is one event in the Federation log. SourceSeq is authoritative for
 // per-source ordering; OccurredAt is producer-clock metadata and is never used
 // for ordering. ReceivedAt is stamped by the broker at intake.
@@ -85,13 +120,14 @@ type Envelope struct {
 	Contract        string            `json:"contract"`
 	ContractVersion int               `json:"contract_version"`
 	Classification  Classification    `json:"classification"`
+	Visibility      Visibility        `json:"visibility"`
 	OccurredAt      time.Time         `json:"occurred_at"`
 	ReceivedAt      time.Time         `json:"received_at"`
 	Payload         json.RawMessage   `json:"payload,omitempty"`
 	Headers         map[string]string `json:"headers,omitempty"`
 	// Subscribers are the routing targets captured at intake. They are
-	// infrastructure metadata, not event content, and are excluded from the
-	// read-only projection.
+	// infrastructure metadata, not event content, and are excluded from every
+	// published projection.
 	Subscribers []string `json:"subscribers,omitempty"`
 }
 
@@ -111,11 +147,17 @@ type Node struct {
 	Note         string       `json:"note,omitempty"`
 }
 
+// Subscription is a bounded, scoped delivery target. Topics and Visibilities
+// are allowlists: exact topics or trailing "prefix.*" patterns, and visibility
+// values. Empty lists mean all (legacy/default scope) and should be treated as
+// broad; new integrations should set explicit scopes.
 type Subscription struct {
-	ID          string    `json:"id"`
-	MaxPending  int       `json:"max_pending"`
-	MaxAttempts int       `json:"max_attempts"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID           string       `json:"id"`
+	MaxPending   int          `json:"max_pending"`
+	MaxAttempts  int          `json:"max_attempts"`
+	Topics       []string     `json:"topics,omitempty"`
+	Visibilities []Visibility `json:"visibilities,omitempty"`
+	CreatedAt    time.Time    `json:"created_at"`
 }
 
 type Delivery struct {
@@ -140,6 +182,20 @@ type Checkpoint struct {
 	UpdatedAt        time.Time `json:"updated_at"`
 }
 
+// Attestation is an independent verifier's statement bound to an event's
+// content digest. It is not a producer claim: RecordAttestation requires an
+// active verifier node with the verification capability and a matching digest.
+type Attestation struct {
+	ID            string    `json:"id"`
+	EventID       string    `json:"event_id"`
+	VerifierNode  string    `json:"verifier_node"`
+	VerifierKeyID string    `json:"verifier_key_id"`
+	Method        string    `json:"method"`
+	EventDigest   string    `json:"event_digest"`
+	ObservedAt    time.Time `json:"observed_at"`
+	Note          string    `json:"note,omitempty"`
+}
+
 type Observation struct {
 	ID               string    `json:"id"`
 	Schema           string    `json:"schema"`
@@ -152,12 +208,47 @@ type Observation struct {
 	Contract         string    `json:"contract"`
 	ContractVersion  int       `json:"contract_version"`
 	Classification   string    `json:"classification"`
+	Visibility       string    `json:"visibility"`
+	Evidence         string    `json:"evidence"`
+	Attestations     int       `json:"attestations"`
 	OccurredAt       time.Time `json:"occurred_at"`
 	ReceivedAt       time.Time `json:"received_at"`
 	FreshnessSeconds int64     `json:"freshness_seconds"`
 	Stale            bool      `json:"stale"`
 	// Payload and Headers are deliberately absent: the projection is read-only
 	// and withholds event content by construction.
+}
+
+// PublicObservation is the sanitized public projection. It deliberately omits
+// source identifiers, subjects and correlation IDs, and includes only
+// intentionally public events.
+type PublicObservation struct {
+	ID               string    `json:"id"`
+	Schema           string    `json:"schema"`
+	Topic            string    `json:"topic"`
+	Kind             string    `json:"kind"`
+	Contract         string    `json:"contract"`
+	ContractVersion  int       `json:"contract_version"`
+	Classification   string    `json:"classification"`
+	Evidence         string    `json:"evidence"`
+	Attestations     int       `json:"attestations"`
+	OccurredAt       time.Time `json:"occurred_at"`
+	ReceivedAt       time.Time `json:"received_at"`
+	FreshnessSeconds int64     `json:"freshness_seconds"`
+	Stale            bool      `json:"stale"`
+}
+
+type PublicSummary struct {
+	Schema          string         `json:"schema"`
+	GeneratedAt     time.Time      `json:"generated_at"`
+	Events          int            `json:"events"`
+	Topics          map[string]int `json:"topics"`
+	Classifications map[string]int `json:"classifications"`
+	Evidence        map[string]int `json:"evidence"`
+	DeadLetters     int            `json:"dead_letters"`
+	Pending         int            `json:"pending"`
+	OldestReceived  time.Time      `json:"oldest_received,omitempty"`
+	NewestReceived  time.Time      `json:"newest_received,omitempty"`
 }
 
 type Summary struct {
@@ -170,20 +261,70 @@ type Summary struct {
 	Topics          map[string]int `json:"topics"`
 	Sources         map[string]int `json:"sources"`
 	Classifications map[string]int `json:"classifications"`
+	ByVisibility    map[string]int `json:"by_visibility"`
+	Evidence        map[string]int `json:"evidence"`
 	DeadLetters     int            `json:"dead_letters"`
 	Pending         int            `json:"pending"`
 	OldestReceived  time.Time      `json:"oldest_received,omitempty"`
 	NewestReceived  time.Time      `json:"newest_received,omitempty"`
 }
 
+type RetentionPolicy struct {
+	MaxAge    time.Duration `json:"max_age"`
+	MaxEvents int           `json:"max_events"`
+}
+
+type RetentionReport struct {
+	Schema          string          `json:"schema"`
+	GeneratedAt     time.Time       `json:"generated_at"`
+	Policy          RetentionPolicy `json:"policy"`
+	Events          int             `json:"events"`
+	OlderThanMaxAge int             `json:"older_than_max_age"`
+	OverMaxEvents   int             `json:"over_max_events"`
+	OldestReceived  time.Time       `json:"oldest_received,omitempty"`
+	NewestReceived  time.Time       `json:"newest_received,omitempty"`
+}
+
+type VerifyReport struct {
+	Schema      string    `json:"schema"`
+	GeneratedAt time.Time `json:"generated_at"`
+	Status      string    `json:"status"` // ok | failed
+	Errors      []string  `json:"errors,omitempty"`
+	Events      int       `json:"events"`
+	Deliveries  int       `json:"deliveries"`
+	Nodes       int       `json:"nodes"`
+	Subscribers int       `json:"subscribers"`
+}
+
+type BackupManifest struct {
+	Schema    string            `json:"schema"`
+	CreatedAt time.Time         `json:"created_at"`
+	SourceDir string            `json:"source_dir"`
+	Files     map[string]string `json:"files"` // sha256 per file
+	Counts    map[string]int    `json:"counts"`
+}
+
+type AttestationInput struct {
+	ID            string
+	EventID       string
+	VerifierNode  string
+	VerifierKeyID string
+	Method        string
+	EventDigest   string
+	ObservedAt    time.Time
+	Note          string
+}
+
 var (
-	idRE        = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$`)
-	hostRE      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$`)
-	topicRE     = regexp.MustCompile(`^[a-z0-9]+(\.[a-z0-9]+){1,5}$`)
-	contractRE  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$`)
-	keyIDRE     = regexp.MustCompile(`^[0-9a-f]{64}$`)
-	headerKeyRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,63}$`)
-	refRE       = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,199}$`)
+	idRE           = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$`)
+	hostRE         = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$`)
+	topicRE        = regexp.MustCompile(`^[a-z0-9]+(\.[a-z0-9]+){1,5}$`)
+	contractRE     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$`)
+	keyIDRE        = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	digestRE       = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	headerKeyRE    = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,63}$`)
+	refRE          = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,199}$`)
+	topicPatternRE = regexp.MustCompile(`^[a-z0-9]+(\.[a-z0-9*]{0,63})*$`)
 )
 
 var (
@@ -198,6 +339,8 @@ var (
 	ErrPayloadTooLarge       = fmt.Errorf("nervous: payload exceeds maximum size")
 	ErrEnvelopeTooLarge      = fmt.Errorf("nervous: encoded envelope exceeds maximum size")
 	ErrInvalidClassification = fmt.Errorf("nervous: unknown classification")
+	ErrInvalidVisibility     = fmt.Errorf("nervous: unknown visibility")
+	ErrInvalidTopicPattern   = fmt.Errorf("nervous: invalid topic pattern")
 	ErrNodeNotRegistered     = fmt.Errorf("nervous: node is not registered")
 	ErrNodeRevoked           = fmt.Errorf("nervous: node is revoked")
 	ErrSequenceGap           = fmt.Errorf("nervous: per-source sequence gap or replay")
@@ -210,4 +353,13 @@ var (
 	ErrUnknownNode           = fmt.Errorf("nervous: unknown node")
 	ErrInvalidCapability     = fmt.Errorf("nervous: invalid capability")
 	ErrInvalidSubscription   = fmt.Errorf("nervous: invalid subscription")
+	ErrStoreLocked           = fmt.Errorf("nervous: store is open by another process")
+	ErrStoreClosed           = fmt.Errorf("nervous: store is closed")
+	ErrAttestationInvalid    = fmt.Errorf("nervous: invalid attestation")
+	ErrVerifierInvalid       = fmt.Errorf("nervous: verifier is not eligible")
+	ErrDigestMismatch        = fmt.Errorf("nervous: attestation digest does not match event content")
+	ErrAttestationExists     = fmt.Errorf("nervous: attestation id already exists")
+	ErrBackupExists          = fmt.Errorf("nervous: backup destination already exists and is not empty")
+	ErrIntegrityFailed       = fmt.Errorf("nervous: store integrity check failed")
+	ErrRestoreFailed         = fmt.Errorf("nervous: restore failed")
 )

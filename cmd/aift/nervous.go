@@ -28,7 +28,13 @@ Commands:
   ack             Acknowledge a delivery
   nack            Schedule a retry or dead-letter a delivery
   checkpoint      Show the subscriber checkpoint
-  observe         Print the sanitized read-only projection
+  observe         Print the operator projection (--public for the sanitized view)
+  attest          Record an independent verifier attestation
+  verify          Run integrity checks
+  retention       Print retention-policy counts (no deletion)
+  backup          Write a hash-manifested backup
+  verify-backup   Verify a backup manifest
+  restore         Restore a verified backup into an empty directory
   summary         Print aggregate counts
   status          Print store path and counts
 
@@ -137,6 +143,12 @@ func splitNervousDir(args []string) (string, []string) {
 }
 
 func runNervous(args []string) error {
+	if len(args) > 0 && args[0] == "verify-backup" {
+		return runNervousVerifyBackup(args[1:])
+	}
+	if len(args) > 0 && args[0] == "restore" {
+		return runNervousRestore(args[1:])
+	}
 	dir, rest := splitNervousDir(args)
 	if len(rest) == 0 {
 		fmt.Print(nervousUsage)
@@ -146,6 +158,7 @@ func runNervous(args []string) error {
 	if err != nil {
 		return fmt.Errorf("nervous: %w", err)
 	}
+	defer store.Close()
 	switch rest[0] {
 	case "node":
 		return runNervousNode(store, rest[1:])
@@ -163,6 +176,16 @@ func runNervous(args []string) error {
 		return runNervousCheckpoint(store, rest[1:])
 	case "observe":
 		return runNervousObserve(store, rest[1:])
+	case "attest":
+		return runNervousAttest(store, rest[1:])
+	case "verify":
+		return runNervousVerify(store, rest[1:])
+	case "retention":
+		return runNervousRetention(store, rest[1:])
+	case "digest":
+		return runNervousDigest(store, rest[1:])
+	case "backup":
+		return runNervousBackup(store, rest[1:])
 	case "summary":
 		return runNervousSummary(store, rest[1:])
 	case "status":
@@ -248,7 +271,15 @@ func runNervousSubscribe(store *nervous.Store, args []string) error {
 	if err != nil {
 		return err
 	}
-	sub := nervous.Subscription{ID: id, MaxPending: maxPending, MaxAttempts: maxAttempts}
+	sub := nervous.Subscription{
+		ID:          id,
+		MaxPending:  maxPending,
+		MaxAttempts: maxAttempts,
+		Topics:      flags.strings("--topic"),
+	}
+	for _, raw := range flags.strings("--visibility") {
+		sub.Visibilities = append(sub.Visibilities, nervous.Visibility(raw))
+	}
 	stored, err := store.Subscribe(sub, time.Now().UTC())
 	if err != nil {
 		return err
@@ -293,6 +324,10 @@ func runNervousPublish(store *nervous.Store, args []string) error {
 	if classification == "" {
 		classification = string(nervous.ClassificationVerified)
 	}
+	visibility, _ := flags.string("--visibility")
+	if visibility == "" {
+		visibility = string(nervous.VisibilityPrivate)
+	}
 	payload, _ := flags.string("--payload")
 	if payload == "" {
 		payload = "{}"
@@ -318,6 +353,7 @@ func runNervousPublish(store *nervous.Store, args []string) error {
 		Contract:        contract,
 		ContractVersion: contractVersion,
 		Classification:  nervous.Classification(classification),
+		Visibility:      nervous.Visibility(visibility),
 		OccurredAt:      time.Now().UTC(),
 		Payload:         json.RawMessage(payload),
 		Headers:         headers,
@@ -418,13 +454,25 @@ func runNervousCheckpoint(store *nervous.Store, args []string) error {
 	return printJSON(ck)
 }
 
+func policySeconds(flags flagSet, fallback time.Duration) int {
+	value, err := flags.int("--policy-seconds", int(fallback.Seconds()))
+	if err != nil {
+		return int(fallback.Seconds())
+	}
+	return value
+}
+
 func runNervousObserve(store *nervous.Store, args []string) error {
 	flags := parseFlags(args)
-	policySeconds, err := flags.int("--policy-seconds", int(nervous.DefaultFreshness.Seconds()))
-	if err != nil {
-		return err
+	if flags.has("--public") {
+		observationSet, err := store.ObservePublic(time.Now().UTC(), time.Duration(policySeconds(flags, nervous.DefaultFreshness))*time.Second)
+		if err != nil {
+			return err
+		}
+		return printJSON(observationSet)
 	}
-	observationSet, err := store.ObservationSet(time.Now().UTC(), time.Duration(policySeconds)*time.Second)
+	policySecondsValue := policySeconds(flags, nervous.DefaultFreshness)
+	observationSet, err := store.ObservationSet(time.Now().UTC(), time.Duration(policySecondsValue)*time.Second)
 	if err != nil {
 		return err
 	}
@@ -437,6 +485,138 @@ func runNervousSummary(store *nervous.Store, args []string) error {
 		return err
 	}
 	return printJSON(summary)
+}
+
+func runNervousAttest(store *nervous.Store, args []string) error {
+	flags := parseFlags(args)
+	eventID, ok := flags.string("--event")
+	if !ok {
+		return fmt.Errorf("attest: --event is required")
+	}
+	verifier, ok := flags.string("--verifier")
+	if !ok {
+		return fmt.Errorf("attest: --verifier is required")
+	}
+	keyID, ok := flags.string("--key")
+	if !ok {
+		return fmt.Errorf("attest: --key is required")
+	}
+	digest, ok := flags.string("--digest")
+	if !ok {
+		return fmt.Errorf("attest: --digest is required")
+	}
+	method, _ := flags.string("--method")
+	if method == "" {
+		method = "digest-sha256"
+	}
+	att, err := store.RecordAttestation(nervous.AttestationInput{
+		ID:            stringFlag(flags, "--id"),
+		EventID:       eventID,
+		VerifierNode:  verifier,
+		VerifierKeyID: keyID,
+		Method:        method,
+		EventDigest:   digest,
+		ObservedAt:    time.Now().UTC(),
+		Note:          stringFlag(flags, "--note"),
+	}, time.Now().UTC())
+	if err != nil {
+		return err
+	}
+	return printJSON(att)
+}
+
+func runNervousDigest(store *nervous.Store, args []string) error {
+	flags := parseFlags(args)
+	eventID, ok := flags.string("--id")
+	if !ok {
+		return fmt.Errorf("digest: --id is required")
+	}
+	digest, err := store.EventDigest(eventID)
+	if err != nil {
+		return err
+	}
+	return printJSON(map[string]string{"id": eventID, "digest": digest})
+}
+
+func runNervousVerify(store *nervous.Store, args []string) error {
+	report := store.Verify()
+	if err := printJSON(report); err != nil {
+		return err
+	}
+	if report.Status != "ok" {
+		return fmt.Errorf("nervous: integrity check failed")
+	}
+	return nil
+}
+
+func runNervousRetention(store *nervous.Store, args []string) error {
+	flags := parseFlags(args)
+	maxAge, err := time.ParseDuration(stringFlagDefault(flags, "--max-age", "0"))
+	if err != nil {
+		return err
+	}
+	maxEvents, err := flags.int("--max-events", 0)
+	if err != nil {
+		return err
+	}
+	report := store.RetentionReport(time.Now().UTC(), nervous.RetentionPolicy{MaxAge: maxAge, MaxEvents: maxEvents})
+	return printJSON(report)
+}
+
+func stringFlagDefault(flags flagSet, name, fallback string) string {
+	value, ok := flags.string(name)
+	if !ok {
+		return fallback
+	}
+	return value
+}
+
+func runNervousBackup(store *nervous.Store, args []string) error {
+	flags := parseFlags(args)
+	dest, ok := flags.string("--dest")
+	if !ok {
+		return fmt.Errorf("backup: --dest is required")
+	}
+	manifest, err := nervous.Backup(store, dest)
+	if err != nil {
+		return err
+	}
+	return printJSON(manifest)
+}
+
+func runNervousVerifyBackup(args []string) error {
+	flags := parseFlags(args)
+	dir, ok := flags.string("--dir")
+	if !ok {
+		return fmt.Errorf("verify-backup: --dir is required")
+	}
+	manifest, err := nervous.VerifyBackup(dir)
+	if err != nil {
+		return err
+	}
+	return printJSON(manifest)
+}
+
+func runNervousRestore(args []string) error {
+	flags := parseFlags(args)
+	from, ok := flags.string("--from")
+	if !ok {
+		return fmt.Errorf("restore: --from is required")
+	}
+	to, ok := flags.string("--to")
+	if !ok {
+		return fmt.Errorf("restore: --to is required")
+	}
+	store, err := nervous.RestoreBackup(from, to)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	summary, err := store.Summary(time.Now().UTC())
+	if err != nil {
+		return err
+	}
+	return printJSON(map[string]any{"restored": to, "summary": summary})
 }
 
 func runNervousStatus(store *nervous.Store, dir string) error {

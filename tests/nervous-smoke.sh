@@ -123,4 +123,77 @@ FIRST=$("$BIN" nervous --dir "$RETRY" deliver --subscriber flaky | json_expr "d[
 check "exhausted attempts dead-letter" "1" "$("$BIN" nervous --dir "$RETRY" summary | json_expr "d['dead_letters']")"
 check "dead letter is not redelivered" "0" "$("$BIN" nervous --dir "$RETRY" deliver --subscriber flaky --limit 10 | json_expr "len(d['deliveries'])")"
 
+# V56a hardening: scopes, public redaction, dead-letter capacity, verify/backup.
+HARD="$WORK/hard"
+"$BIN" nervous --dir "$HARD" node register --id node-alpha --key-id "$KEY" --capability compute=1.0.0 >/dev/null
+"$BIN" nervous --dir "$HARD" subscribe --id public-worker --topic events.public.* --visibility public >/dev/null
+"$BIN" nervous --dir "$HARD" subscribe --id private-worker --topic events.* --visibility private >/dev/null
+"$BIN" nervous --dir "$HARD" publish --source node-alpha --seq 1 --topic events.public.one \
+	--kind objective.submitted --contract aift.event.objective.v1 --visibility public \
+	--subject PUBLIC_SUBJECT --payload '{"marker":"PUBLIC_MARKER"}' >/dev/null
+"$BIN" nervous --dir "$HARD" publish --source node-alpha --seq 2 --topic events.private.one \
+	--kind objective.submitted --contract aift.event.objective.v1 --visibility private \
+	--subject PRIVATE_SUBJECT --payload '{"marker":"PRIVATE_MARKER"}' >/dev/null
+
+check "scope isolation: public subscriber receives only public event" "1" \
+	"$("$BIN" nervous --dir "$HARD" deliver --subscriber public-worker | json_expr "len(d['deliveries'])")"
+check "scope isolation: private subscriber receives only private event" "1" \
+	"$("$BIN" nervous --dir "$HARD" deliver --subscriber private-worker | json_expr "len(d['deliveries'])")"
+PUB_ID=$("$BIN" nervous --dir "$HARD" deliver --subscriber public-worker | json_expr "d['deliveries'][0]['event_id']")
+"$BIN" nervous --dir "$HARD" ack --subscriber public-worker --id "$PUB_ID" >/dev/null
+
+PUBLIC_OBS=$("$BIN" nervous --dir "$HARD" observe --public)
+if printf '%s' "$PUBLIC_OBS" | grep -q 'PRIVATE_SUBJECT\|PRIVATE_MARKER\|PRIVATE_PAYLOAD'; then
+	bad "public projection exposed private metadata"
+else
+	ok "public projection withholds private metadata"
+fi
+if printf '%s' "$PUBLIC_OBS" | grep -q 'PUBLIC_SUBJECT'; then
+	bad "public projection exposed an operator subject"
+else
+	ok "public projection redacts subjects"
+fi
+check "public summary excludes private queue" "0" \
+	"$("$BIN" nervous --dir "$HARD" observe --public | json_expr "d['summary']['pending']")"
+FULL_OBS=$("$BIN" nervous --dir "$HARD" observe)
+if printf '%s' "$FULL_OBS" | grep -q 'PUBLIC_SUBJECT'; then
+	ok "operator projection includes subject"
+else
+	bad "operator projection missing subject"
+fi
+
+check "integrity verify passes" "ok" \
+	"$("$BIN" nervous --dir "$HARD" verify | json_expr "d['status']")"
+
+# Dead-lettering must release mailbox capacity. Create the full mailbox after
+# the earlier events so the first capacity test is not confounded by them.
+"$BIN" nervous --dir "$HARD" subscribe --id tiny --max-pending 1 --max-attempts 2 >/dev/null
+"$BIN" nervous --dir "$HARD" publish --source node-alpha --seq 3 --topic events.capacity.one \
+	--kind objective.submitted --contract aift.event.objective.v1 --visibility private >/dev/null
+"$BIN" nervous --dir "$HARD" deliver --subscriber tiny >/dev/null
+TINY_ID=$("$BIN" nervous --dir "$HARD" deliver --subscriber tiny | json_expr "d['deliveries'][0]['event_id']")
+"$BIN" nervous --dir "$HARD" nack --subscriber tiny --id "$TINY_ID" --error "first failure" >/dev/null
+"$BIN" nervous --dir "$HARD" nack --subscriber tiny --id "$TINY_ID" --error "second failure" >/dev/null
+if "$BIN" nervous --dir "$HARD" publish --source node-alpha --seq 4 --topic events.capacity.two \
+	--kind objective.submitted --contract aift.event.objective.v1 --visibility private >/dev/null 2>&1; then
+	ok "dead letter releases mailbox capacity"
+else
+	bad "dead letter did not release mailbox capacity"
+fi
+
+BACKUP="$WORK/backup"
+"$BIN" nervous --dir "$HARD" backup --dest "$BACKUP" >/dev/null
+if "$BIN" nervous verify-backup --dir "$BACKUP" >/dev/null 2>&1; then
+	ok "backup verifies with hashes and counts"
+else
+	bad "backup verification failed"
+fi
+cp -r "$BACKUP" "$WORK/backup-bad"
+printf 'x\n' >> "$WORK/backup-bad/events.jsonl"
+if "$BIN" nervous verify-backup --dir "$WORK/backup-bad" >/dev/null 2>&1; then
+	bad "corrupted backup verified"
+else
+	ok "corrupted backup rejected"
+fi
+
 exit "$FAIL"

@@ -1,10 +1,13 @@
 package nervous
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"regexp"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -39,12 +42,7 @@ func (s *Store) RegisterNode(n Node, now time.Time) error {
 	if clone.Status == "" {
 		clone.Status = "active"
 	}
-	s.nodes[clone.ID] = &clone
-	if err := s.saveNodes(); err != nil {
-		delete(s.nodes, clone.ID)
-		return err
-	}
-	return nil
+	return s.commitNodes(func(m map[string]*Node) { m[clone.ID] = &clone })
 }
 
 func (s *Store) RevokeNode(id string, now time.Time) error {
@@ -58,12 +56,11 @@ func (s *Store) RevokeNode(id string, now time.Time) error {
 	if n.Status == "revoked" {
 		return nil
 	}
-	n.Status = "revoked"
-	n.RevokedAt = now.UTC()
-	if err := s.saveNodes(); err != nil {
-		return err
-	}
-	return nil
+	return s.commitNodes(func(m map[string]*Node) {
+		n := m[id]
+		n.Status = "revoked"
+		n.RevokedAt = now.UTC()
+	})
 }
 
 func (s *Store) ListNodes() ([]Node, error) {
@@ -122,18 +119,18 @@ func (s *Store) Subscribe(sub Subscription, now time.Time) (Subscription, error)
 	if sub.MaxAttempts < minAttempts || sub.MaxAttempts > maxAttempts {
 		return Subscription{}, ErrInvalidSubscription
 	}
+	if err := validateScopes(sub.Topics, sub.Visibilities); err != nil {
+		return Subscription{}, err
+	}
 	if _, exists := s.subscriptions[sub.ID]; exists {
 		return Subscription{}, fmt.Errorf("nervous: subscriber %q already exists", sub.ID)
 	}
 	clone := sub
 	clone.CreatedAt = now.UTC()
-	s.subscriptions[clone.ID] = &clone
-	s.pending[clone.ID] = 0
-	if err := s.saveSubscriptions(); err != nil {
-		delete(s.subscriptions, clone.ID)
-		delete(s.pending, clone.ID)
+	if err := s.commitSubscriptions(func(m map[string]*Subscription) { m[clone.ID] = &clone }); err != nil {
 		return Subscription{}, err
 	}
+	s.pending[clone.ID] = 0
 	return clone, nil
 }
 
@@ -168,6 +165,11 @@ func (s *Store) Publish(e Envelope, now time.Time) (*Envelope, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	if e.Visibility == "" {
+		// Backward compatibility for envelopes written before visibility
+		// existed: absent visibility is least-privilege private.
+		e.Visibility = VisibilityPrivate
+	}
 	if err := validateEnvelope(e, now); err != nil {
 		return nil, err
 	}
@@ -190,15 +192,16 @@ func (s *Store) Publish(e Envelope, now time.Time) (*Envelope, error) {
 	}
 
 	subs := make([]string, 0, len(s.subscriptions))
-	for id := range s.subscriptions {
+	for id, sub := range s.subscriptions {
+		if !subscriptionMatches(*sub, e) {
+			continue
+		}
+		if s.pending[id] >= sub.MaxPending {
+			return nil, fmt.Errorf("%w: %s (%d/%d)", ErrMailboxFull, id, s.pending[id], sub.MaxPending)
+		}
 		subs = append(subs, id)
 	}
 	sort.Strings(subs)
-	for _, id := range subs {
-		if s.pending[id] >= s.subscriptions[id].MaxPending {
-			return nil, fmt.Errorf("%w: %s (%d/%d)", ErrMailboxFull, id, s.pending[id], s.subscriptions[id].MaxPending)
-		}
-	}
 
 	envelope := e
 	envelope.Schema = EventSchema
@@ -280,23 +283,18 @@ func (s *Store) Ack(subscriber, eventID string, now time.Time) error {
 	if d.State != statePending {
 		return fmt.Errorf("%w: %s is %s", ErrInvalidState, eventID, d.State)
 	}
-	d.State = stateAcked
-	d.UpdatedAt = now.UTC()
-	d.NextAttemptAt = time.Time{}
-	if err := s.appendLine("deliveries.jsonl", *d); err != nil {
+	updated := *d
+	updated.State = stateAcked
+	updated.UpdatedAt = now.UTC()
+	updated.NextAttemptAt = time.Time{}
+	if err := s.appendLine("deliveries.jsonl", updated); err != nil {
 		return err
 	}
+	// Apply only after the transition is durable.
+	s.deliveries[key] = &updated
 	s.pending[subscriber]--
-
-	ck, exists := s.checkpoints[subscriber]
-	if !exists {
-		ck = &Checkpoint{Subscriber: subscriber, UpdatedAt: now.UTC()}
-		s.checkpoints[subscriber] = ck
-	}
-	ck.LastAckedEventID = eventID
-	ck.AckedCount++
-	ck.UpdatedAt = now.UTC()
-	return s.saveCheckpoints()
+	s.recomputeCheckpointLocked(subscriber, now)
+	return nil
 }
 
 // Nack schedules a retry with bounded exponential backoff. Once the
@@ -318,20 +316,28 @@ func (s *Store) Nack(subscriber, eventID, reason string, now time.Time) (*Delive
 	if d.State != statePending {
 		return nil, fmt.Errorf("%w: %s is %s", ErrInvalidState, eventID, d.State)
 	}
-	d.Attempts++
-	d.LastError = truncate(reason, 500)
-	d.UpdatedAt = now.UTC()
-	if d.Attempts >= sub.MaxAttempts {
-		d.State = stateDead
-		d.NextAttemptAt = time.Time{}
+	updated := *d
+	updated.Attempts++
+	updated.LastError = truncate(reason, 500)
+	updated.UpdatedAt = now.UTC()
+	dead := updated.Attempts >= sub.MaxAttempts
+	if dead {
+		updated.State = stateDead
+		updated.NextAttemptAt = time.Time{}
 	} else {
-		d.State = statePending
-		d.NextAttemptAt = now.Add(retryDelay(d.Attempts)).UTC()
+		updated.State = statePending
+		updated.NextAttemptAt = now.Add(retryDelay(updated.Attempts)).UTC()
 	}
-	if err := s.appendLine("deliveries.jsonl", *d); err != nil {
+	if err := s.appendLine("deliveries.jsonl", updated); err != nil {
 		return nil, err
 	}
-	return d, nil
+	// Apply only after the transition is durable; dead-lettering releases
+	// mailbox capacity so a failed worker does not hold a slot forever.
+	s.deliveries[key] = &updated
+	if dead {
+		s.pending[subscriber]--
+	}
+	return &updated, nil
 }
 
 // Checkpoint persists and returns the subscriber checkpoint. The delivery log
@@ -344,12 +350,7 @@ func (s *Store) Checkpoint(subscriber string, now time.Time) (*Checkpoint, error
 	if _, exists := s.subscriptions[subscriber]; !exists {
 		return nil, ErrUnknownSubscriber
 	}
-	ck, exists := s.checkpoints[subscriber]
-	if !exists {
-		ck = &Checkpoint{Subscriber: subscriber, UpdatedAt: now.UTC()}
-		s.checkpoints[subscriber] = ck
-	}
-	ck.UpdatedAt = now.UTC()
+	ck := s.checkpointLocked(subscriber, now)
 	if err := s.saveCheckpoints(); err != nil {
 		return nil, err
 	}
@@ -402,6 +403,8 @@ func (s *Store) Observe(now time.Time, policy time.Duration) ([]Observation, Sum
 		Topics:          map[string]int{},
 		Sources:         map[string]int{},
 		Classifications: map[string]int{},
+		ByVisibility:    map[string]int{},
+		Evidence:        map[string]int{},
 	}
 	for _, n := range s.nodes {
 		if n.Status == "active" {
@@ -414,6 +417,7 @@ func (s *Store) Observe(now time.Time, policy time.Duration) ([]Observation, Sum
 	newest := time.Time{}
 	for _, id := range s.order {
 		e := s.events[id]
+		evidence, attestations := s.evidenceFor(e)
 		age := 0.0
 		if now.After(e.ReceivedAt) {
 			age = now.Sub(e.ReceivedAt).Seconds()
@@ -430,6 +434,9 @@ func (s *Store) Observe(now time.Time, policy time.Duration) ([]Observation, Sum
 			Contract:         e.Contract,
 			ContractVersion:  e.ContractVersion,
 			Classification:   string(e.Classification),
+			Visibility:       string(e.Visibility),
+			Evidence:         evidence,
+			Attestations:     attestations,
 			OccurredAt:       e.OccurredAt,
 			ReceivedAt:       e.ReceivedAt,
 			FreshnessSeconds: int64(age),
@@ -438,6 +445,9 @@ func (s *Store) Observe(now time.Time, policy time.Duration) ([]Observation, Sum
 		summary.Topics[e.Topic]++
 		summary.Sources[e.Source]++
 		summary.Classifications[string(e.Classification)]++
+		summary.ByVisibility[string(e.Visibility)]++
+		evidence, _ = s.evidenceFor(e)
+		summary.Evidence[evidence]++
 		if e.ReceivedAt.After(newest) || newest.IsZero() {
 			newest = e.ReceivedAt
 		}
@@ -458,6 +468,190 @@ func (s *Store) Observe(now time.Time, policy time.Duration) ([]Observation, Sum
 	summary.DeadLetters = dead
 	summary.Pending = pending
 	return observations, summary, nil
+}
+
+func validateScopes(topics []string, allowed []Visibility) error {
+	for _, topic := range topics {
+		if !topicPatternRE.MatchString(topic) {
+			return ErrInvalidTopicPattern
+		}
+	}
+	for _, visibility := range allowed {
+		if !visibilities[visibility] {
+			return ErrInvalidVisibility
+		}
+	}
+	return nil
+}
+
+func topicMatches(pattern, topic string) bool {
+	if pattern == topic {
+		return true
+	}
+	if strings.HasSuffix(pattern, ".*") {
+		return strings.HasPrefix(topic, strings.TrimSuffix(pattern, "*"))
+	}
+	return false
+}
+
+func subscriptionMatches(sub Subscription, e Envelope) bool {
+	if len(sub.Visibilities) > 0 {
+		matched := false
+		for _, visibility := range sub.Visibilities {
+			if visibility == e.Visibility {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			return false
+		}
+	}
+	if len(sub.Topics) > 0 {
+		matched := false
+		for _, pattern := range sub.Topics {
+			if topicMatches(pattern, e.Topic) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *Store) recomputeCheckpointLocked(subscriber string, now time.Time) {
+	ck := &Checkpoint{Subscriber: subscriber, UpdatedAt: now.UTC()}
+	for _, id := range s.order {
+		d, exists := s.deliveries[deliveryKey{subscriber: subscriber, eventID: id}]
+		if exists && d.State == stateAcked {
+			ck.LastAckedEventID = id
+			ck.AckedCount++
+		}
+	}
+	if ck.AckedCount > 0 {
+		s.checkpoints[subscriber] = ck
+	} else {
+		delete(s.checkpoints, subscriber)
+	}
+}
+
+func (s *Store) checkpointLocked(subscriber string, now time.Time) *Checkpoint {
+	if _, exists := s.checkpoints[subscriber]; !exists {
+		s.recomputeCheckpointLocked(subscriber, now)
+	}
+	ck := s.checkpoints[subscriber]
+	if ck == nil {
+		ck = &Checkpoint{Subscriber: subscriber, UpdatedAt: now.UTC()}
+		s.checkpoints[subscriber] = ck
+	}
+	ck.UpdatedAt = now.UTC()
+	return ck
+}
+
+func (s *Store) evidenceFor(e *Envelope) (string, int) {
+	if ids := s.attestationsByEvent[e.ID]; len(ids) > 0 {
+		return EvidenceIndependent, len(ids)
+	}
+	return EvidenceProducerDeclared, 0
+}
+
+type PublicObservationSet struct {
+	Schema                 string              `json:"schema"`
+	GeneratedAt            time.Time           `json:"generated_at"`
+	FreshnessPolicySeconds int64               `json:"freshness_policy_seconds"`
+	Observations           []PublicObservation `json:"observations"`
+	Summary                PublicSummary       `json:"summary"`
+}
+
+// ObservePublic builds the sanitized public projection: only intentionally
+// public events, with source identifiers, subjects and correlation IDs omitted.
+func (s *Store) ObservePublic(now time.Time, policy time.Duration) (*PublicObservationSet, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	observations := make([]PublicObservation, 0)
+	summary := PublicSummary{
+		Schema:          PublicObservationSchema,
+		GeneratedAt:     now.UTC(),
+		Topics:          map[string]int{},
+		Classifications: map[string]int{},
+		Evidence:        map[string]int{},
+	}
+	oldest := time.Time{}
+	newest := time.Time{}
+	for _, id := range s.order {
+		e := s.events[id]
+		if e.Visibility != VisibilityPublic || e.Classification == ClassificationPrivate {
+			// Public projection is allowlisted: only public, non-private
+			// classifications, and identifiers are replaced by a token.
+			continue
+		}
+		evidence, attestations := s.evidenceFor(e)
+		age := 0.0
+		if now.After(e.ReceivedAt) {
+			age = now.Sub(e.ReceivedAt).Seconds()
+		}
+		observations = append(observations, PublicObservation{
+			ID:               publicToken(e.ID),
+			Schema:           e.Schema,
+			Topic:            e.Topic,
+			Kind:             e.Kind,
+			Contract:         e.Contract,
+			ContractVersion:  e.ContractVersion,
+			Classification:   string(e.Classification),
+			Evidence:         evidence,
+			Attestations:     attestations,
+			OccurredAt:       e.OccurredAt,
+			ReceivedAt:       e.ReceivedAt,
+			FreshnessSeconds: int64(age),
+			Stale:            time.Duration(age)*time.Second > policy,
+		})
+		summary.Topics[e.Topic]++
+		summary.Classifications[string(e.Classification)]++
+		summary.Evidence[evidence]++
+		if e.ReceivedAt.After(newest) || newest.IsZero() {
+			newest = e.ReceivedAt
+		}
+		if oldest.IsZero() || e.ReceivedAt.Before(oldest) {
+			oldest = e.ReceivedAt
+		}
+	}
+	publicEvents := make(map[string]bool, len(observations))
+	for _, observation := range observations {
+		publicEvents[observation.ID] = true
+	}
+	for _, d := range s.deliveries {
+		if !publicEvents[d.EventID] {
+			continue
+		}
+		if d.State == stateDead {
+			summary.DeadLetters++
+		}
+		if d.State == statePending {
+			summary.Pending++
+		}
+	}
+	summary.Events = len(observations)
+	summary.OldestReceived = oldest
+	summary.NewestReceived = newest
+	return &PublicObservationSet{
+		Schema:                 PublicObservationSchema,
+		GeneratedAt:            now.UTC(),
+		FreshnessPolicySeconds: int64(policy.Seconds()),
+		Observations:           observations,
+		Summary:                summary,
+	}, nil
+}
+
+// publicToken replaces an internal event id in the public projection with a
+// stable, non-reversible token so public consumers can paginate without
+// learning production identifiers.
+func publicToken(eventID string) string {
+	sum := sha256.Sum256([]byte("public-token:" + eventID))
+	return hex.EncodeToString(sum[:])[:32]
 }
 
 func retryDelay(attempts int) time.Duration {
@@ -510,6 +704,9 @@ func validateEnvelope(e Envelope, now time.Time) error {
 	}
 	if !classifications[e.Classification] {
 		return ErrInvalidClassification
+	}
+	if !visibilities[e.Visibility] {
+		return ErrInvalidVisibility
 	}
 	if e.OccurredAt.IsZero() {
 		return fmt.Errorf("%w: occurred_at is required", ErrInvalidEnvelope)

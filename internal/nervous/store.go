@@ -25,28 +25,47 @@ type checkpointFile struct {
 	Checkpoints []Checkpoint `json:"checkpoints"`
 }
 
+type attestationFile struct {
+	Schema       string        `json:"schema"`
+	Attestations []Attestation `json:"attestations"`
+}
+
 // Store is an in-memory view over append-only JSONL logs plus small atomic
 // JSON sidecars. Reopening rebuilds the view from the logs, so a process stop
-// never loses acknowledged delivery state.
+// never loses acknowledged delivery state. Exclusive advisory locking is held
+// for the store lifetime; a second opener fails with ErrStoreLocked.
 type Store struct {
 	dir string
 
 	mu sync.Mutex
 
-	nodes         map[string]*Node
-	subscriptions map[string]*Subscription
-	events        map[string]*Envelope
-	order         []string
-	deliveries    map[deliveryKey]*Delivery
-	seq           map[string]uint64
-	checkpoints   map[string]*Checkpoint
-	pending       map[string]int
+	lockFile *os.File
+	lockPath string
+	closed   bool
+
+	nodes               map[string]*Node
+	subscriptions       map[string]*Subscription
+	events              map[string]*Envelope
+	order               []string
+	deliveries          map[deliveryKey]*Delivery
+	seq                 map[string]uint64
+	checkpoints         map[string]*Checkpoint
+	pending             map[string]int
+	attestations        map[string]*Attestation
+	attestationsByEvent map[string][]string
 
 	maxPendingDefault  int
 	maxAttemptsDefault int
+
+	// Test hooks: nil in production. They make persistence failures observable
+	// without weakening production write paths.
+	appendHook func(name string) error
+	writeHook  func(path string) error
 }
 
-// Open loads or creates the nervous store at dir.
+// Open loads or creates the nervous store at dir. The store takes an exclusive
+// advisory lock; opening the same directory from a second process returns
+// ErrStoreLocked instead of interleaving writes.
 func Open(dir string) (*Store, error) {
 	if dir == "" {
 		return nil, fmt.Errorf("nervous: empty store directory")
@@ -54,22 +73,45 @@ func Open(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return nil, err
 	}
+	lock, err := acquireLock(dir)
+	if err != nil {
+		return nil, err
+	}
 	s := &Store{
-		dir:                dir,
-		nodes:              map[string]*Node{},
-		subscriptions:      map[string]*Subscription{},
-		events:             map[string]*Envelope{},
-		deliveries:         map[deliveryKey]*Delivery{},
-		seq:                map[string]uint64{},
-		checkpoints:        map[string]*Checkpoint{},
-		pending:            map[string]int{},
-		maxPendingDefault:  DefaultMaxPending,
-		maxAttemptsDefault: DefaultMaxAttempts,
+		dir:                 dir,
+		lockFile:            lock,
+		lockPath:            filepath.Join(dir, "store.lock"),
+		nodes:               map[string]*Node{},
+		subscriptions:       map[string]*Subscription{},
+		events:              map[string]*Envelope{},
+		deliveries:          map[deliveryKey]*Delivery{},
+		seq:                 map[string]uint64{},
+		checkpoints:         map[string]*Checkpoint{},
+		pending:             map[string]int{},
+		attestations:        map[string]*Attestation{},
+		attestationsByEvent: map[string][]string{},
+		maxPendingDefault:   DefaultMaxPending,
+		maxAttemptsDefault:  DefaultMaxAttempts,
 	}
 	if err := s.load(); err != nil {
+		_ = s.Close()
 		return nil, err
 	}
 	return s, nil
+}
+
+// Close releases the exclusive store lock. It is idempotent.
+func (s *Store) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil
+	}
+	s.closed = true
+	if s.lockFile != nil {
+		return unlockStoreFile(s.lockFile, s.lockPath)
+	}
+	return nil
 }
 
 func (s *Store) path(name string) string {
@@ -108,6 +150,9 @@ func (s *Store) load() error {
 		if err := json.Unmarshal(raw, &e); err != nil {
 			return fmt.Errorf("nervous: parse events.jsonl: %w", err)
 		}
+		if e.Visibility == "" {
+			e.Visibility = VisibilityPrivate
+		}
 		if _, exists := s.events[e.ID]; exists {
 			return fmt.Errorf("nervous: duplicate event id %q in log", e.ID)
 		}
@@ -133,6 +178,23 @@ func (s *Store) load() error {
 		return err
 	}
 
+	if err := s.replayLog("attestations.jsonl", func(raw []byte) error {
+		var a Attestation
+		if err := json.Unmarshal(raw, &a); err != nil {
+			return fmt.Errorf("nervous: parse attestations.jsonl: %w", err)
+		}
+		if _, exists := s.attestations[a.ID]; exists {
+			return fmt.Errorf("nervous: duplicate attestation id %q in log", a.ID)
+		}
+		s.attestations[a.ID] = &a
+		return nil
+	}); err != nil {
+		return err
+	}
+
+	for _, a := range s.attestations {
+		s.attestationsByEvent[a.EventID] = append(s.attestationsByEvent[a.EventID], a.ID)
+	}
 	// Checkpoints are derived from the authoritative delivery log so a lost or
 	// stale checkpoint sidecar cannot resurrect acked work or hide progress.
 	for subscriber := range s.subscriptions {
@@ -207,6 +269,11 @@ func (s *Store) replayLog(name string, fn func([]byte) error) error {
 }
 
 func (s *Store) appendLine(name string, value any) error {
+	if s.appendHook != nil {
+		if err := s.appendHook(name); err != nil {
+			return err
+		}
+	}
 	data, err := json.Marshal(value)
 	if err != nil {
 		return err
@@ -223,6 +290,15 @@ func (s *Store) appendLine(name string, value any) error {
 		return err
 	}
 	return f.Sync()
+}
+
+func (s *Store) writeJSON(path string, value any) error {
+	if s.writeHook != nil {
+		if err := s.writeHook(path); err != nil {
+			return err
+		}
+	}
+	return writeJSONAtomic(path, value)
 }
 
 func writeJSONAtomic(path string, value any) error {
@@ -257,22 +333,50 @@ func writeJSONAtomic(path string, value any) error {
 	return nil
 }
 
-func (s *Store) saveNodes() error {
-	nodes := make([]Node, 0, len(s.nodes))
-	for _, n := range s.nodes {
+// commitNodes mutates a cloned node map, writes it atomically, and only then
+// swaps it into the live view. A failed write leaves memory and disk consistent
+// (both unchanged) instead of applying a revocation or registration that did
+// not persist.
+func (s *Store) commitNodes(mutate func(map[string]*Node)) error {
+	clone := make(map[string]*Node, len(s.nodes))
+	for id, n := range s.nodes {
+		c := *n
+		clone[id] = &c
+	}
+	mutate(clone)
+	nodes := make([]Node, 0, len(clone))
+	for _, n := range clone {
 		nodes = append(nodes, *n)
 	}
 	sort.Slice(nodes, func(i, j int) bool { return nodes[i].ID < nodes[j].ID })
-	return writeJSONAtomic(s.path("nodes.json"), nodeFile{Schema: Schema, Nodes: nodes})
+	if err := s.writeJSON(s.path("nodes.json"), nodeFile{Schema: Schema, Nodes: nodes}); err != nil {
+		return err
+	}
+	s.nodes = clone
+	return nil
 }
 
-func (s *Store) saveSubscriptions() error {
-	subs := make([]Subscription, 0, len(s.subscriptions))
-	for _, sub := range s.subscriptions {
+// commitSubscriptions mirrors commitNodes for subscriptions, including scope
+// allowlists.
+func (s *Store) commitSubscriptions(mutate func(map[string]*Subscription)) error {
+	clone := make(map[string]*Subscription, len(s.subscriptions))
+	for id, sub := range s.subscriptions {
+		c := *sub
+		c.Topics = append([]string(nil), sub.Topics...)
+		c.Visibilities = append([]Visibility(nil), sub.Visibilities...)
+		clone[id] = &c
+	}
+	mutate(clone)
+	subs := make([]Subscription, 0, len(clone))
+	for _, sub := range clone {
 		subs = append(subs, *sub)
 	}
 	sort.Slice(subs, func(i, j int) bool { return subs[i].ID < subs[j].ID })
-	return writeJSONAtomic(s.path("subscriptions.json"), subscriptionFile{Schema: Schema, Subscriptions: subs})
+	if err := s.writeJSON(s.path("subscriptions.json"), subscriptionFile{Schema: Schema, Subscriptions: subs}); err != nil {
+		return err
+	}
+	s.subscriptions = clone
+	return nil
 }
 
 func (s *Store) saveCheckpoints() error {
@@ -281,5 +385,5 @@ func (s *Store) saveCheckpoints() error {
 		cks = append(cks, *c)
 	}
 	sort.Slice(cks, func(i, j int) bool { return cks[i].Subscriber < cks[j].Subscriber })
-	return writeJSONAtomic(s.path("checkpoints.json"), checkpointFile{Schema: Schema, Checkpoints: cks})
+	return s.writeJSON(s.path("checkpoints.json"), checkpointFile{Schema: Schema, Checkpoints: cks})
 }
