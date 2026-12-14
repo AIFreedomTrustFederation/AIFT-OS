@@ -123,6 +123,8 @@ func commands() []Command {
 		{"repo", "Repository command group; planned until real APIs are proven.", "aift repo", []string{"repos"}, "planned", planned("repo")},
 		{"workflow", "Workflow command group; planned until real APIs are proven.", "aift workflow", []string{"flows"}, "planned", planned("workflow")},
 		{"nervous", "Federation Nervous System: durable events, bounded delivery, checkpoints, read-only projection.", "aift nervous <command>", []string{"ns"}, "active", runNervous},
+		{"transport", "Authenticated native transport: CA, enrollment, revocation and serving.", "aift transport <command>", nil, "active", runTransport},
+		{"observatory", "Read-only Observatory HTTP API.", "aift observatory serve --dir DIR --addr ADDR", nil, "active", runObservatory},
 	}
 
 	sort.Slice(cmds, func(i, j int) bool { return cmds[i].Name < cmds[j].Name })

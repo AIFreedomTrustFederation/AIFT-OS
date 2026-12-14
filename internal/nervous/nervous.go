@@ -440,7 +440,7 @@ func (s *Store) Observe(now time.Time, policy time.Duration) ([]Observation, Sum
 			OccurredAt:       e.OccurredAt,
 			ReceivedAt:       e.ReceivedAt,
 			FreshnessSeconds: int64(age),
-			Stale:            time.Duration(age)*time.Second > policy,
+			Stale:            time.Duration(age*float64(time.Second)) > policy,
 		})
 		summary.Topics[e.Topic]++
 		summary.Sources[e.Source]++
@@ -607,7 +607,7 @@ func (s *Store) ObservePublic(now time.Time, policy time.Duration) (*PublicObser
 			OccurredAt:       e.OccurredAt,
 			ReceivedAt:       e.ReceivedAt,
 			FreshnessSeconds: int64(age),
-			Stale:            time.Duration(age)*time.Second > policy,
+			Stale:            time.Duration(age*float64(time.Second)) > policy,
 		})
 		summary.Topics[e.Topic]++
 		summary.Classifications[string(e.Classification)]++

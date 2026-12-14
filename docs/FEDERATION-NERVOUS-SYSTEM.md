@@ -3,9 +3,11 @@
 Status: implemented on branch `feat/federation-nervous-system`, including V56a
 hardening (scoped visibility, public projection redaction, independent
 attestations, exclusive store locks, fail-closed writes, dead-letter
-accounting, retention/backup/verify). Covered by unit and executed CLI smoke
-tests. Not deployed, not a network transport, and not an execution
-authorization system. See [Non-claims](#non-claims).
+accounting, retention/backup/verify) and V56b authenticated native transport
+plus a read-only Observatory HTTP API. Covered by unit and executed CLI smoke
+tests. Not deployed to production and not an execution authorization system.
+See [Non-claims](#non-claims) and
+[V56b](V56b-TRANSPORT-OBSERVATORY.md).
 
 This is the first native implementation of Section II (Federation Nervous System)
 and the read-only projection required by Section VII (Event Observatory). It
@@ -222,7 +224,39 @@ delivery/subscriber references, pending counters and attestation bindings;
 `VerifyBackup` and `RestoreBackup` use a sha256 manifest and refuse to write
 into non-empty destinations; restore recovers corrupted logs.
 
-## 11. Non-claims and next increments
+## 11. V56b: authenticated native transport and read-only Observatory
+
+V56b turns the durable store into a network-capable service without replacing
+its contracts:
+
+- **Native transport** (`internal/transport`): TLS with mutual
+  authentication, ECDSA P-256 enrolled node certificates, a local CRL,
+  proof of private-key possession during enrollment/use, sequence and replay
+  rejection, bounded frames, per-subscriber topic/visibility scopes, and
+  subscriber mailboxes. Per-request failures return an error frame and keep
+  the connection open; rejected publishes do not consume a source sequence.
+  Dead-lettering is per subscriber and releases only that subscriber's slot.
+- **Observatory API** (`internal/observatory`): versioned read-only HTTP with
+  operator endpoints (`/v1/observations`, `/v1/summary`, `/v1/status`) that
+  include private/org visibility and identifiers, and public endpoints
+  (`/v1/public/observations`, `/v1/public/summary`) that use opaque 32-hex
+  tokens and omit sources, subjects, correlation IDs, payloads and routing
+  metadata. Limits are bounded to 200, cursors are base64url positions,
+  filters are exact/prefix, and `/v1/status` includes the store verification
+  report.
+- **CLI**: `aift transport ca|enroll|revoke|serve` and
+  `aift observatory serve`. Enrollment writes node key/certificate files and
+  prints the 64-hex key ID for `nervous node register`.
+
+Verification is recorded in `tests/nervous-v56b-smoke.sh` (12 executed checks:
+enrollment/key ID, public redaction of private IDs and secrets, operator
+metadata visibility, public-only mode, bounded limit 400, public summary
+count, revocation serial). The full suite passes, including `-race` for the
+nervous, transport and observatory packages. See
+[V56b-TRANSPORT-OBSERVATORY.md](V56b-TRANSPORT-OBSERVATORY.md) for the API,
+test matrix, limitations and recovery runbook.
+
+## 12. Non-claims and next increments
 
 Non-claims for v1:
 

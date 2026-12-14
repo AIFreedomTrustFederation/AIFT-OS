@@ -387,3 +387,14 @@ func (s *Store) saveCheckpoints() error {
 	sort.Slice(cks, func(i, j int) bool { return cks[i].Subscriber < cks[j].Subscriber })
 	return s.writeJSON(s.path("checkpoints.json"), checkpointFile{Schema: Schema, Checkpoints: cks})
 }
+
+// Node returns one registered node by id.
+func (s *Store) Node(id string) (Node, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n, exists := s.nodes[id]
+	if !exists {
+		return Node{}, false
+	}
+	return *n, true
+}
