@@ -2,7 +2,7 @@
 
 - Directive: V59 — The Living Federation (Native Lifecycle Commissioning and Unified Engineering Continuation)
 - Branch: `feat/living-federation-v58`
-- Receipt revision: `66fe947` (plus later P1F/ULP/CLI commits on the same branch)
+- Receipt revision: `5229163` (P1F, ULP binding, CLI and backup/restore exposure commits)
 - Scope: recover and complete the interrupted `modulectl` implementation in bounded increments, bind mutations to Monolithic0de ULP-001 leases, and expose the controller through the native CLI.
 
 ## Status summary
