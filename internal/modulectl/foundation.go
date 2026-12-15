@@ -88,6 +88,7 @@ var (
 	ErrCorruptState      = errors.New("modulectl: corrupt lifecycle state")
 	ErrUnsupportedSchema = errors.New("modulectl: unsupported lifecycle schema")
 	ErrNotInstalled      = errors.New("modulectl: module is not installed")
+	ErrRemoved           = errors.New("modulectl: module is removed")
 )
 
 var (

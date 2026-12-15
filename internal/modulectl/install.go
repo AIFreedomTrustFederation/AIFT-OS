@@ -308,6 +308,9 @@ func (m *Manager) verifyInstalled(st *State) error {
 func (m *Manager) Install() (*State, error) {
 	return m.withState("install", false, func(st *State) error {
 		if st.Revision > 0 {
+			if st.Phase == "removed" {
+				return fmt.Errorf("%w: reinstall required", ErrRemoved)
+			}
 			if st.Version != m.Spec.Version {
 				return fmt.Errorf("%w: installed %s, requested %s", ErrVersionChange, st.Version, m.Spec.Version)
 			}
