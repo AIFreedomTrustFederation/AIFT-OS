@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sync"
@@ -114,7 +115,7 @@ func (j *TransactionJournal) Append(txID, kind string, payload map[string]string
 		return err
 	}
 	defer syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
-	data, err := os.ReadFile(j.path)
+	data, err := io.ReadAll(f)
 	if err != nil {
 		return err
 	}
@@ -163,7 +164,7 @@ func (j *TransactionJournal) Read(txID string) ([]TxEntry, error) {
 		return nil, err
 	}
 	defer syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
-	data, err := os.ReadFile(j.path)
+	data, err := io.ReadAll(f)
 	if err != nil {
 		return nil, err
 	}
