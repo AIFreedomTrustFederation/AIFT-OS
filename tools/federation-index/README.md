@@ -29,8 +29,8 @@ is derived from it.
 
 ## What it reports
 
-- Public entries: `present-current`, `present-stale` (registry head differs from census),
-  or `missing` (no public registry entry).
+- Public entries: `present-current`, `observed-ahead` (registry head is a recorded observed snapshot behind the census), `observed-ahead-of-accepted` (the registry head is evidence-backed accepted/merged, while the census head is newer unaccepted source), `observed-ahead-of-deployed`, `revision-drift`, or `missing`.
+- `revision` records `observed`, `candidate`, `accepted`, `deployed`, `recorded`, and `recorded_role` independently. A reconciliation never overwrites an accepted or deployed head.
 - Private census entries: `redacted-matched` or `redacted-unmatched` against redacted
   private registry placeholders.
 - Stable repository IDs of the form `federation:repo:<safe-name>`.

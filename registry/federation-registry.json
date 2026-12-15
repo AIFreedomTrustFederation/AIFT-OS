@@ -1,12 +1,12 @@
 {
   "counts": {
     "blocked": 1,
-    "classified": 21,
+    "classified": 22,
     "commands": 382,
     "dependency_declarations": 432,
     "executed": 1,
     "forks": 3,
-    "manifests_missing": 1,
+    "manifests_missing": 2,
     "manifests_valid": 22,
     "modules": 54,
     "private_commands": 21,
@@ -19,20 +19,20 @@
     "private_repositories": 4,
     "private_service_contracts": 3,
     "public_blocked": 1,
-    "public_classified": 17,
+    "public_classified": 18,
     "public_commands": 361,
     "public_dependency_declarations": 278,
     "public_executed": 1,
     "public_forks": 3,
-    "public_manifests_missing": 0,
+    "public_manifests_missing": 1,
     "public_manifests_valid": 19,
     "public_modules": 51,
-    "public_repositories": 19,
+    "public_repositories": 20,
     "public_service_contracts": 18,
     "service_contracts": 21,
-    "total_repositories": 23
+    "total_repositories": 24
   },
-  "generated_utc": "2026-12-07T06:14:58Z",
+  "generated_utc": "2026-12-15T23:58:00Z",
   "privacy": {
     "note": "This public registry contains 19 publication-eligible repository entries with details and 4 redacted private placeholders. Private repository names, heads, paths, dependencies, services and operational evidence are retained only in the authorized private evidence bundle.",
     "private_evidence": "authorized private evidence storage",
@@ -2972,6 +2972,52 @@
           "version": "0.1.0"
         }
       ],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "git status --short"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Initial commit only; README with no repository manifest; build/test/integration queued.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; no manifest; not published",
+        "status": "classified"
+      },
+      "federation": null,
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AIFT-Skills",
+      "head": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+      "health": "unknown",
+      "layer": "documentation",
+      "manifest": "missing",
+      "manifest_path": null,
+      "name": "AIFT-Skills",
+      "private": false,
+      "publication_eligibility": "documentation/README only; no manifest; not published",
+      "recovery_checkpoint": {
+        "head": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+      "role": "federated skills repository participating in the AIFT operating system",
+      "service_contracts": [],
       "standards": {
         "aiBehindProviderInterfaces": true,
         "inspectable": true,
@@ -6137,6 +6183,52 @@
       "redacted": true,
       "role": "redacted",
       "service_contracts": []
+    },
+    {
+      "build_markers": [],
+      "build_systems": [],
+      "commands": {
+        "pull": "git pull --ff-only",
+        "status": "git status --short",
+        "verify": "git status --short"
+      },
+      "default_branch": "main",
+      "dependencies": [],
+      "execution": {
+        "detail": "Initial commit only; README with no repository manifest; build/test/integration queued.",
+        "evidence": [
+          "Public GitHub inventory",
+          "Authorized private evidence storage"
+        ],
+        "health": "unknown",
+        "publication_eligibility": "registered; no manifest; not published",
+        "status": "classified"
+      },
+      "federation": null,
+      "fork": false,
+      "full_name": "AIFreedomTrustFederation/AIFT-Skills",
+      "head": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+      "health": "unknown",
+      "layer": "documentation",
+      "manifest": "missing",
+      "manifest_path": null,
+      "name": "AIFT-Skills",
+      "private": false,
+      "publication_eligibility": "documentation/README only; no manifest; not published",
+      "recovery_checkpoint": {
+        "head": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+        "private_evidence": true,
+        "type": "git-mirror"
+      },
+      "remote_head": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+      "role": "federated skills repository participating in the AIFT operating system",
+      "service_contracts": [],
+      "standards": {
+        "aiBehindProviderInterfaces": true,
+        "inspectable": true,
+        "localFirst": true,
+        "sovereignByDefault": true
+      }
     }
   ],
   "schema": "aift-federation-registry/2-public",

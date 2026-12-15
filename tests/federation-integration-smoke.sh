@@ -11,6 +11,8 @@ go test ./...
 go build -o "$BIN" ./cmd/aift
 chmod +x "$BIN"
 
+AIFT_FEDERATION_ARTIFACT_TEST=1 go test ./internal/federation -run TestWritesIntegrationArtifacts -count=1
+
 "$ROOT/aift" repo list >/dev/null
 "$ROOT/aift" repo inspect AIFT-OS >/dev/null
 "$ROOT/aift" workflow list >/dev/null

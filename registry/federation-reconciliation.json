@@ -153,17 +153,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:github",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": ".github",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
+        "observed_ahead": true,
+        "recorded": "399a5b6f888141bb847a1a622390529abccc9bc6",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -271,17 +281,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:ai-freedom-trust",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "AI-Freedom-Trust",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
+        "observed_ahead": true,
+        "recorded": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -463,17 +483,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:aift-forge",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "AIFT-Forge",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+        "observed_ahead": true,
+        "recorded": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -530,17 +560,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:aift-genesis",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "78f36a238a454138821a847b80c14011d6cd110a",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "AIFT-Genesis",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
+        "observed_ahead": true,
+        "recorded": "78f36a238a454138821a847b80c14011d6cd110a",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -1135,17 +1175,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-revision-not-accepted",
       "id": "federation:repo:aift-os",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Do not overwrite the accepted revision. Record the observed revision separately; reconcile acceptance only with independent evidence.",
       "registry": {
         "default_branch": "main",
         "head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+        "head_role": "accepted-merged",
         "manifest": "valid",
         "private": false
       },
       "repository": "AIFT-OS",
-      "status": "present-stale",
+      "revision": {
+        "accepted": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+        "candidate": null,
+        "deployed": null,
+        "observed": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+        "observed_ahead": true,
+        "recorded": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+        "recorded_role": "accepted-merged"
+      },
+      "status": "observed-ahead-of-accepted",
       "visibility": "public"
     },
     {
@@ -1315,17 +1365,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:aift-runtime",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "AIFT-Runtime",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+        "observed_ahead": true,
+        "recorded": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -1366,12 +1426,27 @@
           }
         ]
       },
-      "classification": "missing-public-entry",
+      "classification": "existing-current",
       "id": "federation:repo:aift-skills",
-      "nextAction": "Inspect the manifest and add a public registry entry, or record an explicit exclusion.",
-      "registry": null,
+      "nextAction": "No source/branch reconciliation action.",
+      "registry": {
+        "default_branch": "main",
+        "head": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+        "head_role": "observed-snapshot",
+        "manifest": "missing",
+        "private": false
+      },
       "repository": "AIFT-Skills",
-      "status": "missing",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+        "observed_ahead": false,
+        "recorded": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "present-current",
       "visibility": "public"
     },
     {
@@ -1722,17 +1797,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:aether_coin_biozonecurrency",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "Aether_Coin_biozonecurrency",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "05360c400ecf908f62a59707bc4701a11a037506",
+        "observed_ahead": true,
+        "recorded": "f7076b842a7326ae5da381bcb10967eafde355f8",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -1796,10 +1881,20 @@
       "registry": {
         "default_branch": "main",
         "head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "AetherianGovernance",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+        "observed_ahead": false,
+        "recorded": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+        "recorded_role": "observed-snapshot"
+      },
       "status": "present-current",
       "visibility": "public"
     },
@@ -2000,17 +2095,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:booksmith-federation-os",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "BookSmith-Federation-OS",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "405ee470a57c782b661790cc4e1f64065407fb12",
+        "observed_ahead": true,
+        "recorded": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -2075,17 +2180,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:openmontage",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "OpenMontage",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "471f5824d5a0db947de9f7976e31626968431664",
+        "observed_ahead": true,
+        "recorded": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -2149,10 +2264,20 @@
       "registry": {
         "default_branch": "main",
         "head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "TheMindofAll",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+        "observed_ahead": false,
+        "recorded": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+        "recorded_role": "observed-snapshot"
+      },
       "status": "present-current",
       "visibility": "public"
     },
@@ -2509,17 +2634,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:vps",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "VPS",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "e6771a663306829203965df0487a5bc5ffb6c93d",
+        "observed_ahead": true,
+        "recorded": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -2559,10 +2694,20 @@
       "registry": {
         "default_branch": "main",
         "head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "aifreedomtrustfederation.github.io",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+        "observed_ahead": false,
+        "recorded": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+        "recorded_role": "observed-snapshot"
+      },
       "status": "present-current",
       "visibility": "public"
     },
@@ -2748,17 +2893,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:biozone-harmony-boost",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "biozone-harmony-boost",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "ddb4b81a845cd8e87d557fce144878b923d99844",
+        "observed_ahead": true,
+        "recorded": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -2948,17 +3103,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:booksmith-ai",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "booksmith-ai",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "3f95804a3db7594e10e1b5906ae5255db54480ae",
+        "observed_ahead": true,
+        "recorded": "8dd918a51917d886509e8ab5462bd50332842ab3",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -3188,17 +3353,27 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:capital-city-provisions",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "capital-city-provisions",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
+        "observed_ahead": true,
+        "recorded": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     },
     {
@@ -3234,10 +3409,20 @@
       "registry": {
         "default_branch": "master",
         "head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "chktex",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+        "observed_ahead": false,
+        "recorded": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+        "recorded_role": "observed-snapshot"
+      },
       "status": "present-current",
       "visibility": "public"
     },
@@ -3274,10 +3459,20 @@
       "registry": {
         "default_branch": "main",
         "head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "mobox",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+        "observed_ahead": false,
+        "recorded": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+        "recorded_role": "observed-snapshot"
+      },
       "status": "present-current",
       "visibility": "public"
     },
@@ -3581,21 +3776,31 @@
           }
         ]
       },
-      "classification": "revision-drift",
+      "classification": "observed-snapshot-behind",
       "id": "federation:repo:www.aifreedomtrust.com",
-      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
       "registry": {
         "default_branch": "main",
         "head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+        "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
       },
       "repository": "www.aifreedomtrust.com",
-      "status": "present-stale",
+      "revision": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "observed": "8721f36fa78d313cafd97e87207f416309d0de87",
+        "observed_ahead": true,
+        "recorded": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+        "recorded_role": "observed-snapshot"
+      },
+      "status": "observed-ahead",
       "visibility": "public"
     }
   ],
-  "generatedAt": "2026-12-15T23:55:00Z",
+  "generatedAt": "2026-12-15T23:59:00Z",
   "limitations": [
     "The census is access-scoped, not a complete source audit.",
     "A current source/branch match is not commissioning, deployment, or independent acceptance.",
@@ -3607,7 +3812,7 @@
     "censusSha256": "e6bf5f99ae54fae75f6c8539d688d73913efded1f6501b64dc970cbf857d27a7",
     "ledger": "AIFT-OS issue #242",
     "method": "authenticated metadata census compared with the committed public registry; private names/heads redacted",
-    "registrySha256": "7cfd4f6282ceeee973eb4679b541bd280a08ac126293d49cc82c1f6352b2c990"
+    "registrySha256": "636e3ea00b8b9dac38d3c915cedbca20b12a336f21d5e32024c4fbe90f6cd98d"
   },
   "summary": {
     "census": 25,
@@ -3617,11 +3822,14 @@
     "private_unmatched": 1,
     "public": 20,
     "public_branches": 374,
-    "public_current": 5,
-    "public_missing": 1,
+    "public_current": 6,
+    "public_missing": 0,
+    "public_observed_ahead": 13,
+    "public_observed_ahead_of_accepted": 1,
     "public_pull_requests": 219,
-    "public_registry": 19,
-    "public_stale": 14,
-    "registry": 23
+    "public_registry": 20,
+    "public_revision_drift": 0,
+    "public_stale": 0,
+    "registry": 24
   }
 }

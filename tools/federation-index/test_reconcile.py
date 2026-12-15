@@ -57,14 +57,14 @@ class ReconciliationTests(unittest.TestCase):
         self.assertEqual(summary["public"], 3)
         self.assertEqual(summary["private"], 2)
         self.assertEqual(summary["public_current"], 1)
-        self.assertEqual(summary["public_stale"], 1)
+        self.assertEqual(summary["public_observed_ahead"], 1)
         self.assertEqual(summary["public_missing"], 1)
         self.assertEqual(summary["private_matched"], 1)
         self.assertEqual(summary["private_unmatched"], 1)
 
         statuses = {entry["repository"]: entry["status"] for entry in report["entries"] if entry["visibility"] == "public"}
         self.assertEqual(statuses["current-repo"], "present-current")
-        self.assertEqual(statuses["stale-repo"], "present-stale")
+        self.assertEqual(statuses["stale-repo"], "observed-ahead")
         self.assertEqual(statuses["missing-repo"], "missing")
         self.assertEqual(
             [entry["classification"] for entry in report["entries"] if entry["visibility"] == "private"],
@@ -73,6 +73,30 @@ class ReconciliationTests(unittest.TestCase):
 
         serialized = json.dumps(report)
         self.assertNotIn("secret-private", serialized)
+
+    def test_accepted_head_is_preserved_and_observed_revision_is_separate(self):
+        census = self.census([
+            self.public_entry("accepted-repo", "b" * 40),
+        ])
+        registry = {
+            "repositories": [
+                self.registry_entry("accepted-repo", "a" * 40)
+                | {"execution": {
+                    "status": "executed",
+                    "evidence": ["PR #123 merge a" * 40 + "/tree deadbeef"],
+                }}
+            ]
+        }
+        report = reconcile.build_reconciliation(
+            census, registry, "2026-12-15T00:00:00Z", "c" * 64, "r" * 64
+        )
+        entry = report["entries"][0]
+        self.assertEqual(entry["status"], "observed-ahead-of-accepted")
+        self.assertEqual(entry["revision"]["recorded"], "a" * 40)
+        self.assertEqual(entry["revision"]["accepted"], "a" * 40)
+        self.assertEqual(entry["revision"]["observed"], "b" * 40)
+        self.assertEqual(entry["registry"]["head"], "a" * 40)
+        self.assertEqual(entry["registry"]["head_role"], "accepted-merged")
 
     def test_duplicate_census_repositories_are_rejected(self):
         census = self.census([

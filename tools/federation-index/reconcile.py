@@ -94,6 +94,7 @@ def build_reconciliation(
 
     entries: list[dict[str, Any]] = []
     public_current = public_stale = public_missing = 0
+    public_observed_ahead = public_observed_ahead_of_accepted = public_revision_drift = 0
     public_branches = public_pull_requests = 0
     for entry in public_census:
         name = entry["repository"]
@@ -104,23 +105,64 @@ def build_reconciliation(
             next_action = "Inspect the manifest and add a public registry entry, or record an explicit exclusion."
             public_missing += 1
             registered_summary = None
+            revision = None
         else:
             registry_head = registered.get("head")
+            execution = registered.get("execution") or {}
+            evidence_text = " ".join(str(item) for item in (execution.get("evidence") or [])).lower()
+            accepted_head = None
+            deployed_head = None
+            if execution.get("status") == "executed" and ("merge" in evidence_text or "accepted" in evidence_text):
+                accepted_head = registry_head
+                recorded_role = "accepted-merged"
+            elif execution.get("status") in {"deployed", "production", "commissioned"}:
+                deployed_head = registry_head
+                recorded_role = "deployed"
+            elif execution.get("status") in {"classified", "blocked"}:
+                recorded_role = "observed-snapshot"
+            else:
+                recorded_role = "unknown"
+
             if registry_head == entry["head"]:
                 status = "present-current"
                 classification = "existing-current"
                 next_action = "No source/branch reconciliation action."
                 public_current += 1
+            elif accepted_head == registry_head:
+                status = "observed-ahead-of-accepted"
+                classification = "observed-revision-not-accepted"
+                next_action = "Do not overwrite the accepted revision. Record the observed revision separately; reconcile acceptance only with independent evidence."
+                public_observed_ahead_of_accepted += 1
+            elif deployed_head == registry_head:
+                status = "observed-ahead-of-deployed"
+                classification = "observed-revision-not-deployed"
+                next_action = "Do not overwrite the deployed revision. Record the observed revision separately and obtain deployment authorization."
+                public_observed_ahead += 1
+            elif accepted_head is not None and accepted_head != registry_head:
+                status = "revision-drift"
+                classification = "accepted-revision-not-recorded"
+                next_action = "Inspect the accepted/deployed relationship before changing any registry head."
+                public_revision_drift += 1
             else:
-                status = "present-stale"
-                classification = "revision-drift"
-                next_action = "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative."
-                public_stale += 1
+                status = "observed-ahead"
+                classification = "observed-snapshot-behind"
+                next_action = "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed."
+                public_observed_ahead += 1
             registered_summary = {
-                "head": registered.get("head"),
+                "head": registry_head,
+                "head_role": recorded_role,
                 "default_branch": registered.get("default_branch"),
                 "manifest": registered.get("manifest"),
                 "private": registered.get("private"),
+            }
+            revision = {
+                "observed": entry["head"],
+                "candidate": None,
+                "accepted": accepted_head,
+                "deployed": deployed_head,
+                "recorded": registry_head,
+                "recorded_role": recorded_role,
+                "observed_ahead": entry["head"] != registry_head,
             }
         public_branches += len(entry.get("branches", []))
         public_pull_requests += len(entry.get("pull_requests", []))
@@ -138,6 +180,7 @@ def build_reconciliation(
                 "archived": entry.get("archived", False),
             },
             "registry": registered_summary,
+            "revision": revision,
             "status": status,
             "classification": classification,
             "nextAction": next_action,
@@ -168,6 +211,9 @@ def build_reconciliation(
         "private_registry": len(private_registry),
         "public_current": public_current,
         "public_stale": public_stale,
+        "public_observed_ahead": public_observed_ahead,
+        "public_observed_ahead_of_accepted": public_observed_ahead_of_accepted,
+        "public_revision_drift": public_revision_drift,
         "public_missing": public_missing,
         "public_branches": public_branches,
         "public_pull_requests": public_pull_requests,
@@ -217,6 +263,9 @@ def write_markdown(path: pathlib.Path, report: dict[str, Any]) -> None:
         f"- Registry entries: {summary['registry']} ({summary['public_registry']} public / {summary['private_registry']} redacted private)",
         f"- Public current: {summary['public_current']}",
         f"- Public stale: {summary['public_stale']}",
+        f"- Public observed ahead: {summary['public_observed_ahead']}",
+        f"- Public observed ahead of accepted: {summary['public_observed_ahead_of_accepted']}",
+        f"- Public revision drift: {summary['public_revision_drift']}",
         f"- Public missing: {summary['public_missing']}",
         f"- Public branches / open PRs recorded: {summary['public_branches']} / {summary['public_pull_requests']}",
         f"- Private matched / unmatched: {summary['private_matched']} / {summary['private_unmatched']}",
