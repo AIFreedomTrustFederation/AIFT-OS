@@ -217,7 +217,7 @@ func transactionAuthorizer(o moduleCLIOptions) (modulectl.Authorizer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &modulectl.TransactionAuthorizer{Grant: grant, Store: store}, nil
+	return &modulectl.TransactionAuthorizer{Grant: grant, Store: store, Root: o.root}, nil
 }
 
 func moduleAuthorizer(op string, o moduleCLIOptions) (modulectl.Authorizer, error) {
