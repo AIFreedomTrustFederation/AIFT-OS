@@ -145,7 +145,27 @@ func (c *transactionContext) commit() error {
 	if c == nil {
 		return nil
 	}
-	return c.journal.Append(c.txID, "commit", map[string]string{"target": c.target})
+	if err := c.journal.Append(c.txID, "commit", map[string]string{"target": c.target}); err != nil {
+		return err
+	}
+	entries, err := c.journal.Read(c.txID)
+	if err != nil {
+		return err
+	}
+	receipt := map[string]any{
+		"schema":            "aift.module.transaction.receipt.v1",
+		"transaction_id":    c.txID,
+		"grant_id":          c.ta.Grant.GrantID,
+		"module_id":         c.ta.Grant.ModuleID,
+		"source_revision":   c.source,
+		"target_revision":   c.target,
+		"journal_entries":   len(entries),
+		"journal_head_hash": c.journal.lastHash,
+		"committed_at":      time.Now().UTC().Format(time.RFC3339),
+	}
+	data, _ := json.MarshalIndent(receipt, "", "  ")
+	data = append(data, '\n')
+	return os.WriteFile(c.journal.path+".receipt.json", data, 0600)
 }
 
 func (c *transactionContext) abort(reason string) error {

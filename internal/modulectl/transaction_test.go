@@ -91,12 +91,25 @@ func TestTransactionUpgradeCommitAndJournal(t *testing.T) {
 		t.Fatalf("upgraded state = %+v", out)
 	}
 	entries, err := os.ReadDir(filepath.Join(root, "svc", "transactions"))
-	if err != nil || len(entries) != 1 {
-		t.Fatalf("transaction journals = %v, err=%v", entries, err)
+	if err != nil {
+		t.Fatal(err)
 	}
-	data, _ := os.ReadFile(filepath.Join(root, "svc", "transactions", entries[0].Name()))
+	journalPath := ""
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".jsonl") {
+			journalPath = filepath.Join(root, "svc", "transactions", e.Name())
+		}
+	}
+	if journalPath == "" {
+		t.Fatalf("no transaction journal found: %v", entries)
+	}
+	data, _ := os.ReadFile(journalPath)
 	if !strings.Contains(string(data), `"commit"`) {
 		t.Fatalf("transaction journal missing commit: %s", data)
+	}
+	receipt, err := os.ReadFile(journalPath + ".receipt.json")
+	if err != nil || !strings.Contains(string(receipt), `"transaction_id"`) {
+		t.Fatalf("transaction receipt missing/invalid: %v", err)
 	}
 }
 
@@ -213,4 +226,108 @@ func TestTransactionRestoreCommit(t *testing.T) {
 		t.Fatalf("restore transaction missing commit")
 	}
 	_ = backupSpecData
+}
+
+func TestTransactionDestructiveRemovalWithGrant(t *testing.T) {
+	root, _, oldSpec, _, _ := transactionFixture(t)
+	m, err := New(oldSpec, root, StaticAuthorizer(allowAll))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Install(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Configure(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Initialize(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Start(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(m.stateDir(), "marker.txt"), []byte("delete-me"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.createBackup("pre-removal"); err != nil {
+		t.Fatal(err)
+	}
+	st, _ := m.Inspect()
+	store, _ := monolithic0de.Open(filepath.Join(root, "leases"), nil)
+	lease, _, _ := store.Acquire(monolithic0de.AcquireRequest{Holder: "hermes", Scope: "module/svc/remove", Revision: st.Digest, TTL: 600 * time.Second})
+	grant, err := IssueTransactionGrant(root, store, lease, st.Digest, st.Digest, []string{"remove", "remove-data", "stop", "start"}, 10*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ta := &TransactionAuthorizer{Grant: *grant, Store: store}
+	txMgr, _ := New(oldSpec, root, ta)
+	out, err := txMgr.Remove(RemoveOptions{DeletePersistentData: true})
+	if err != nil {
+		t.Fatalf("transaction destructive removal: %v", err)
+	}
+	if out.Phase != "removed" {
+		t.Fatalf("phase = %s", out.Phase)
+	}
+	if _, err := os.Stat(m.stateDir()); !os.IsNotExist(err) {
+		t.Fatalf("persistent data still present: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "svc", "backups")); err != nil {
+		t.Fatalf("backups should be retained: %v", err)
+	}
+}
+
+func TestTransactionRecoverInterruptedRestore(t *testing.T) {
+	root, _, oldSpec, newSpec, _ := transactionFixture(t)
+	m, err := New(oldSpec, root, StaticAuthorizer(allowAll))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Install(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Configure(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Initialize(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Start(); err != nil {
+		t.Fatal(err)
+	}
+	backup, err := m.createBackup("pre-upgrade")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Upgrade(newSpec, UpgradeOptions{RollbackOnFailure: true}); err != nil {
+		t.Fatal(err)
+	}
+	current, _ := m.Inspect()
+	backupSpecData, _ := os.ReadFile(filepath.Join(backup.Path, "spec.json"))
+	var backupSpec Spec
+	if err := json.Unmarshal(backupSpecData, &backupSpec); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.withState("simulate", false, func(st *State) error {
+		st.Phase = "recovering"
+		st.Backup = backup.Path
+		st.LastError = "interrupted restore"
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	store, _ := monolithic0de.Open(filepath.Join(root, "leases"), nil)
+	lease, _, _ := store.Acquire(monolithic0de.AcquireRequest{Holder: "hermes", Scope: "module/svc/recover", Revision: current.Digest, TTL: 600 * time.Second})
+	grant, err := IssueTransactionGrant(root, store, lease, current.Digest, specRevision(backupSpec), []string{"recover", "restore", "stop", "start"}, 10*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ta := &TransactionAuthorizer{Grant: *grant, Store: store}
+	txMgr, _ := New(newSpec, root, ta)
+	out, err := txMgr.Recover(RecoverOptions{Start: true})
+	if err != nil {
+		t.Fatalf("transaction recover: %v", err)
+	}
+	if out.Version != "1.0.0" || out.Phase != "running" {
+		t.Fatalf("recovered state = %+v", out)
+	}
 }
