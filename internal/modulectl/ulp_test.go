@@ -30,6 +30,21 @@ func TestULPAuthorizerBindsLeaseHolderScopeRevisionOperation(t *testing.T) {
 	if err := auth.Authorize(Mutation{ModuleID: "svc", Operation: "start", Revision: "sha256:new"}); !errors.Is(err, ErrUnauthorized) {
 		t.Fatalf("revision not bound: %v", err)
 	}
+	if err := auth.Authorize(Mutation{ModuleID: "other", Operation: "start", Revision: lease.Revision}); !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("cross-module lease accepted: %v", err)
+	}
+	broadened := *auth
+	broadened.Operations = []string{"start", "stop", "remove-data"}
+	for _, op := range []string{"stop", "remove-data"} {
+		if err := broadened.Authorize(Mutation{ModuleID: "svc", Operation: op, Revision: lease.Revision}); !errors.Is(err, ErrUnauthorized) {
+			t.Fatalf("caller-expanded grant accepted %s: %v", op, err)
+		}
+	}
+	empty := *auth
+	empty.Operations = nil
+	if err := empty.Authorize(Mutation{ModuleID: "svc", Operation: "start", Revision: lease.Revision}); !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("empty operation grant accepted: %v", err)
+	}
 	bad := *auth
 	bad.Fencing = lease.Fencing + 1
 	if err := bad.Authorize(Mutation{ModuleID: "svc", Operation: "start", Revision: lease.Revision}); !errors.Is(err, ErrUnauthorized) {
