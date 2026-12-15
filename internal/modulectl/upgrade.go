@@ -111,7 +111,7 @@ func (m *Manager) rollbackBackup(backupPath string, wasRunning bool) error {
 			return err
 		}
 	}
-	if _, err := restoreBackup(m.ModuleDir, backupPath); err != nil {
+	if _, err := restoreBackup(m.ModuleDir, backupPath, m.stateDir()); err != nil {
 		return err
 	}
 	old, err := m.readState()

@@ -69,8 +69,11 @@ func (m *Manager) Start() (*State, error) {
 		if len(m.Spec.Start) > 0 {
 			cmd := exec.Command("sh", "-c", m.Spec.Start)
 			cmd.Dir = m.ModuleDir
-			cmd.Stdout = os.Stdout
-			cmd.Stderr = os.Stderr
+			// Keep supervised processes from inheriting the caller's
+			// output pipe; lifecycle logs are recorded by the host/service
+			// integration rather than by the controller.
+			cmd.Stdout = nil
+			cmd.Stderr = nil
 			cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 			if err := cmd.Start(); err != nil {
 				st.Phase = "failed"
@@ -78,6 +81,7 @@ func (m *Manager) Start() (*State, error) {
 				return fmt.Errorf("start process: %w", err)
 			}
 			st.PID = cmd.Process.Pid
+			m.process = cmd
 			if err := m.saveState(*st); err != nil {
 				return err
 			}
@@ -120,6 +124,10 @@ func (m *Manager) Stop() (*State, error) {
 		}
 		if st.PID != 0 {
 			terminateGroup(st.PID)
+			if m.process != nil {
+				_ = m.process.Wait()
+				m.process = nil
+			}
 			deadline := time.Now().Add(shutdownTimeout)
 			for time.Now().Before(deadline) {
 				if err := syscall.Kill(-st.PID, 0); err != nil {

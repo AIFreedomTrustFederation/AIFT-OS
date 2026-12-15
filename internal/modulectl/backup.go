@@ -64,6 +64,26 @@ func (m *Manager) createBackup(reason string) (*BackupInfo, error) {
 	if err != nil {
 		return nil, err
 	}
+	return m.createBackupFor(st, reason)
+}
+
+// Backup is an authorized, durable backup operation. It records the backup
+// path in state without changing the module revision.
+func (m *Manager) Backup(reason string) (*BackupInfo, error) {
+	var info *BackupInfo
+	_, err := m.withState("backup", false, func(st *State) error {
+		var err error
+		info, err = m.createBackupFor(st, reason)
+		if err != nil {
+			return err
+		}
+		st.Backup = info.Path
+		return nil
+	})
+	return info, err
+}
+
+func (m *Manager) createBackupFor(st *State, reason string) (*BackupInfo, error) {
 	if st.Revision == 0 {
 		return nil, fmt.Errorf("%w: cannot back up an uninstalled module", ErrNotInstalled)
 	}
