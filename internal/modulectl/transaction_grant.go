@@ -209,6 +209,7 @@ func stateRevision(st *State) string {
 type TransactionAuthorizer struct {
 	Grant TransactionGrant
 	Store *monolithic0de.Store
+	Root  string
 }
 
 func (t *TransactionAuthorizer) Authorize(m Mutation) error {
@@ -291,6 +292,12 @@ func (t *TransactionAuthorizer) AuthorizeRollback(st *State, old *State, backupP
 }
 
 func (t *TransactionAuthorizer) checkLease(revision, operation string) error {
+	if t.Root == "" {
+		return fmt.Errorf("%w: trusted lifecycle root required", ErrUnauthorized)
+	}
+	if err := VerifyIssuedTransactionGrant(t.Root, t.Grant); err != nil {
+		return err
+	}
 	if err := validateTransactionScope(t.Grant.Scope, t.Grant.Operations); err != nil {
 		return err
 	}
