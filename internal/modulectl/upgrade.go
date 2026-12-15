@@ -18,7 +18,7 @@ type UpgradeOptions struct {
 // health. On post-start failure it restores the backup unless rollback is
 // explicitly disabled. A lifecycle lock and ULP authorization apply at every
 // mutation boundary; the backup is not a substitute for a lease.
-func (m *Manager) Upgrade(newSpec Spec, opts UpgradeOptions) (*State, error) {
+func (m *Manager) Upgrade(newSpec Spec, opts UpgradeOptions) (ret *State, err error) {
 	if newSpec.ID != m.ID {
 		return nil, fmt.Errorf("upgrade target id %q != current %q", newSpec.ID, m.ID)
 	}
@@ -52,13 +52,33 @@ func (m *Manager) Upgrade(newSpec Spec, opts UpgradeOptions) (*State, error) {
 	if st.Version == newSpec.Version {
 		return st, nil
 	}
-	if err := m.authorize("upgrade", st); err != nil {
-		return nil, err
+	var tx *transactionContext
+	if ta, ok := m.Authorizer.(*TransactionAuthorizer); ok {
+		if err := ta.AuthorizeUpgrade(st, newSpec); err != nil {
+			return nil, err
+		}
+		tx, err = beginUpgradeTransaction(m, st, newSpec)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		if err := m.authorize("upgrade", st); err != nil {
+			return nil, err
+		}
+		// A single-revision ULP lease cannot authorize the full transaction.
+		if _, ok := m.Authorizer.(*ULPAuthorizer); ok {
+			return nil, fmt.Errorf("%w: upgrade requires a verified transaction grant", ErrUnauthorized)
+		}
 	}
-	// A single-revision ULP lease cannot authorize the full transaction.
-	if _, ok := m.Authorizer.(*ULPAuthorizer); ok {
-		return nil, fmt.Errorf("%w: upgrade requires a verified transaction grant", ErrUnauthorized)
-	}
+	defer func() {
+		if err == nil && ret != nil {
+			if cerr := tx.commit(); cerr != nil && err == nil {
+				err = cerr
+			}
+		} else if tx != nil {
+			_ = tx.abort(fmt.Sprint(err))
+		}
+	}()
 	active := st.Phase == "running" || st.Phase == "degraded" || st.Phase == "starting"
 	if active {
 		if err := m.health(); err != nil {
@@ -79,7 +99,7 @@ func (m *Manager) Upgrade(newSpec Spec, opts UpgradeOptions) (*State, error) {
 	if err != nil {
 		return nil, fmt.Errorf("stage new revision: %w", err)
 	}
-	if _, err := nm.withState("upgrade", false, func(st *State) error {
+	if _, err := nm.withStateTarget("upgrade", specRevision(newSpec), false, func(st *State) error {
 		st.Version = newSpec.Version
 		st.Digest = newSpec.Digest
 		st.Binary = binPath
@@ -91,7 +111,7 @@ func (m *Manager) Upgrade(newSpec Spec, opts UpgradeOptions) (*State, error) {
 		return nil
 	}); err != nil {
 		if opts.RollbackOnFailure {
-			if rbErr := m.rollbackBackup(backup.Path, stopOld); rbErr != nil {
+			if rbErr := m.rollbackBackup(backup.Path, stopOld, backup); rbErr != nil {
 				return nil, fmt.Errorf("stage new revision: %v; rollback failed: %w", err, rbErr)
 			}
 		}
@@ -99,16 +119,17 @@ func (m *Manager) Upgrade(newSpec Spec, opts UpgradeOptions) (*State, error) {
 	}
 	if _, err := nm.Start(); err != nil {
 		if opts.RollbackOnFailure {
-			if rbErr := m.rollbackBackup(backup.Path, stopOld); rbErr != nil {
+			if rbErr := m.rollbackBackup(backup.Path, stopOld, backup); rbErr != nil {
 				return nil, fmt.Errorf("start new revision failed: %v; rollback failed: %w", err, rbErr)
 			}
 		}
 		return nil, err
 	}
-	return nm.Inspect()
+	ret, err = nm.Inspect()
+	return ret, err
 }
 
-func (m *Manager) rollbackBackup(backupPath string, wasRunning bool) error {
+func (m *Manager) rollbackBackup(backupPath string, wasRunning bool, backup *BackupInfo) error {
 	st, err := m.Inspect()
 	if err != nil {
 		return err
@@ -125,7 +146,12 @@ func (m *Manager) rollbackBackup(backupPath string, wasRunning bool) error {
 	if err != nil {
 		return err
 	}
-	if _, err := m.withState("rollback", false, func(st *State) error {
+	if ta, ok := m.Authorizer.(*TransactionAuthorizer); ok {
+		if err := ta.AuthorizeRollback(st, &old, backupPath); err != nil {
+			return err
+		}
+	}
+	if _, err := m.withStateTarget("rollback", stateRevision(&old), false, func(st *State) error {
 		st.Version = old.Version
 		st.Digest = old.Digest
 		st.Binary = old.Binary

@@ -29,6 +29,7 @@ type moduleCLIOptions struct {
 	dataDeletion bool
 	backupPath   string
 	reason       string
+	grant        string
 }
 
 func runModules(args []string) error {
@@ -53,6 +54,7 @@ func runModules(args []string) error {
 	fs.BoolVar(&o.dataDeletion, "data-deletion", false, "explicitly delete persistent data on remove")
 	fs.StringVar(&o.backupPath, "backup", "", "backup path for restore")
 	fs.StringVar(&o.reason, "reason", "", "backup reason")
+	fs.StringVar(&o.grant, "grant", "", "transaction grant JSON for compound operations")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -67,14 +69,21 @@ func runModules(args []string) error {
 		return err
 	}
 	if isMutation(op) {
-		auth, err := moduleAuthorizer(op, o)
+		var auth modulectl.Authorizer
+		var err error
+		if o.grant != "" {
+			auth, err = transactionAuthorizer(o)
+		} else {
+			auth, err = moduleAuthorizer(op, o)
+		}
 		if err != nil {
 			return err
 		}
 		m.Authorizer = auth
 		// Compound transactions require an authoritative multi-revision grant.
-		if op == "upgrade" || op == "restore" || op == "recover" || (op == "remove" && o.dataDeletion) {
-			return fmt.Errorf("%s requires a verified transaction/recovery grant; CLI commissioning blocked", op)
+		compound := op == "upgrade" || op == "restore" || op == "recover" || (op == "remove" && o.dataDeletion)
+		if compound && o.grant == "" {
+			return fmt.Errorf("%s requires a verified transaction grant (--grant) and --ulp-store", op)
 		}
 	}
 	switch op {
@@ -184,6 +193,28 @@ func isMutation(op string) bool {
 		return true
 	}
 	return false
+}
+
+func transactionAuthorizer(o moduleCLIOptions) (modulectl.Authorizer, error) {
+	if o.ulpStore == "" {
+		return nil, fmt.Errorf("--ulp-store is required with --grant")
+	}
+	data, err := os.ReadFile(o.grant)
+	if err != nil {
+		return nil, err
+	}
+	var grant modulectl.TransactionGrant
+	if err := json.Unmarshal(data, &grant); err != nil {
+		return nil, fmt.Errorf("parse transaction grant: %w", err)
+	}
+	if grant.Schema != modulectl.TransactionSchema {
+		return nil, fmt.Errorf("unsupported transaction grant schema %q", grant.Schema)
+	}
+	store, err := monolithic0de.Open(o.ulpStore, nil)
+	if err != nil {
+		return nil, err
+	}
+	return &modulectl.TransactionAuthorizer{Grant: grant, Store: store}, nil
 }
 
 func moduleAuthorizer(op string, o moduleCLIOptions) (modulectl.Authorizer, error) {

@@ -58,13 +58,16 @@ type State struct {
 	LastOperationRevision int64     `json:"last_operation_revision,omitempty"`
 	UpdatedAt             time.Time `json:"updated_at"`
 	LastError             string    `json:"last_error,omitempty"`
+	TransactionID         string    `json:"transaction_id,omitempty"`
+	GrantID               string    `json:"grant_id,omitempty"`
 }
 
 type Mutation struct {
-	ModuleID  string
-	Operation string
-	Revision  string
-	Fencing   int64
+	ModuleID       string
+	Operation      string
+	Revision       string
+	TargetRevision string
+	Fencing        int64
 }
 
 // Authorizer is the mandatory ULP-001/authorization boundary. A nil adapter
@@ -314,6 +317,10 @@ func (m *Manager) Inspect() (*State, error) {
 }
 
 func (m *Manager) authorize(operation string, st *State) error {
+	return m.authorizeTarget(operation, "", st)
+}
+
+func (m *Manager) authorizeTarget(operation, target string, st *State) error {
 	if m.Authorizer == nil {
 		return fmt.Errorf("%w: no lifecycle authorizer configured", ErrUnauthorized)
 	}
@@ -329,10 +336,43 @@ func (m *Manager) authorize(operation string, st *State) error {
 		}
 	}
 	return m.Authorizer.Authorize(Mutation{
-		ModuleID:  m.ID,
-		Operation: operation,
-		Revision:  revision,
+		ModuleID:       m.ID,
+		Operation:      operation,
+		Revision:       revision,
+		TargetRevision: target,
 	})
+}
+
+func (m *Manager) withStateTarget(operation, target string, idempotent bool, fn func(*State) error) (*State, error) {
+	if strings.TrimSpace(operation) == "" {
+		return nil, fmt.Errorf("operation is required")
+	}
+	f, err := m.lock(true)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock(f)
+	st, err := m.readState()
+	if err != nil {
+		return nil, err
+	}
+	if err := m.authorizeTarget(operation, target, &st); err != nil {
+		return nil, err
+	}
+	if idempotent && st.LastOperation == operation && st.LastOperationRevision == st.Revision {
+		return &st, nil
+	}
+	if err := fn(&st); err != nil {
+		_ = writeState(m.StatePath, st)
+		return nil, err
+	}
+	st.LastOperation = operation
+	st.LastOperationRevision = st.Revision
+	st.UpdatedAt = time.Now().UTC().Truncate(time.Second)
+	if err := writeState(m.StatePath, st); err != nil {
+		return nil, err
+	}
+	return &st, nil
 }
 
 func (m *Manager) withState(operation string, idempotent bool, fn func(*State) error) (*State, error) {
@@ -348,7 +388,7 @@ func (m *Manager) withState(operation string, idempotent bool, fn func(*State) e
 	if err != nil {
 		return nil, err
 	}
-	if err := m.authorize(operation, &st); err != nil {
+	if err := m.authorizeTarget(operation, "", &st); err != nil {
 		return nil, err
 	}
 	if idempotent && st.LastOperation == operation && st.LastOperationRevision == st.Revision {

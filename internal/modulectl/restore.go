@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 type RestoreOptions struct {
@@ -24,7 +25,7 @@ type RecoverOptions struct {
 // same authorization, restores software and state atomically enough to leave
 // a recovering marker on interruption, and can optionally start the restored
 // revision. Restoration is explicit and never inferred from a backup existing.
-func (m *Manager) Restore(backupPath string, opts RestoreOptions) (*State, error) {
+func (m *Manager) Restore(backupPath string, opts RestoreOptions) (ret *State, err error) {
 	op := opts.AuthorizeOperation
 	if strings.TrimSpace(op) == "" {
 		op = "restore"
@@ -61,18 +62,50 @@ func (m *Manager) Restore(backupPath string, opts RestoreOptions) (*State, error
 	if st.Revision == 0 {
 		return nil, fmt.Errorf("%w: restore requires an installed module", ErrNotInstalled)
 	}
-	if err := m.authorize(op, st); err != nil {
-		return nil, err
+	var tx *transactionContext
+	if ta, ok := m.Authorizer.(*TransactionAuthorizer); ok {
+		if err := ta.AuthorizeRestore(st, info, backupSpec); err != nil {
+			return nil, err
+		}
+		txID := ta.Grant.GrantID + "-" + time.Now().UTC().Format("20060102T150405.000000000Z")
+		j, err := OpenModuleTransactionJournal(m.Root, st.ModuleID, txID)
+		if err != nil {
+			return nil, err
+		}
+		if err := j.Append(txID, "begin", map[string]string{"source": stateRevision(st), "target": specRevision(backupSpec), "grant": ta.Grant.GrantID}); err != nil {
+			return nil, err
+		}
+		tx = &transactionContext{ta: ta, journal: j, txID: txID, source: stateRevision(st), target: specRevision(backupSpec)}
+		if _, err := m.withStateTarget(op, specRevision(backupSpec), false, func(st *State) error {
+			st.TransactionID = txID
+			st.GrantID = ta.Grant.GrantID
+			return nil
+		}); err != nil {
+			return nil, err
+		}
+	} else {
+		if err := m.authorize(op, st); err != nil {
+			return nil, err
+		}
+		if _, ok := m.Authorizer.(*ULPAuthorizer); ok {
+			return nil, fmt.Errorf("%w: restoration requires a verified transaction grant", ErrUnauthorized)
+		}
 	}
-	if _, ok := m.Authorizer.(*ULPAuthorizer); ok {
-		return nil, fmt.Errorf("%w: restoration requires a verified transaction grant", ErrUnauthorized)
-	}
+	defer func() {
+		if err == nil && ret != nil {
+			if cerr := tx.commit(); cerr != nil && err == nil {
+				err = cerr
+			}
+		} else if tx != nil {
+			_ = tx.abort(fmt.Sprint(err))
+		}
+	}()
 	if st.Phase == "running" || st.Phase == "degraded" || st.Phase == "starting" {
 		if _, err := m.Stop(); err != nil {
 			return nil, fmt.Errorf("stop before restore: %w", err)
 		}
 	} else if st.Phase == "failed" {
-		if _, err := m.withState(op, false, func(st *State) error {
+		if _, err := m.withStateTarget(op, specRevision(backupSpec), false, func(st *State) error {
 			st.Phase = "stopped"
 			st.PID = 0
 			st.LastError = ""
@@ -81,7 +114,7 @@ func (m *Manager) Restore(backupPath string, opts RestoreOptions) (*State, error
 			return nil, err
 		}
 	}
-	if _, err := m.withState(op, false, func(st *State) error {
+	if _, err := m.withStateTarget(op, specRevision(backupSpec), false, func(st *State) error {
 		st.Phase = "recovering"
 		st.Backup = backupPath
 		st.PID = 0
@@ -93,7 +126,7 @@ func (m *Manager) Restore(backupPath string, opts RestoreOptions) (*State, error
 	if _, err := restoreBackup(m.ModuleDir, backupPath, m.stateDir()); err != nil {
 		return nil, fmt.Errorf("restore files: %w", err)
 	}
-	if _, err := m.withState(op, false, func(st *State) error {
+	if _, err := m.withStateTarget(op, specRevision(backupSpec), false, func(st *State) error {
 		st.Version = info.Version
 		st.Digest = backupSpec.Digest
 		st.Binary = filepath.Join(m.installDir(), "bin", filepath.Base(st.Binary))
@@ -108,12 +141,14 @@ func (m *Manager) Restore(backupPath string, opts RestoreOptions) (*State, error
 		return nil, err
 	}
 	if !opts.Start {
-		return m.Inspect()
+		ret, err = m.Inspect()
+		return ret, err
 	}
 	if _, err := rm.Start(); err != nil {
 		return nil, fmt.Errorf("start restored revision: %w", err)
 	}
-	return rm.Inspect()
+	ret, err = rm.Inspect()
+	return ret, err
 }
 
 // Recover resumes an interrupted restoration from the recorded backup, starts
