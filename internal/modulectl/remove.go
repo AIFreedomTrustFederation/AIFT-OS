@@ -40,6 +40,13 @@ func (m *Manager) Remove(opts RemoveOptions) (*State, error) {
 	if st.Revision == 0 && st.Phase != "removed" {
 		return nil, fmt.Errorf("%w: run install before remove", ErrNotInstalled)
 	}
+	if ta, ok := m.Authorizer.(*TransactionAuthorizer); ok && opts.DeletePersistentData {
+		lock, err := m.lockTransaction(ta.Grant.GrantID)
+		if err != nil {
+			return nil, err
+		}
+		defer unlockTransaction(lock)
+	}
 	if err := m.authorize(op, st); err != nil {
 		return nil, err
 	}

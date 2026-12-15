@@ -67,6 +67,11 @@ func (m *Manager) Restore(backupPath string, opts RestoreOptions) (ret *State, e
 		if err := ta.AuthorizeRestore(st, info, backupSpec); err != nil {
 			return nil, err
 		}
+		lock, err := m.lockTransaction(ta.Grant.GrantID)
+		if err != nil {
+			return nil, err
+		}
+		defer unlockTransaction(lock)
 		txID := ta.Grant.GrantID + "-" + time.Now().UTC().Format("20060102T150405.000000000Z")
 		j, err := OpenModuleTransactionJournal(m.Root, st.ModuleID, txID)
 		if err != nil {

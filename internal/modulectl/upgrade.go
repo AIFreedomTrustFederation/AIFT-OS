@@ -57,6 +57,11 @@ func (m *Manager) Upgrade(newSpec Spec, opts UpgradeOptions) (ret *State, err er
 		if err := ta.AuthorizeUpgrade(st, newSpec); err != nil {
 			return nil, err
 		}
+		lock, err := m.lockTransaction(ta.Grant.GrantID)
+		if err != nil {
+			return nil, err
+		}
+		defer unlockTransaction(lock)
 		tx, err = beginUpgradeTransaction(m, st, newSpec)
 		if err != nil {
 			return nil, err

@@ -63,18 +63,21 @@ func OpenOutbox(dir string, maxAttempts int) (*Outbox, error) {
 func (o *Outbox) Enqueue(e Envelope, now time.Time) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if err := validateEnvelope(e, now); err != nil {
-		return err
-	}
 	records, err := o.load()
 	if err != nil {
+		return err
+	}
+	if e.SourceSeq == 0 {
+		e.SourceSeq = nextOutboxSequence(records, e.Source)
+	}
+	if err := validateEnvelope(e, now); err != nil {
 		return err
 	}
 	for _, r := range records {
 		if r.Event.ID != e.ID {
 			continue
 		}
-		if sameEnvelope(&r.Event, &e) {
+		if sameEnvelopeContent(&r.Event, &e) {
 			return nil // idempotent retry of the same enqueue
 		}
 		return ErrOutboxConflict
@@ -129,6 +132,24 @@ func (o *Outbox) Drain(publish func(Envelope) error, now time.Time) (DrainResult
 		return result, err
 	}
 	return result, nil
+}
+
+func nextOutboxSequence(records []outboxRecord, source string) uint64 {
+	var max uint64
+	for _, r := range records {
+		if r.Event.Source == source && r.Event.SourceSeq > max {
+			max = r.Event.SourceSeq
+		}
+	}
+	return max + 1
+}
+
+func sameEnvelopeContent(a, b *Envelope) bool {
+	aa := *a
+	bb := *b
+	aa.SourceSeq = 0
+	bb.SourceSeq = 0
+	return sameEnvelope(&aa, &bb)
 }
 
 func backoff(attempts int) time.Duration {

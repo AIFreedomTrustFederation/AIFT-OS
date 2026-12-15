@@ -18,6 +18,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/nervous"
 )
 
 const Schema = "aift.module.lifecycle.v1"
@@ -86,12 +88,13 @@ func (f StaticAuthorizer) Authorize(m Mutation) error {
 }
 
 var (
-	ErrUnauthorized      = errors.New("modulectl: unauthorized mutation")
-	ErrInvalidTransition = errors.New("modulectl: invalid lifecycle transition")
-	ErrCorruptState      = errors.New("modulectl: corrupt lifecycle state")
-	ErrUnsupportedSchema = errors.New("modulectl: unsupported lifecycle schema")
-	ErrNotInstalled      = errors.New("modulectl: module is not installed")
-	ErrRemoved           = errors.New("modulectl: module is removed")
+	ErrUnauthorized          = errors.New("modulectl: unauthorized mutation")
+	ErrInvalidTransition     = errors.New("modulectl: invalid lifecycle transition")
+	ErrCorruptState          = errors.New("modulectl: corrupt lifecycle state")
+	ErrUnsupportedSchema     = errors.New("modulectl: unsupported lifecycle schema")
+	ErrNotInstalled          = errors.New("modulectl: module is not installed")
+	ErrRemoved               = errors.New("modulectl: module is removed")
+	ErrTransactionInProgress = errors.New("modulectl: transaction already in progress")
 )
 
 var (
@@ -101,14 +104,16 @@ var (
 )
 
 type Manager struct {
-	Root       string
-	ID         string
-	Spec       Spec
-	SpecPath   string
-	StatePath  string
-	ModuleDir  string
-	Authorizer Authorizer
-	process    *exec.Cmd
+	Root           string
+	ID             string
+	Spec           Spec
+	SpecPath       string
+	StatePath      string
+	ModuleDir      string
+	Authorizer     Authorizer
+	EventOutbox    *nervous.Outbox
+	EventPublisher func(nervous.Envelope) error
+	process        *exec.Cmd
 }
 
 func New(spec Spec, root string, authorizer Authorizer) (*Manager, error) {
@@ -343,12 +348,18 @@ func (m *Manager) authorizeTarget(operation, target string, st *State) error {
 			revision = strconv.FormatInt(st.Revision, 10)
 		}
 	}
-	return m.Authorizer.Authorize(Mutation{
+	if err := m.Authorizer.Authorize(Mutation{
 		ModuleID:       m.ID,
 		Operation:      operation,
 		Revision:       revision,
 		TargetRevision: target,
-	})
+	}); err != nil {
+		if eerr := m.emitDeny(operation, target, st, err); eerr != nil {
+			return fmt.Errorf("%w; denial event failed: %w", err, eerr)
+		}
+		return err
+	}
+	return nil
 }
 
 func (m *Manager) withStateTarget(operation, target string, idempotent bool, fn func(*State) error) (*State, error) {
@@ -370,8 +381,12 @@ func (m *Manager) withStateTarget(operation, target string, idempotent bool, fn 
 	if idempotent && st.LastOperation == operation && st.LastOperationRevision == st.Revision {
 		return &st, nil
 	}
+	before := st
 	if err := fn(&st); err != nil {
 		_ = writeState(m.StatePath, st)
+		return nil, err
+	}
+	if err := m.emitCommit(operation, &before, &st); err != nil {
 		return nil, err
 	}
 	st.LastOperation = operation
@@ -402,12 +417,16 @@ func (m *Manager) withState(operation string, idempotent bool, fn func(*State) e
 	if idempotent && st.LastOperation == operation && st.LastOperationRevision == st.Revision {
 		return &st, nil
 	}
+	before := st
 	if err := fn(&st); err != nil {
 		// Persist intentional failure states (for example a failed health
 		// check) while leaving the revision unchanged. Invalid transitions
 		// do not mutate the phase before returning, so this cannot create a
 		// false healthy state.
 		_ = writeState(m.StatePath, st)
+		return nil, err
+	}
+	if err := m.emitCommit(operation, &before, &st); err != nil {
 		return nil, err
 	}
 	st.LastOperation = operation

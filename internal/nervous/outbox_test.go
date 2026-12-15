@@ -158,3 +158,26 @@ func TestOutboxDeadLettersAfterBoundedAttempts(t *testing.T) {
 		t.Fatalf("stats = %+v", stats)
 	}
 }
+
+func TestOutboxAssignsSequenceWhenZero(t *testing.T) {
+	store, ob, _ := newTestOutbox(t, 3)
+	now := testBase
+	if err := ob.Enqueue(testEnvelope("zero-seq", "node-alpha", 0, `{}`), now); err != nil {
+		t.Fatal(err)
+	}
+	records, err := ob.load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(records) != 1 || records[0].Event.SourceSeq != 1 {
+		t.Fatalf("records = %+v; want source seq 1", records)
+	}
+	t.Logf("record before drain: %+v", records[0].Event)
+	publish := func(e Envelope) error {
+		t.Logf("publishing seq=%d source=%s", e.SourceSeq, e.Source)
+		return outboxPublish(store, now)(e)
+	}
+	if _, err := ob.Drain(publish, now); err != nil {
+		t.Fatal(err)
+	}
+}
