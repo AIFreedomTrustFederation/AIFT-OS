@@ -92,7 +92,7 @@ func TestV62GrantRegistryAndScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lease, _, err := store.Acquire(monolithic0de.AcquireRequest{Holder: "test", Scope: "module/svc/upgrade", Revision: "source", TTL: 600*time.Second})
+	lease, _, err := store.Acquire(monolithic0de.AcquireRequest{Holder: "test", Scope: "module/svc/upgrade", Revision: "source", TTL: 600 * time.Second})
 	if err != nil {
 		t.Fatal(err)
 	}
