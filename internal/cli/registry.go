@@ -54,6 +54,7 @@ func Builtins() []Command {
 		"kernel-registry",
 		"discovery",
 		"event-bus",
+		"nervous",
 		"patch-engine",
 		"kernel",
 		"runtime",

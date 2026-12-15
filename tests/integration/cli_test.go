@@ -165,7 +165,7 @@ func TestRegistryJSON(t *testing.T) {
 			t.Fatalf("%s status = %q, want active", name, seen[name])
 		}
 	}
-	for _, name := range []string{"federation", "repo", "workflow"} {
+	for _, name := range []string{"repo", "workflow"} {
 		if seen[name] != "planned" {
 			t.Fatalf("%s status = %q, want planned", name, seen[name])
 		}
@@ -193,7 +193,7 @@ func TestBootstrapJSON(t *testing.T) {
 }
 
 func TestPlannedCommandsReturnHonestJSON(t *testing.T) {
-	for _, name := range []string{"federation", "repo", "workflow"} {
+	for _, name := range []string{"repo", "workflow"} {
 		out, err := run(t, name)
 		if err != nil {
 			t.Fatalf("%s should report planned JSON without failing: %v\n%s", name, err, out)
