@@ -59,6 +59,7 @@ class Worker:
         self.capabilities_observed_at = capabilities_observed_at
         self.trusted = TrustedKeys.from_dir(trusted_keys_dir) if trusted_keys_dir else None
         self.key_id = Signer(key_path).key_id
+        self.last_ulps_lease = None
         self.last_lease = None
         self.last_control = None
         self.stop = _Stop()
@@ -290,7 +291,11 @@ class Worker:
                 print(json.dumps({"event": "job_refused", "job_id": job.get("id"),
                                   "reason": "worker_allowlist"}), flush=True)
                 return 2
-            lease = getattr(self, "last_ulps_lease", None)
+            # Reset per-attempt references before execution; _execute acquires
+            # the current lease, which must survive through _finish.
+            self.last_ulps_lease = None
+            self.last_lease = None
+            self.last_control = None
             try:
                 outcome, started, finished = self._execute(job, response)
                 finished_response = self._finish(job, response, outcome, started, finished)
@@ -307,6 +312,7 @@ class Worker:
                 if self.once:
                     return 1
             finally:
+                lease = self.last_ulps_lease
                 if lease is not None:
                     try:
                         lease.release_attempt()
