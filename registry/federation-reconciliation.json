@@ -1,0 +1,3627 @@
+{
+  "entries": [
+    {
+      "census": {
+        "redacted": true
+      },
+      "classification": "private-redacted",
+      "id": "federation:repo:redacted-1",
+      "nextAction": "Retain in authorized private evidence; do not publish names, heads, branches, or dependencies.",
+      "registry": {
+        "redacted": true
+      },
+      "repository": "private/redacted-1",
+      "status": "redacted-matched",
+      "visibility": "private"
+    },
+    {
+      "census": {
+        "redacted": true
+      },
+      "classification": "private-redacted",
+      "id": "federation:repo:redacted-2",
+      "nextAction": "Retain in authorized private evidence; do not publish names, heads, branches, or dependencies.",
+      "registry": {
+        "redacted": true
+      },
+      "repository": "private/redacted-2",
+      "status": "redacted-matched",
+      "visibility": "private"
+    },
+    {
+      "census": {
+        "redacted": true
+      },
+      "classification": "private-redacted",
+      "id": "federation:repo:redacted-3",
+      "nextAction": "Retain in authorized private evidence; do not publish names, heads, branches, or dependencies.",
+      "registry": {
+        "redacted": true
+      },
+      "repository": "private/redacted-3",
+      "status": "redacted-matched",
+      "visibility": "private"
+    },
+    {
+      "census": {
+        "redacted": true
+      },
+      "classification": "private-redacted",
+      "id": "federation:repo:redacted-4",
+      "nextAction": "Retain in authorized private evidence; do not publish names, heads, branches, or dependencies.",
+      "registry": {
+        "redacted": true
+      },
+      "repository": "private/redacted-4",
+      "status": "redacted-matched",
+      "visibility": "private"
+    },
+    {
+      "census": {
+        "redacted": true
+      },
+      "classification": "private-unmatched",
+      "id": "federation:repo:redacted-5",
+      "nextAction": "Retain in authorized private evidence; do not publish names, heads, branches, or dependencies.",
+      "registry": {
+        "redacted": false
+      },
+      "repository": "private/redacted-5",
+      "status": "redacted-unmatched",
+      "visibility": "private"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 9,
+        "branches": [
+          {
+            "head": "0c7e48939b2f774eff68fbf216560d9fa63c0d86",
+            "name": "aift/scoped-capability-ownership"
+          },
+          {
+            "head": "4d8211d60c4b6d364502cd452a8f018cf03424f5",
+            "name": "dependabot/github_actions/actions/checkout-7.0.1"
+          },
+          {
+            "head": "40df847d5dae5c24bc8a4401e4453405bd0a2f73",
+            "name": "dependabot/github_actions/actions/upload-artifact-7.0.2"
+          },
+          {
+            "head": "13535e3be6d38b65f6e96e119230cb8e8a1e1bef",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "cb1c27582e7e7a6820832819c81771a7889401b9",
+            "name": "docs/v44-living-federation"
+          },
+          {
+            "head": "63500c7f93759dd8cc92a482ae941a72bc427fc2",
+            "name": "fix/catalog-census-count-20261017"
+          },
+          {
+            "head": "17446040f27ba06342e60d93887fe4249c198a8c",
+            "name": "fix/catalog-repository-name-validation-20261018"
+          },
+          {
+            "head": "2ca314ab099b7027b0272def480aa69588bb21a7",
+            "name": "fix/catalog-repository-name-validation-20261019"
+          },
+          {
+            "head": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
+        "open_prs": 5,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": false,
+            "head": "docs/v44-living-federation",
+            "number": 23,
+            "title": "V44 \u2014 The Living Federation: recursive constitutional accountability"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 22,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "aift/scoped-capability-ownership",
+            "number": 20,
+            "title": "feat(catalog): enforce scoped capability ownership in existing catalog"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/checkout-7.0.1",
+            "number": 18,
+            "title": "chore(deps): bump actions/checkout from 6.1.0 to 7.0.1"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/upload-artifact-7.0.2",
+            "number": 17,
+            "title": "chore(deps): bump actions/upload-artifact from 4.6.2 to 7.0.2"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:github",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": ".github",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 11,
+        "branches": [
+          {
+            "head": "cac5e2a98fcc7a4d96315ccbf4c3a553529479c1",
+            "name": "copilot/fix-github-actions-job-failure-again"
+          },
+          {
+            "head": "59729b7855e15b931adfab9d9c4d1eb33c951a85",
+            "name": "dependabot/github_actions/actions/checkout-7"
+          },
+          {
+            "head": "e7c1469e78706319a2462f18297e33989630ca10",
+            "name": "dependabot/github_actions/actions/upload-artifact-7"
+          },
+          {
+            "head": "f3e157a3b8b99a66947d4e7bbc2ae3442253731d",
+            "name": "dependabot/pip/cryptography-51.0.1"
+          },
+          {
+            "head": "2d176a015197978363e47afa0462ea68a99fefb4",
+            "name": "dependabot/pip/research/aethercore-test-001/pip-minor-and-patch-16777e132a"
+          },
+          {
+            "head": "e879e14f89e15a88edb51679873be5347881dd51",
+            "name": "docs/founders-covenant-001"
+          },
+          {
+            "head": "8ab6cd8040ba03d42e90c60128bb423fa337c8bb",
+            "name": "docs/v76-2-sovereign-integrity"
+          },
+          {
+            "head": "caa69fb89467d44abbe98c0159c25657ff1102aa",
+            "name": "doctrine/v40-christic-awakening"
+          },
+          {
+            "head": "d6225bac741322f87d568de44342c8a8b5c6d24e",
+            "name": "fix/doctrine-federation-verification-20261016"
+          },
+          {
+            "head": "16e41139e0214706725a0019801a12bf01c42cf9",
+            "name": "gh-pages"
+          },
+          {
+            "head": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
+        "open_prs": 7,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v76-2-sovereign-integrity",
+            "number": 26,
+            "title": "V76.2 / V77 \u2014 Biozoegraphic Integrity and Universal Sovereign Generation doctrine"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "doctrine/v40-christic-awakening",
+            "number": 24,
+            "title": "V40: propose Christic Awakening and Twelve Living Stones"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/pip/cryptography-51.0.1",
+            "number": 23,
+            "title": "Bump cryptography from 50.0.2 to 51.0.1"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/pip/research/aethercore-test-001/pip-minor-and-patch-16777e132a",
+            "number": 22,
+            "title": "Bump the pip-minor-and-patch group across 1 directory with 6 updates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/checkout-7",
+            "number": 20,
+            "title": "Bump actions/checkout from 4 to 7"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/upload-artifact-7",
+            "number": 19,
+            "title": "Bump actions/upload-artifact from 4 to 7"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/founders-covenant-001",
+            "number": 17,
+            "title": "docs: stage AIFT-FC-001 founder covenant for faithful full-text publication"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:ai-freedom-trust",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "AI-Freedom-Trust",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 19,
+        "branches": [
+          {
+            "head": "570563e2b8302948ef4aa8f43c0d5a6587a8725f",
+            "name": "auto/gpt/tar-security-20261203"
+          },
+          {
+            "head": "2090c836b21103f87bc77d33908ca123e07970b0",
+            "name": "codex/tree-explorer-v1-milestone-2"
+          },
+          {
+            "head": "dc3a7ee2e353f9c2ca141ebce268aab2bbdf6af3",
+            "name": "codex/tree-explorer-v1-milestone-2-clean"
+          },
+          {
+            "head": "4bdc1c2c4c91f372e4efe8f7de896107a71150fa",
+            "name": "dependabot/github_actions/github-actions-minor-and-patch-321546ba53"
+          },
+          {
+            "head": "3c1cc52d3c89225b1ad56533d008d94d11b829bf",
+            "name": "dependabot/npm_and_yarn/apps/android/capacitor/android-9.1.1"
+          },
+          {
+            "head": "cb3da5436b363a90d007943c1af435c4e03d1382",
+            "name": "dependabot/npm_and_yarn/apps/android/capacitor/cli-9.1.1"
+          },
+          {
+            "head": "d841eee486decb8af0742dd701d18bbb718b69ff",
+            "name": "dependabot/npm_and_yarn/apps/android/capacitor/core-9.1.1"
+          },
+          {
+            "head": "4128b3edac83860c3e110ecc2488fd3e5bb26047",
+            "name": "dependabot/npm_and_yarn/apps/desktop/npm-minor-and-patch-c754d40a5b"
+          },
+          {
+            "head": "1ffb9dacf8b61c41f0bf3982eafdf86dded51f93",
+            "name": "dependabot/npm_and_yarn/npm-minor-and-patch-fe96437bb3"
+          },
+          {
+            "head": "285bf6c0008594a38ae206431a524c41ce2c30c7",
+            "name": "dependabot/npm_and_yarn/packages/forge-core/npm-minor-and-patch-76dd796c96"
+          },
+          {
+            "head": "48527902c017ceddd4eff9c056b823e42b40a092",
+            "name": "docs/uxi-holographic-living-seeds"
+          },
+          {
+            "head": "794e22e7d87a23d14efc7398bcbbc3e30510d269",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "a93e693b4d65efa32895ebd030c3b952698d44a6",
+            "name": "feat/uxi-001-integration-foundation"
+          },
+          {
+            "head": "09796b5698e379e9ad9993b2777a5f0929414499",
+            "name": "feat/v88-installation-circuit"
+          },
+          {
+            "head": "b10ed3397a0571677dc794ce3401cb82a6dcf60a",
+            "name": "fix/provider-url-locality-20261015"
+          },
+          {
+            "head": "ce61cc082a0b87e48303a8b9b0869cd815abe926",
+            "name": "frontier/e2-mock-safety-hardening-20261122"
+          },
+          {
+            "head": "2a58f3b8b5cf902e1a9eaf583c879d9fb8055fb4",
+            "name": "gh-pages"
+          },
+          {
+            "head": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+            "name": "main"
+          },
+          {
+            "head": "d231f3257ba47d368cdad467a6658d0698d69888",
+            "name": "recovery/forge-link-scheme-allowlist"
+          }
+        ],
+        "default_branch": "main",
+        "head": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+        "open_prs": 13,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": false,
+            "head": "docs/uxi-holographic-living-seeds",
+            "number": 64,
+            "title": "UXI-HLS-001: Holographic Living Seeds and Fractal Memory architecture"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "feat/uxi-001-integration-foundation",
+            "number": 63,
+            "title": "UXI-001 P0: central design-tool integration foundation and dependent inventory"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/npm-minor-and-patch-fe96437bb3",
+            "number": 61,
+            "title": "chore(deps): bump the npm-minor-and-patch group across 1 directory with 5 updates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/android/capacitor/cli-9.1.1",
+            "number": 60,
+            "title": "chore(deps-dev): bump @capacitor/cli from 8.4.3 to 9.1.1 in /apps/android"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/android/capacitor/android-9.1.1",
+            "number": 59,
+            "title": "chore(deps): bump @capacitor/android from 8.4.3 to 9.1.1 in /apps/android"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/android/capacitor/core-9.1.1",
+            "number": 58,
+            "title": "chore(deps): bump @capacitor/core from 8.4.3 to 9.1.1 in /apps/android"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 55,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/github-actions-minor-and-patch-321546ba53",
+            "number": 51,
+            "title": "chore(deps): bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions-minor-and-patch group across 1 directory"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "recovery/forge-link-scheme-allowlist",
+            "number": 50,
+            "title": "fix(security): restrict Forge atlas links to HTTP and HTTPS"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "auto/gpt/tar-security-20261203",
+            "number": 49,
+            "title": "Security: evaluate tar 8.1.2 remediation for Dependabot alerts 173\u2013175"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/packages/forge-core/npm-minor-and-patch-76dd796c96",
+            "number": 38,
+            "title": "chore(deps): bump simple-git from 4.0.1 to 4.3.0 in /packages/forge-core in the npm-minor-and-patch group across 1 directory"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/desktop/npm-minor-and-patch-c754d40a5b",
+            "number": 34,
+            "title": "chore(deps-dev): bump electron-builder from 26.15.3 to 26.18.0 in /apps/desktop in the npm-minor-and-patch group across 1 directory"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "frontier/e2-mock-safety-hardening-20261122",
+            "number": 20,
+            "title": "draft(frontier): E2 mock-only fail-closed safety hardening and exact-head CI"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:aift-forge",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "AIFT-Forge",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 7,
+        "branches": [
+          {
+            "head": "a7208bb26056a5eb4a83e349736a9e8d8f526834",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "25c22ac3c926ce7c92b102759d8a08c20395f1df",
+            "name": "feat/fuip-v1-authorization-contract"
+          },
+          {
+            "head": "bacc67ffb9cc0ae8f0473d99d5589c0d0f359e7a",
+            "name": "fix/atlas-public-evidence-links-20261019"
+          },
+          {
+            "head": "1e3545e76bc463970c52dccaa1fbf22a14b41154",
+            "name": "fix/genesis-trust-init-commit-status-20261015"
+          },
+          {
+            "head": "ccc73ac8abcf5ddb8fe0c7dc88574b1d422070d1",
+            "name": "fix/tree-explorer-escape-details-20261022"
+          },
+          {
+            "head": "ca304ab00b8071ea41e276831cc381c51b93b8c5",
+            "name": "fix/trust-init-commit-integrity-20261021"
+          },
+          {
+            "head": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
+        "open_prs": 2,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/fuip-v1-authorization-contract",
+            "number": 17,
+            "title": "V83: proposed FUIP v1 universal identity and authorization contract"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 16,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:aift-genesis",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "78f36a238a454138821a847b80c14011d6cd110a",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "AIFT-Genesis",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 68,
+        "branches": [
+          {
+            "head": "1a6e4b5acf0dd585051d7c3e7d7a15a07471161e",
+            "name": "agent/mobox-uxi-readonly-adapters"
+          },
+          {
+            "head": "28fa2c9e7b7ea148f5ad8cbc2592451c4864828d",
+            "name": "agent/mobox-uxi-source-manifests"
+          },
+          {
+            "head": "90fd287f9d7ac041068574df1a76cd3367c5e4da",
+            "name": "aift/termux-sync-84ca66405b9adf8c1e6dff4d"
+          },
+          {
+            "head": "2c5a619d7c379307b8a91d7ca8df56f29b879a9d",
+            "name": "audit/authenticated-federation-evidence-collector-20261024"
+          },
+          {
+            "head": "c0542433fb264a0cfea7c66e5d64025cdda8c212",
+            "name": "audit/offline-evidence-strict-json-20261030"
+          },
+          {
+            "head": "389b6f62b389691cf44d3527957bb1aa752236c1",
+            "name": "auto/chatgpt/fibonacci-session-recall"
+          },
+          {
+            "head": "ec12a5bd295d5f83caead18e6e2eb4d6746e020e",
+            "name": "auto/claude/fibonacci-context-budget"
+          },
+          {
+            "head": "6041f712777a27efe29be21c707854754e1bee92",
+            "name": "auto/gpt/dependabot-alert-discovery-20261203"
+          },
+          {
+            "head": "4485a11a9a52a7d1d3ae0b8975c29a89b885250b",
+            "name": "auto/gpt/hermes-03-source-attempt-fence"
+          },
+          {
+            "head": "f3f3fcb1dedda0dc3fceb48a0db73bfc8726fc0f",
+            "name": "dependabot/github_actions/actions/checkout-7"
+          },
+          {
+            "head": "30d06d77969721bec7e3b307e79dbc660f9cc384",
+            "name": "dependabot/github_actions/actions/setup-go-7"
+          },
+          {
+            "head": "78fa8ac10a9ad07107dd8444e709a6424aae964e",
+            "name": "dependabot/github_actions/actions/setup-python-7.1.0"
+          },
+          {
+            "head": "f454cf47167b4f61fae8d07cc0076b2d9f9873e1",
+            "name": "dependabot/github_actions/actions/upload-artifact-7"
+          },
+          {
+            "head": "532047bf2c36563d78d484b4b109bc8bdd407069",
+            "name": "dependabot/github_actions/github-actions-minor-and-patch-c3c6bf73f7"
+          },
+          {
+            "head": "99106a5b7c38e290e5f79a8996c5415aeef2f278",
+            "name": "dependabot/npm_and_yarn/artifacts/aift-os-landing/date-fns-4.4.0"
+          },
+          {
+            "head": "e75b50d9ff679e77aacf17d0be3405871d2c4e2a",
+            "name": "dependabot/npm_and_yarn/artifacts/aift-os-landing/hookform/resolvers-7.0.13"
+          },
+          {
+            "head": "48d85bc58c679aff220b95bc38771a7226331655",
+            "name": "dependabot/npm_and_yarn/artifacts/aift-os-landing/npm-minor-and-patch-99c70ed720"
+          },
+          {
+            "head": "08fe3816870fd471584b5d23068dcdaa800f7d06",
+            "name": "dependabot/npm_and_yarn/artifacts/aift-os-landing/react-day-picker-10.0.2"
+          },
+          {
+            "head": "d2071639ad1a9212342f9417f7c853fbaf5f846d",
+            "name": "dependabot/npm_and_yarn/artifacts/aift-os-landing/react-resizable-panels-4.27.2"
+          },
+          {
+            "head": "6a6bda8add18286bfdbeabd44b7aef46cf2d09f5",
+            "name": "dependabot/npm_and_yarn/artifacts/api-server/pino-10.4.0"
+          },
+          {
+            "head": "530c883d276f82b5ae57b531de1e0a8716155329",
+            "name": "dependabot/npm_and_yarn/artifacts/api-server/pino-http-11.0.0"
+          },
+          {
+            "head": "658bc948f72a6f3f7c2c45d5a60efda547a45669",
+            "name": "dependabot/npm_and_yarn/artifacts/api-server/thread-stream-4.2.1"
+          },
+          {
+            "head": "e29afb031664213c43db58474b7144ff4aa84d91",
+            "name": "dependabot/npm_and_yarn/artifacts/mockup-sandbox/date-fns-4.4.0"
+          },
+          {
+            "head": "adb3755bba823ef69f3ac81895b3bf302eaf10ce",
+            "name": "dependabot/npm_and_yarn/artifacts/mockup-sandbox/hookform/resolvers-7.0.13"
+          },
+          {
+            "head": "562db5f75c5031a301dece37c7e2cc86647eb847",
+            "name": "dependabot/npm_and_yarn/artifacts/mockup-sandbox/npm-minor-and-patch-99c70ed720"
+          },
+          {
+            "head": "e46740c7696fda78e27a92089158800f42cc40db",
+            "name": "dependabot/npm_and_yarn/artifacts/mockup-sandbox/react-resizable-panels-4.27.2"
+          },
+          {
+            "head": "e2f18ca54699b0db7b7f251321cbf0c75d9b8627",
+            "name": "dependabot/npm_and_yarn/artifacts/mockup-sandbox/recharts-3.11.3"
+          },
+          {
+            "head": "03668f06ed5dd22c6154147d061c5ec46a70dd1e",
+            "name": "dependabot/npm_and_yarn/lib/api-spec/npm-minor-and-patch-2a12ef6c4d"
+          },
+          {
+            "head": "8ca418a2e622f81f1db49f4828a222c79acc9e35",
+            "name": "dependabot/npm_and_yarn/lucide-react-1.89.0"
+          },
+          {
+            "head": "b1757da3493f9e378be425320d34d7d5798d839d",
+            "name": "dependabot/npm_and_yarn/npm-minor-and-patch-e3e1ad4f90"
+          },
+          {
+            "head": "18db825bdd15485ceadde827b5a42b5cf4345e9f",
+            "name": "dependabot/npm_and_yarn/pino-10.4.0"
+          },
+          {
+            "head": "78cf5aacf4766fe1fa1f70b98dc7112d6ce690b6",
+            "name": "dependabot/npm_and_yarn/pino-http-11.0.0"
+          },
+          {
+            "head": "01e21cc76db726f0837109b287a0dd81173f9f69",
+            "name": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/[private-repository]/next-16.4.5"
+          },
+          {
+            "head": "ea96783b780529b0a8901a6416e1a672e4f4f92c",
+            "name": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/[private-repository]/postcss-8.5.23"
+          },
+          {
+            "head": "e8a4691a5d1cbbafb8ec72aff48051c4b6554628",
+            "name": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/AIFT-Forge/dependencies/cross-spawn-7.1.2"
+          },
+          {
+            "head": "1dfb74662cb0fefcfe4322d88c3614f75e937125",
+            "name": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/postcss-8.5.23"
+          },
+          {
+            "head": "3f8b234b08517e2574732129ab2dc0ea19a5caae",
+            "name": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/vite-6.4.5"
+          },
+          {
+            "head": "53ac5f7cc182f6223ce44ab4698d9f5e049c6f5f",
+            "name": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/next-16.4.5"
+          },
+          {
+            "head": "d9a7d372c53f8094990b0ccf4f937ab92097519e",
+            "name": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/postcss-8.5.23"
+          },
+          {
+            "head": "ef8ec91647b7eb018a5a5b5992a002c69d23ecd4",
+            "name": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/[private-repository]/dependencies/multi-1fe26c0b5b"
+          },
+          {
+            "head": "3dcfa870f01fbb12a5570ad99e3aeb1b28e954aa",
+            "name": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/[private-repository]/dependencies/next-16.4.5"
+          },
+          {
+            "head": "7c70455048aaeea3bf1f523ec3f420c5995228b3",
+            "name": "dependabot/npm_and_yarn/zod-4.6.7"
+          },
+          {
+            "head": "ec0d6fb0729516788436459726cfa7d58f4cc734",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "52a5e6288e3b38f9985715a0a82b9853e276c761",
+            "name": "feat/federation-nervous-system"
+          },
+          {
+            "head": "fc0b476022656da46b828f8fac9de27327583135",
+            "name": "feat/federation-node-announcements"
+          },
+          {
+            "head": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+            "name": "feat/living-federation-v58"
+          },
+          {
+            "head": "6c7ba9c7415b49c0446c5e33dbe8b1616145bd9d",
+            "name": "feat/m1-uefi-qemu-boot-proof-20261122"
+          },
+          {
+            "head": "b96ec1316eba6ee6dd651b5095d92b3daad40426",
+            "name": "feat/monolithic0de-ulpl001"
+          },
+          {
+            "head": "2098f9c2d32fd46ae84607b8bf775113516f9ccc",
+            "name": "feat/ulp001-lease-gate"
+          },
+          {
+            "head": "db7fdcb727587bcd98b4d25813db213fa492a181",
+            "name": "feature/continuity-v2-live-evidence"
+          },
+          {
+            "head": "d63c387796798f469d782f845ebd0b11553ba8c8",
+            "name": "fix/federation-evidence-json-depth"
+          },
+          {
+            "head": "6e1ed40dea9cc37390d01461906b52dac5b60cdb",
+            "name": "fix/launcher-cli-daemon-separation-20261016"
+          },
+          {
+            "head": "80084fa6cef0570a764b675d92d24ba77283af1e",
+            "name": "fix/non-destructive-pnpm-guard-20261017"
+          },
+          {
+            "head": "29b68ced51dbb29cad454fd06ca7bffbbbd4dcb8",
+            "name": "fix/uxi-browser-detached-inference-20261123"
+          },
+          {
+            "head": "59d698a886022049b44577118428e1b242fc6925",
+            "name": "fix/uxi-job-inference-failure-categories"
+          },
+          {
+            "head": "54b58eac04929c88e7e81a66ae5ad0c0d4015d39",
+            "name": "fix/uxi-loopback-host-20261022"
+          },
+          {
+            "head": "073ec10bd780718107e323f7d612a1a3cd9ee128",
+            "name": "fix/uxi-loopback-inference-boundary-20261122"
+          },
+          {
+            "head": "ea63c1c7226afd37791eed848692ff3b6ed3b74d",
+            "name": "fix/windows-verification-bootstrap"
+          },
+          {
+            "head": "d4f0f43becca3dd5e40521dce57dbdcd147f31a8",
+            "name": "hermes/v43-article6-authorization"
+          },
+          {
+            "head": "31d18085bd7ed337f02e2ef54b3bb07c239ccdfb",
+            "name": "integration/phase7-phase9-sequence"
+          },
+          {
+            "head": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+            "name": "main"
+          },
+          {
+            "head": "4e6eeb7a599f17515a2fce9a5acdaddac110a9f9",
+            "name": "phase12-repository-compiler"
+          },
+          {
+            "head": "0c546f808287b223ce566bdce3ce1eed0c7d5129",
+            "name": "phase7-doctor-git-housekeeping"
+          },
+          {
+            "head": "6b6ed3b1aa6ce199b0726b54523b1a60ff107a23",
+            "name": "phase7-repair-tests-from-reality"
+          },
+          {
+            "head": "c94ac7ec61302b26cf97f03c8dcf3168fc253ece",
+            "name": "phase9-repair-real-repo-interfaces"
+          },
+          {
+            "head": "18c01e045cf98bc06bcbd531da78087e7549e858",
+            "name": "pr211"
+          },
+          {
+            "head": "f086411007f72e259bacfa1aab723275de5bc69c",
+            "name": "research/embodied-e1-clock-binding-20261123"
+          },
+          {
+            "head": "4cd842335fd1ecb2eaab1e00e7fbb359fa767084",
+            "name": "research/embodied-e1-independent-safety-gate"
+          }
+        ],
+        "default_branch": "main",
+        "head": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+        "open_prs": 44,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/lucide-react-1.89.0",
+            "number": 238,
+            "title": "chore(deps): bump lucide-react from 0.545.0 to 1.89.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/npm-minor-and-patch-e3e1ad4f90",
+            "number": 237,
+            "title": "chore(deps): bump the npm-minor-and-patch group with 30 updates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/aift-os-landing/react-resizable-panels-4.27.2",
+            "number": 236,
+            "title": "chore(deps-dev): bump react-resizable-panels from 2.1.9 to 4.27.2 in /artifacts/aift-os-landing"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/mockup-sandbox/react-resizable-panels-4.27.2",
+            "number": 235,
+            "title": "chore(deps-dev): bump react-resizable-panels from 2.1.9 to 4.27.2 in /artifacts/mockup-sandbox"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/aift-os-landing/hookform/resolvers-7.0.13",
+            "number": 234,
+            "title": "chore(deps-dev): bump @hookform/resolvers from 3.10.0 to 7.0.13 in /artifacts/aift-os-landing"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/mockup-sandbox/hookform/resolvers-7.0.13",
+            "number": 233,
+            "title": "chore(deps-dev): bump @hookform/resolvers from 3.10.0 to 7.0.13 in /artifacts/mockup-sandbox"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/mockup-sandbox/recharts-3.11.3",
+            "number": 232,
+            "title": "chore(deps-dev): bump recharts from 2.15.4 to 3.11.3 in /artifacts/mockup-sandbox"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/aift-os-landing/npm-minor-and-patch-99c70ed720",
+            "number": 231,
+            "title": "chore(deps-dev): bump the npm-minor-and-patch group in /artifacts/aift-os-landing with 28 updates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/mockup-sandbox/npm-minor-and-patch-99c70ed720",
+            "number": 230,
+            "title": "chore(deps-dev): bump the npm-minor-and-patch group in /artifacts/mockup-sandbox with 28 updates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/lib/api-spec/npm-minor-and-patch-2a12ef6c4d",
+            "number": 229,
+            "title": "chore(deps-dev): bump orval from 8.51.0 to 8.52.0 in /lib/api-spec in the npm-minor-and-patch group"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/[private-repository]/postcss-8.5.23",
+            "number": 228,
+            "title": "chore(deps-dev): bump postcss from 8.4.49 to 8.5.23 in /reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/[private-repository]"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/[private-repository]/next-16.4.5",
+            "number": 226,
+            "title": "chore(deps): bump next from 16.2.7 to 16.4.5 in /reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/[private-repository]"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "feat/federation-node-announcements",
+            "number": 224,
+            "title": "Federation communications: signed node announcement fan-out"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "hermes/v43-article6-authorization",
+            "number": 223,
+            "title": "V43 Article VI: executable authorization and evidence-bound policy gate"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 222,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feature/continuity-v2-live-evidence",
+            "number": 221,
+            "title": "V37 Movement Two: trusted live GitHub evidence collector and Continuity Guardian V2"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/vite-6.4.5",
+            "number": 220,
+            "title": "chore(deps-dev): bump vite from 6.2.5 to 6.4.5 in /reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/postcss-8.5.23",
+            "number": 219,
+            "title": "chore(deps-dev): bump postcss from 8.5.3 to 8.5.23 in /reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/[private-repository]/dependencies/next-16.4.5",
+            "number": 217,
+            "title": "chore(deps): bump next from 16.2.7 to 16.4.5 in /reports/introspection/20260627-181154/nodes/local/repositories/[private-repository]/dependencies"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/postcss-8.5.23",
+            "number": 216,
+            "title": "chore(deps-dev): bump postcss from 8.4.49 to 8.5.23 in /reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/next-16.4.5",
+            "number": 215,
+            "title": "chore(deps): bump next from 16.2.9 to 16.4.5 in /reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "aift/termux-sync-84ca66405b9adf8c1e6dff4d",
+            "number": 192,
+            "title": "Termux source synchronization \u2014 84ca66405b9adf8c1e6dff4d"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "auto/gpt/dependabot-alert-discovery-20261203",
+            "number": 190,
+            "title": "feat: bounded Dependabot alert discovery in Federation App audits"
+          },
+          {
+            "base": "auto/chatgpt/fibonacci-session-recall",
+            "draft": true,
+            "head": "auto/claude/fibonacci-context-budget",
+            "number": 164,
+            "title": "feat(memory): token-budgeted Fibonacci context assembly"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "auto/chatgpt/fibonacci-session-recall",
+            "number": 163,
+            "title": "feat(memory): bounded source-linked Fibonacci session recall"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "fix/federation-evidence-json-depth",
+            "number": 154,
+            "title": "Bound federation evidence JSON nesting before decoding"
+          },
+          {
+            "base": "research/embodied-e1-clock-binding-20261123",
+            "draft": true,
+            "head": "research/embodied-e1-independent-safety-gate",
+            "number": 153,
+            "title": "Harden Embodied E1 simulated safety gate and receiver clock"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/pino-10.4.0",
+            "number": 152,
+            "title": "chore(deps): bump pino from 9.14.0 to 10.4.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/zod-4.6.7",
+            "number": 151,
+            "title": "chore(deps): bump zod from 3.25.76 to 4.6.7"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/pino-http-11.0.0",
+            "number": 150,
+            "title": "chore(deps): bump pino-http from 10.5.0 to 11.0.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/mockup-sandbox/date-fns-4.4.0",
+            "number": 146,
+            "title": "chore(deps-dev): bump date-fns from 3.6.0 to 4.4.0 in /artifacts/mockup-sandbox"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/aift-os-landing/date-fns-4.4.0",
+            "number": 142,
+            "title": "chore(deps-dev): bump date-fns from 3.6.0 to 4.4.0 in /artifacts/aift-os-landing"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/aift-os-landing/react-day-picker-10.0.2",
+            "number": 141,
+            "title": "chore(deps-dev): bump react-day-picker from 9.14.0 to 10.0.2 in /artifacts/aift-os-landing"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/api-server/thread-stream-4.2.1",
+            "number": 138,
+            "title": "chore(deps-dev): bump thread-stream from 3.1.0 to 4.2.1 in /artifacts/api-server"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/api-server/pino-http-11.0.0",
+            "number": 136,
+            "title": "chore(deps): bump pino-http from 10.5.0 to 11.0.0 in /artifacts/api-server"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/artifacts/api-server/pino-10.4.0",
+            "number": 135,
+            "title": "chore(deps): bump pino from 9.14.0 to 10.4.0 in /artifacts/api-server"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/checkout-7",
+            "number": 131,
+            "title": "chore(deps): bump actions/checkout from 4 to 7"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/upload-artifact-7",
+            "number": 130,
+            "title": "chore(deps): bump actions/upload-artifact from 4 to 7"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/setup-go-7",
+            "number": 129,
+            "title": "chore(deps): bump actions/setup-go from 5 to 7"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/setup-python-7.1.0",
+            "number": 128,
+            "title": "chore(deps): bump actions/setup-python from 6.3.0 to 7.1.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/github-actions-minor-and-patch-c3c6bf73f7",
+            "number": 127,
+            "title": "chore(deps): bump the github-actions-minor-and-patch group across 1 directory with 2 updates"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "research/embodied-e1-clock-binding-20261123",
+            "number": 107,
+            "title": "test(embodied): enforce receiver clock binding in E1 simulation"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "fix/uxi-job-inference-failure-categories",
+            "number": 106,
+            "title": "fix(uxi): surface safe async Aetherion inference failure categories"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/m1-uefi-qemu-boot-proof-20261122",
+            "number": 93,
+            "title": "feat(m1): disposable x86-64 UEFI QEMU Linux boot proof"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:aift-os",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "AIFT-OS",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 23,
+        "branches": [
+          {
+            "head": "4130f43554ac71f194db09b244fa1f7cb4d45791",
+            "name": "claude/adaptive-calibration"
+          },
+          {
+            "head": "e4cc08e3f8384be220190d9effcbc9cb091484b1",
+            "name": "claude/journal-recall-hardening"
+          },
+          {
+            "head": "627c56730271d48b6b903c893d417fa4c6a5e122",
+            "name": "claude/native-streaming-cancel"
+          },
+          {
+            "head": "df685c085dfbe5afcc2722d74622479aa583acfb",
+            "name": "claude/session-context-clear-epoch"
+          },
+          {
+            "head": "84b568c5aeb37baf146b20625087f4ea1919b017",
+            "name": "dependabot/github_actions/actions/setup-go-7.1.0"
+          },
+          {
+            "head": "ebe4d5bfba1d59314031dabfe9ead9c2499e6f60",
+            "name": "dependabot/github_actions/actions/setup-node-7.2.0"
+          },
+          {
+            "head": "6c78c303065c94b1098140b558a094b1e1bacffd",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "4b9669835cc4902d6168792c76b6e8f8724b05db",
+            "name": "feat/aetherion-purple-crown"
+          },
+          {
+            "head": "59c2ea969e7f48fb1f3ae9d4e0807eb1575160f8",
+            "name": "feat/aetherion-session-context"
+          },
+          {
+            "head": "b01b3ccbc90c8302bf279a95e9e1d9a9c14eceb9",
+            "name": "feat/aetherion-spectral-chat"
+          },
+          {
+            "head": "577781624845018cb463626c07337aeaa32ef05c",
+            "name": "feat/aetherion-verified-memory-v1"
+          },
+          {
+            "head": "23b887b2be487451a963f7b7adfc25b9281361af",
+            "name": "feat/v88-runtime-json-depth"
+          },
+          {
+            "head": "ccd5a26d61a1aa448b5266721f4ab6011af87527",
+            "name": "fix/aetherion-scoped-stop-20261015"
+          },
+          {
+            "head": "1ddbfca51f69e6b789b6ff0fb1417bca4d2e207a",
+            "name": "fix/manifest-doctor-invocation-20261016"
+          },
+          {
+            "head": "ce5d695f246ba81d5e883e562346aa0d02b65048",
+            "name": "fix/manifest-status-invocation-20261016"
+          },
+          {
+            "head": "4342470217ea174afdb892004f3f5bf6033fc098",
+            "name": "fix/registry-whitespace-paths-20261021"
+          },
+          {
+            "head": "f0d92f11fd1105bd1f9b75421c226c54f662d653",
+            "name": "fix/runtime-verification-exit-status-20261013"
+          },
+          {
+            "head": "ac76ef9c928d77af0f0823045d10cc8999942da7",
+            "name": "fix/status-path-isolation-20261018"
+          },
+          {
+            "head": "bd777e01f2f3c00c565e4dac288ba24563963930",
+            "name": "fix/verify-npm-script-coverage-20261022"
+          },
+          {
+            "head": "d46ab2ae8f85c3c6d3fcdfdbec937f706da1b50a",
+            "name": "fix/workspace-path-iteration-20261018"
+          },
+          {
+            "head": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+            "name": "main"
+          },
+          {
+            "head": "4107219236b8de773f92125c13977adb752e73cc",
+            "name": "phase-autonomous-cognitive-governance"
+          },
+          {
+            "head": "689c9e0249063832b0f580fd30fac7460a167340",
+            "name": "review/aetherion-bootstrap-gateway-hardening"
+          }
+        ],
+        "default_branch": "main",
+        "head": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+        "open_prs": 9,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 43,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/setup-go-7.1.0",
+            "number": 42,
+            "title": "chore(deps): bump actions/setup-go from 6.5.0 to 7.1.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/setup-node-7.2.0",
+            "number": 41,
+            "title": "chore(deps): bump actions/setup-node from 4.4.0 to 7.2.0"
+          },
+          {
+            "base": "claude/session-context-clear-epoch",
+            "draft": false,
+            "head": "claude/native-streaming-cancel",
+            "number": 38,
+            "title": "feat(chat): streaming native replies with per-request Stop and exactly-once release"
+          },
+          {
+            "base": "feat/aetherion-session-context",
+            "draft": true,
+            "head": "feat/aetherion-purple-crown",
+            "number": 37,
+            "title": "fix(uxi): distinguish Purpleshift between blue and white"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "claude/journal-recall-hardening",
+            "number": 36,
+            "title": "feat(memory): verified local recall and per-scope erase (carries closed #27)"
+          },
+          {
+            "base": "feat/aetherion-session-context",
+            "draft": false,
+            "head": "claude/session-context-clear-epoch",
+            "number": 34,
+            "title": "fix(chat): Clear during generation leaves the session empty"
+          },
+          {
+            "base": "feat/aetherion-spectral-chat",
+            "draft": true,
+            "head": "feat/aetherion-session-context",
+            "number": 33,
+            "title": "feat(uxi): opt-in bounded native conversation context"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "feat/aetherion-spectral-chat",
+            "number": 32,
+            "title": "feat(uxi): native sovereign local chat for Aetherion"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:aift-runtime",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "AIFT-Runtime",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 3,
+        "branches": [
+          {
+            "head": "75feb26f42c9c75870d67d514d09faf43bae7657",
+            "name": "automation/aift-skills-bootstrap-v1"
+          },
+          {
+            "head": "64e1c4940f3b73745ea959df6929b8253a77aa21",
+            "name": "feat/uxi-001-native-skill-candidates"
+          },
+          {
+            "head": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+        "open_prs": 2,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": false,
+            "head": "feat/uxi-001-native-skill-candidates",
+            "number": 2,
+            "title": "UXI-001 P1 prep: six original Federation design skill candidates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "automation/aift-skills-bootstrap-v1",
+            "number": 1,
+            "title": "Bootstrap Federation Agent Skills registry"
+          }
+        ]
+      },
+      "classification": "missing-public-entry",
+      "id": "federation:repo:aift-skills",
+      "nextAction": "Inspect the manifest and add a public registry entry, or record an explicit exclusion.",
+      "registry": null,
+      "repository": "AIFT-Skills",
+      "status": "missing",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 35,
+        "branches": [
+          {
+            "head": "a9d247c8883c9aa0861399807f9946a660e3d41d",
+            "name": "clean_fixes_20250410_163230"
+          },
+          {
+            "head": "52341d69cab060498423a138398de51f703bf9c2",
+            "name": "dependabot/docker/apps/dynastylink-local/backend/docker-minor-and-patch-5e9a996020"
+          },
+          {
+            "head": "61f6ae701663b163f766642138827d6e14295fe0",
+            "name": "dependabot/github_actions/actions/checkout-7"
+          },
+          {
+            "head": "fbbc1830529869a611713db284f79dea4655a673",
+            "name": "dependabot/github_actions/actions/download-artifact-8"
+          },
+          {
+            "head": "e573f2cbe6d7bf2b879ef92c184d245ec0bbd05a",
+            "name": "dependabot/github_actions/actions/setup-node-7"
+          },
+          {
+            "head": "b9f5b2661c12364b3ce7c0228e66678a8e6c1b78",
+            "name": "dependabot/github_actions/actions/upload-artifact-7"
+          },
+          {
+            "head": "ca979323e69e0607dfee55a7da663b94126be11b",
+            "name": "dependabot/github_actions/github-actions-minor-and-patch-ceb5233de1"
+          },
+          {
+            "head": "3e5d279bd5e8938f18a444b69de0a955a4e7e6c3",
+            "name": "dependabot/npm_and_yarn/api-gateway/helmet-8.3.0"
+          },
+          {
+            "head": "68a3d3d0973dfee72a47a1e25a46d26e9a5a0594",
+            "name": "dependabot/npm_and_yarn/api-gateway/npm-minor-and-patch-fba312c0e9"
+          },
+          {
+            "head": "591cf1a355971a422a4b7c1b936ebf9aceb40213",
+            "name": "dependabot/npm_and_yarn/api-gateway/types/node-26.6.6"
+          },
+          {
+            "head": "99abcbec8c15cbdb60619d817153865b2ce86244",
+            "name": "dependabot/npm_and_yarn/api-gateway/typescript-7.0.2"
+          },
+          {
+            "head": "e7667925e90ecfc0a7f1fa2401305f93c1359a57",
+            "name": "dependabot/npm_and_yarn/deploy/runtime/express-5.3.0"
+          },
+          {
+            "head": "6475872c7849def5b0230453b38b7556adc2f641",
+            "name": "dependabot/npm_and_yarn/diff-8.0.3"
+          },
+          {
+            "head": "12b02c4040b1cc64edfd6af5a47120386e807c07",
+            "name": "dependabot/npm_and_yarn/dotenv-18.0.10"
+          },
+          {
+            "head": "0f490f7d5bbe78b7aa90893eeba57f608f2ffd31",
+            "name": "dependabot/npm_and_yarn/esbuild-0.28.1"
+          },
+          {
+            "head": "543a7c16477ca2ca834c10788353e6b75d2fd533",
+            "name": "dependabot/npm_and_yarn/matrix-js-sdk-38.2.0"
+          },
+          {
+            "head": "ab7bcc5eb3c3409a4617c1d890fe215693215d89",
+            "name": "dependabot/npm_and_yarn/multi-7fdfd42a42"
+          },
+          {
+            "head": "0a30608a99cd44d600a9a8cca6aee33361c42d1f",
+            "name": "dependabot/npm_and_yarn/npm-minor-and-patch-e75c2c1595"
+          },
+          {
+            "head": "361e983968521cbf3ad7470e79354a3cf4f5609d",
+            "name": "dependabot/npm_and_yarn/openai-7.62.0"
+          },
+          {
+            "head": "38a44a80a921b7bb2eab1ffa393934f57890c00b",
+            "name": "dependabot/npm_and_yarn/quantum-validator/types/node-26.6.12"
+          },
+          {
+            "head": "a94301af17ecebb1d1e3dfc2d97d4090a0d1d74a",
+            "name": "dependabot/npm_and_yarn/quantum-validator/typescript-7.0.2"
+          },
+          {
+            "head": "b8cc249716dcd4e8319f04f221e10aff60810477",
+            "name": "dependabot/npm_and_yarn/stripe-23.2.0"
+          },
+          {
+            "head": "3019f5c236ed369b2284a35a58509c02ed798f3d",
+            "name": "dependabot/npm_and_yarn/types/node-26.6.6"
+          },
+          {
+            "head": "8342b10589f34240582649f02ed0e8d3ee0630f8",
+            "name": "dependabot/pip/apps/dynastylink-local/backend/pip-minor-and-patch-9337358d21"
+          },
+          {
+            "head": "c7861a54c52203d7512b153ad8af883486bfa127",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "9dd86b7816630786e76d77d8ef692936c014df15",
+            "name": "docs/v76-2-sovereign-integrity"
+          },
+          {
+            "head": "e060fdd4d365b52d0bd90c2a7a2a4631ed9d5e2d",
+            "name": "feat/circleunchain-native-foundation"
+          },
+          {
+            "head": "3154a50888dc59df64c1e1f0a0d3be1d5cb08119",
+            "name": "feat/treasury-headroom-kernel"
+          },
+          {
+            "head": "6a2cd4b905a590b12550f01a274da4daab9c3302",
+            "name": "fix/ai-monitoring-no-fabricated-logs-20261022"
+          },
+          {
+            "head": "59f023ef897896693665b9f0d1f1413bfeb977ba",
+            "name": "fix/local-frontend-dev-entry-20261018"
+          },
+          {
+            "head": "e002a9dee403207ccc8c3c6aee554b559a2666f3",
+            "name": "fix/npm-audit-json-reporting-20261018"
+          },
+          {
+            "head": "7a6bdd0f8a329aaba272392d67c0e9437fbbedac",
+            "name": "fix/real-security-fail-closed"
+          },
+          {
+            "head": "845e343e173560a7ca84a457074968119228baa4",
+            "name": "fix/security-audit-redact-findings-20261016"
+          },
+          {
+            "head": "cba84d8351a61ee804a08af4836d324a2b1fbfd5",
+            "name": "gh-pages"
+          },
+          {
+            "head": "05360c400ecf908f62a59707bc4701a11a037506",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "05360c400ecf908f62a59707bc4701a11a037506",
+        "open_prs": 28,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/npm-minor-and-patch-e75c2c1595",
+            "number": 60,
+            "title": "chore(deps): bump the npm-minor-and-patch group across 1 directory with 55 updates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/quantum-validator/types/node-26.6.12",
+            "number": 59,
+            "title": "chore(deps-dev): bump @types/node from 20.19.43 to 26.6.12 in /quantum-validator"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v76-2-sovereign-integrity",
+            "number": 58,
+            "title": "V76.2 / V77 \u2014 Sovereign Integrity, Currency Factory and V77.1 research validator"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/circleunchain-native-foundation",
+            "number": 56,
+            "title": "V69.1 \u2014 Circleunchain native foundation and sovereign package migration"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 55,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/treasury-headroom-kernel",
+            "number": 54,
+            "title": "AIFT-TREASURY-01: implement exact cash headroom and bounded allocation"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "fix/real-security-fail-closed",
+            "number": 53,
+            "title": "Security: remove simulated cryptographic trust and fail closed"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/multi-7fdfd42a42",
+            "number": 45,
+            "title": "chore(deps): bump minimatch, braintrust and glob"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/docker/apps/dynastylink-local/backend/docker-minor-and-patch-5e9a996020",
+            "number": 43,
+            "title": "chore(deps): bump python from 3.12-slim to 3.13-slim in /apps/dynastylink-local/backend in the docker-minor-and-patch group across 1 directory"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/pip/apps/dynastylink-local/backend/pip-minor-and-patch-9337358d21",
+            "number": 42,
+            "title": "chore(deps): bump the pip-minor-and-patch group across 1 directory with 7 updates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/diff-8.0.3",
+            "number": 39,
+            "title": "chore(deps): bump diff from 7.0.0 to 8.0.3"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/esbuild-0.28.1",
+            "number": 38,
+            "title": "chore(deps-dev): bump esbuild from 0.25.12 to 0.28.1"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/matrix-js-sdk-38.2.0",
+            "number": 34,
+            "title": "chore(deps): bump matrix-js-sdk from 37.13.0 to 38.2.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/openai-7.62.0",
+            "number": 31,
+            "title": "chore(deps): bump openai from 6.49.0 to 7.69.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/stripe-23.2.0",
+            "number": 30,
+            "title": "chore(deps): bump stripe from 18.5.0 to 23.2.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/types/node-26.6.6",
+            "number": 29,
+            "title": "chore(deps-dev): bump @types/node from 20.16.11 to 26.6.11"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/dotenv-18.0.10",
+            "number": 28,
+            "title": "chore(deps): bump dotenv from 16.4.7 to 18.0.10"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/checkout-7",
+            "number": 25,
+            "title": "chore(deps): bump actions/checkout from 4 to 7"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/download-artifact-8",
+            "number": 24,
+            "title": "chore(deps): bump actions/download-artifact from 4 to 8"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/setup-node-7",
+            "number": 23,
+            "title": "chore(deps): bump actions/setup-node from 4 to 7"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/upload-artifact-7",
+            "number": 22,
+            "title": "Bump actions/upload-artifact from 4 to 7"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/github-actions-minor-and-patch-ceb5233de1",
+            "number": 21,
+            "title": "chore(deps): bump webfactory/ssh-agent from 0.9.1 to 0.10.0 in the github-actions-minor-and-patch group across 1 directory"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/api-gateway/typescript-7.0.2",
+            "number": 20,
+            "title": "Bump typescript from 5.8.2 to 7.0.2 in /api-gateway"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/api-gateway/helmet-8.3.0",
+            "number": 17,
+            "title": "chore(deps): bump helmet from 7.2.0 to 8.3.0 in /api-gateway"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/quantum-validator/typescript-7.0.2",
+            "number": 16,
+            "title": "Bump typescript from 5.9.3 to 7.0.2 in /quantum-validator"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/api-gateway/types/node-26.6.6",
+            "number": 15,
+            "title": "Bump @types/node from 20.17.30 to 26.6.11 in /api-gateway"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/api-gateway/npm-minor-and-patch-fba312c0e9",
+            "number": 14,
+            "title": "chore(deps): bump the npm-minor-and-patch group across 1 directory with 2 updates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/deploy/runtime/express-5.3.0",
+            "number": 13,
+            "title": "Bump express from 4.22.3 to 5.3.0 in /deploy/runtime"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:aether_coin_biozonecurrency",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "Aether_Coin_biozonecurrency",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 9,
+        "branches": [
+          {
+            "head": "c8bd1d1904bae77de5f486f92de533236dbaf8b8",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "ba41034444f5bd58c952b7a1b3099a74bd95dff6",
+            "name": "fix/governance-metadata-integrity-20261015"
+          },
+          {
+            "head": "730e3cc88e7344bffbc8b4e3f727ce5412d67e67",
+            "name": "fix/governance-verify-contract-20261014"
+          },
+          {
+            "head": "6632389dd864eb2ceda6e689d57fca5d7bc14b5f",
+            "name": "fix/governance-verify-gate-20261017"
+          },
+          {
+            "head": "a2b445ce2dc994a0cb24b364e1fa4e976dc6490e",
+            "name": "fix/manifest-verify-command-20261016"
+          },
+          {
+            "head": "b2e524f16d4d77eae60e5f22abac5056ab48b57b",
+            "name": "fix/ready-capability-command-validation-20261019"
+          },
+          {
+            "head": "31e9fe46dd758b7ee40a12415b0437791de4c3aa",
+            "name": "fix/ready-capability-executable-check-20261018"
+          },
+          {
+            "head": "8b1756f08ca23c4b5f453b4d01c2b5e39916de8d",
+            "name": "fix/ready-command-path-arguments-20261019"
+          },
+          {
+            "head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+        "open_prs": 1,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 6,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          }
+        ]
+      },
+      "classification": "existing-current",
+      "id": "federation:repo:aetheriangovernance",
+      "nextAction": "No source/branch reconciliation action.",
+      "registry": {
+        "default_branch": "main",
+        "head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "AetherianGovernance",
+      "status": "present-current",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 20,
+        "branches": [
+          {
+            "head": "4d51949def1ac2c48d08c9dcaa1a780ff390fb3b",
+            "name": "dependabot/github_actions/actions/deploy-pages-5.0.1"
+          },
+          {
+            "head": "38dd9e98e81dd57f5b5776af5a0b5020f03eb682",
+            "name": "dependabot/github_actions/actions/upload-pages-artifact-5.0.0"
+          },
+          {
+            "head": "7be85dd9ecc769c070d818e64b46e0c69691282d",
+            "name": "dependabot/npm_and_yarn/apps/web-os/eslint-10.16.0"
+          },
+          {
+            "head": "921126fdedb5986f47830d6aaac75be19141ced6",
+            "name": "dependabot/npm_and_yarn/apps/web-os/eslint-config-next-16.4.6"
+          },
+          {
+            "head": "10a92305743cb162e9b467d62e5efce26c6226de",
+            "name": "dependabot/npm_and_yarn/apps/web-os/next-16.4.6"
+          },
+          {
+            "head": "42111e414216be69e590dc396b9a777777ea2445",
+            "name": "dependabot/npm_and_yarn/apps/web-os/types/node-26.6.11"
+          },
+          {
+            "head": "921fbf0afe38a3f3470aa0fa5e688e7ec84270fa",
+            "name": "dependabot/npm_and_yarn/apps/web-os/typescript-7.0.2"
+          },
+          {
+            "head": "ab8f847217ae92607e62d821b7701d1533aafd36",
+            "name": "dependabot/npm_and_yarn/eslint-10.16.0"
+          },
+          {
+            "head": "ef0572933db31777a1e54eeb7f834ad0be9d78bd",
+            "name": "dependabot/npm_and_yarn/eslint-config-next-16.4.6"
+          },
+          {
+            "head": "dfbee7148c809b823bad4fa461879fc7fac0ad61",
+            "name": "dependabot/npm_and_yarn/next-15.5.29"
+          },
+          {
+            "head": "625c77e963455d27d0769bc051145565c862bcd8",
+            "name": "dependabot/npm_and_yarn/next-16.4.6"
+          },
+          {
+            "head": "7d268759371b8f9707506bbad93609013d5ac1fa",
+            "name": "dependabot/npm_and_yarn/types/node-26.6.11"
+          },
+          {
+            "head": "c61197692328bb00b1d2939d2b9e56ff2635f204",
+            "name": "dependabot/npm_and_yarn/typescript-7.0.2"
+          },
+          {
+            "head": "5856f0d26cc27d6163fa2f4730e82bffc77a896e",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "dce9fc5acf8b6a9216120e5a98de8754667fb283",
+            "name": "fix/home-smoke-no-redirect-20261022"
+          },
+          {
+            "head": "82c421c5979bb439b4fbe12b0754842f3b5e0506",
+            "name": "fix/homepage-smoke-redirect-20261018"
+          },
+          {
+            "head": "3989c54ec516fbe512d854037f1eefd7b5b78979",
+            "name": "fix/smoke-retry-transient-5xx-20261020"
+          },
+          {
+            "head": "b577ac2be6e00cea9f4bb9768bca1639e8fd0137",
+            "name": "fix/status-command-checkout-isolation-20261018"
+          },
+          {
+            "head": "405ee470a57c782b661790cc4e1f64065407fb12",
+            "name": "main"
+          },
+          {
+            "head": "ddc521fa51177cfa77b771629008242507da3960",
+            "name": "phase-1/local-publication-foundation"
+          }
+        ],
+        "default_branch": "main",
+        "head": "405ee470a57c782b661790cc4e1f64065407fb12",
+        "open_prs": 15,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 29,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "phase-1/local-publication-foundation",
+            "number": 27,
+            "title": "Phase 0\u20131: portable local publication foundation"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/types/node-26.6.11",
+            "number": 26,
+            "title": "chore(deps-dev): bump @types/node from 22.20.4 to 26.6.11"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/eslint-10.16.0",
+            "number": 25,
+            "title": "chore(deps-dev): bump eslint from 8.57.1 to 10.16.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/web-os/eslint-10.16.0",
+            "number": 24,
+            "title": "chore(deps-dev): bump eslint from 8.57.1 to 10.16.0 in /apps/web-os"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/web-os/types/node-26.6.11",
+            "number": 23,
+            "title": "chore(deps-dev): bump @types/node from 22.20.4 to 26.6.11 in /apps/web-os"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/typescript-7.0.2",
+            "number": 22,
+            "title": "chore(deps-dev): bump typescript from 5.9.3 to 7.0.2"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/next-16.4.6",
+            "number": 20,
+            "title": "chore(deps): bump next from 15.5.29 to 16.5.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/eslint-config-next-16.4.6",
+            "number": 19,
+            "title": "chore(deps-dev): bump eslint-config-next from 15.5.29 to 16.5.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/web-os/typescript-7.0.2",
+            "number": 18,
+            "title": "chore(deps-dev): bump typescript from 5.9.3 to 7.0.2 in /apps/web-os"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/web-os/eslint-config-next-16.4.6",
+            "number": 14,
+            "title": "chore(deps-dev): bump eslint-config-next from 15.5.29 to 16.5.0 in /apps/web-os"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/upload-pages-artifact-5.0.0",
+            "number": 12,
+            "title": "chore(deps): bump actions/upload-pages-artifact from 3.0.1 to 5.0.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/web-os/next-16.4.6",
+            "number": 11,
+            "title": "chore(deps): bump next from 15.5.29 to 16.5.0 in /apps/web-os"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/deploy-pages-5.0.1",
+            "number": 10,
+            "title": "chore(deps): bump actions/deploy-pages from 4.0.5 to 5.0.1"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/next-15.5.29",
+            "number": 6,
+            "title": "Bump next from 15.5.25 to 15.5.29"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:booksmith-federation-os",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "BookSmith-Federation-OS",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 9,
+        "branches": [
+          {
+            "head": "36edaeec6da117fa41c4c85205674d6356119904",
+            "name": "dependabot/npm_and_yarn/remotion-composer/terser-5.51.4"
+          },
+          {
+            "head": "fd1a25366fd37fb5d41a726fe8d309453b992f62",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "adfbe5575e7d5b592dfe7fcb4325e47ced778884",
+            "name": "fix/demo-locked-dependencies-20261022"
+          },
+          {
+            "head": "ee4723f6573e4a0bfde90204381a0604c19f77f2",
+            "name": "fix/demo-render-output-integrity-20261018"
+          },
+          {
+            "head": "042479a5fc8d3e8fe94678595b3774eed1670380",
+            "name": "fix/federation-contract-verification-20261016"
+          },
+          {
+            "head": "d6625a031e568d43f593363e00df5e2d1715c9ae",
+            "name": "fix/hyperframes-doctor-exit-20261016"
+          },
+          {
+            "head": "157fefe3d7f37b96916881fb5648764aefff03e0",
+            "name": "fix/hyperframes-doctor-exit-status-20261013"
+          },
+          {
+            "head": "e2ba50e2be033eb24af320d08494c24cee4d5305",
+            "name": "fix/hyperframes-doctor-exit-status-20261014"
+          },
+          {
+            "head": "471f5824d5a0db947de9f7976e31626968431664",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "471f5824d5a0db947de9f7976e31626968431664",
+        "open_prs": 2,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 17,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/remotion-composer/terser-5.51.4",
+            "number": 15,
+            "title": "build(deps): bump terser from 5.46.1 to 5.51.4 in /remotion-composer"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:openmontage",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "OpenMontage",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 9,
+        "branches": [
+          {
+            "head": "67f00a242308d61a0ccd658ff828859f874111bb",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "4c9d01382981d5b5cd96deedd1e100cb64da05d4",
+            "name": "fix/import-model-reject-symlinks-20261015"
+          },
+          {
+            "head": "6e831bb4a8d22c2091f41856f806abc3cd77ff9c",
+            "name": "fix/lfs-pointer-integrity-20261016"
+          },
+          {
+            "head": "55b2163eee560ea39e9e168e2d241cbc20d213ec",
+            "name": "fix/lfs-pointer-provenance-20261013"
+          },
+          {
+            "head": "8816128b98e62b8e620ef95b374952f01ec0907a",
+            "name": "fix/manifest-model-presence-20261018"
+          },
+          {
+            "head": "eb56888a4108c2370489ed6ec29ff60bcd0b43e3",
+            "name": "fix/model-import-overlap-20261013"
+          },
+          {
+            "head": "cf9ca49a0f2bca1ba4bbc8baf6656efd1a0f217b",
+            "name": "fix/non-lfs-pointer-integrity-20261020"
+          },
+          {
+            "head": "dd5e2b6d7d4a5433b35d35243dee2319721a4e0e",
+            "name": "gh-pages"
+          },
+          {
+            "head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+        "open_prs": 1,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 13,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          }
+        ]
+      },
+      "classification": "existing-current",
+      "id": "federation:repo:themindofall",
+      "nextAction": "No source/branch reconciliation action.",
+      "registry": {
+        "default_branch": "main",
+        "head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "TheMindofAll",
+      "status": "present-current",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 45,
+        "branches": [
+          {
+            "head": "cd34a5daae38c7d977237b33d6de226e0fc3a409",
+            "name": "audit/vps-consumer-evidence-snapshot-20261101"
+          },
+          {
+            "head": "744f4b030d8fe753dec6a4fb595d0b4124997787",
+            "name": "audit/vps-negative-gate-bridge-20261031"
+          },
+          {
+            "head": "a3f005671f7121e0c36da8c94ad6a8116a7c0069",
+            "name": "codex/federation-source-evidence"
+          },
+          {
+            "head": "99f21a957c11267fa0b4a476822c7bf78436da57",
+            "name": "dependabot/docker/apps/aift-dashboard/node-25-alpine"
+          },
+          {
+            "head": "c872094a03694f9d137b9e3f1c679acb979d02d3",
+            "name": "dependabot/docker/apps/aift-node-agent/node-25-alpine"
+          },
+          {
+            "head": "63b98f8b6b39884ca634919b37793aae33841dec",
+            "name": "dependabot/docker/templates/vite-react/node-25-alpine"
+          },
+          {
+            "head": "708859c25014a062970bdb2a6242d4ae4a72d445",
+            "name": "dependabot/github_actions/actions/setup-java-6.3.0"
+          },
+          {
+            "head": "96b3b41a6a210ca68f0cbc800ba78d5a9af5d646",
+            "name": "dependabot/github_actions/actions/upload-artifact-7"
+          },
+          {
+            "head": "bbb27b09d2334ee97f8d050def9bf00b33d221c3",
+            "name": "dependabot/github_actions/android-actions/setup-android-4.0.4"
+          },
+          {
+            "head": "e95617235788781e2d21b4c7b7585c947725724c",
+            "name": "dependabot/github_actions/gradle/actions/setup-gradle-ed408507eac070d1f99cc633dbcf757c94c7933a"
+          },
+          {
+            "head": "8ee45f90f9516d3ac787ac15f40261c5e3435d04",
+            "name": "dependabot/github_actions/softprops/action-gh-release-3.0.4"
+          },
+          {
+            "head": "4618ab6c43f187960d44b296fa8ef1350dd78643",
+            "name": "dependabot/gradle/android/aift-cloud-runtime/com.android.application-9.5.3"
+          },
+          {
+            "head": "c39e38e0e0637f610e6a8c1ddc9d81bc6deb8fef",
+            "name": "dependabot/npm_and_yarn/apps/aift-dashboard/baseline-browser-mapping-2.11.39"
+          },
+          {
+            "head": "bdf90c8263999e8f91dad496dd39ac7722a9f9bc",
+            "name": "dependabot/npm_and_yarn/apps/aift-dashboard/cross-spawn-7.1.2"
+          },
+          {
+            "head": "b5585e30a2f038f3b8c124c6cd15dbfb3f3c4b91",
+            "name": "dependabot/npm_and_yarn/apps/aift-dashboard/eslint-10.15.0"
+          },
+          {
+            "head": "2755ff6c112dbffcf0c53dc8fb5d9069a9eb1511",
+            "name": "dependabot/npm_and_yarn/apps/aift-dashboard/minimatch-11.0.10"
+          },
+          {
+            "head": "204b50c37ecb559eede03cce719cc149b76363ea",
+            "name": "dependabot/npm_and_yarn/apps/aift-dashboard/multi-5a0911be1a"
+          },
+          {
+            "head": "34b877822ca630c8fb4fd9cae02e55f72e89ae72",
+            "name": "dependabot/npm_and_yarn/apps/aift-dashboard/multi-7cce6f95e1"
+          },
+          {
+            "head": "58e846cb7f64371517d02285a2b384bb379e3936",
+            "name": "dependabot/npm_and_yarn/apps/aift-dashboard/multi-d688c6e257"
+          },
+          {
+            "head": "c9eb1a7eff2f0c91a2c308d36f851e21cb295029",
+            "name": "dependabot/npm_and_yarn/apps/aift-dashboard/npm-minor-and-patch-42eb06c234"
+          },
+          {
+            "head": "b160572b43c3747fae7cc46b9d18e1583b541640",
+            "name": "dependabot/npm_and_yarn/apps/aift-dashboard/typescript-7.0.2"
+          },
+          {
+            "head": "515953d97d889d5623c7c5124a199229dd95085c",
+            "name": "dependabot/npm_and_yarn/npm-minor-and-patch-e0455ab8f8"
+          },
+          {
+            "head": "b06e4fb3683c1a8ab2f2d2e6155c91821147e857",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "fc030fe313e710730595b33ebfca3d4e2620d0a4",
+            "name": "feat/aetherion-supervised-provider-node-20261123"
+          },
+          {
+            "head": "e741442f2ab196ca9c73acab438317ea19115a3f",
+            "name": "feat/aetherpost-v3-durable-outbox"
+          },
+          {
+            "head": "2e312c7a69799aff750a0b76dcf0063f5cccd445",
+            "name": "feat/aetherpost-v5-receiver-leases"
+          },
+          {
+            "head": "0587006616ae4a8804399def3cebc1daa9f48f6b",
+            "name": "feat/aetherpost-v5-reconciled"
+          },
+          {
+            "head": "630dfc782460569adc629f4fe9b73e706f5c9f53",
+            "name": "feat/aetherpost-vertical-slice"
+          },
+          {
+            "head": "bd32cf14a854b3fc0710965d3247b0ff8ea84628",
+            "name": "feat/aift-cloud-remote-operator-preview"
+          },
+          {
+            "head": "81e2748552be2c79196b3027deb434eeb3e67724",
+            "name": "feat/federation-mail-s01-private-imap"
+          },
+          {
+            "head": "82843fcffd40146cf053e4bcd8b399852f8a8539",
+            "name": "feat/mail-sender-identities"
+          },
+          {
+            "head": "4d52c9dfaa6f098593bf1b2457df5a28492f9fda",
+            "name": "feat/v81-holographic-sovereign-node"
+          },
+          {
+            "head": "62d67f95c540038b8c0e425cde8c033ad31bde2d",
+            "name": "fix/aetherpost-v2-delivery-receipts"
+          },
+          {
+            "head": "6e305fd3767ba246092f28da1bac5996a1146f80",
+            "name": "fix/aetherpost-v4-aloha-safety-durability"
+          },
+          {
+            "head": "4c8aa25313a276d6c785840de93006159aae5161",
+            "name": "fix/aetherpost-v4-outbox-kernel-lock"
+          },
+          {
+            "head": "230e5480baf70f682b9b080ecb3e03e980cf5eae",
+            "name": "fix/federation-network-profile-and-command"
+          },
+          {
+            "head": "1598e064bc8d97ccbef446149361fd7a218da619",
+            "name": "fix/installer-registry-url-integrity-20261018"
+          },
+          {
+            "head": "ba4f8c179d2bf570145da5b6220a861f77627268",
+            "name": "fix/refresh-explicit-origin-20261022"
+          },
+          {
+            "head": "5cd9bfb00d701cfe2ba2d022d3b1a970a38f0d1a",
+            "name": "gh-pages"
+          },
+          {
+            "head": "e43a92de96f3ae3505c54041bf5a3690bdc076b5",
+            "name": "gpt/v22-sovereign-backup-verifier"
+          },
+          {
+            "head": "e6771a663306829203965df0487a5bc5ffb6c93d",
+            "name": "main"
+          },
+          {
+            "head": "6d15a61334db472036a1703024f1366447aee959",
+            "name": "ops/federation-native-modules"
+          },
+          {
+            "head": "8c523cf7b69d5376ae0a198c5f672f6042bca355",
+            "name": "review/aloha-aetherpost-v3-assessment-20261213"
+          },
+          {
+            "head": "f35753868264d81ca02f9733a50fba426756084b",
+            "name": "test/deploy-acceptance-harness"
+          },
+          {
+            "head": "847675790b4b73f38ac37ba5f31053bc13792a1e",
+            "name": "test/desktop-acceptance-hardening-20261122"
+          }
+        ],
+        "default_branch": "main",
+        "head": "e6771a663306829203965df0487a5bc5ffb6c93d",
+        "open_prs": 23,
+        "pull_requests": [
+          {
+            "base": "feat/aetherpost-vertical-slice",
+            "draft": true,
+            "head": "fix/aetherpost-v4-aloha-safety-durability",
+            "number": 79,
+            "title": "AetherPost V4: safety, durable receiver, encrypted mailbox and pinned receipts"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/federation-mail-s01-private-imap",
+            "number": 78,
+            "title": "Sovereign Federation Mail: private IMAPS and S0.5 physical acceptance integration"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/aift-cloud-remote-operator-preview",
+            "number": 74,
+            "title": "V77 \u2014 AIFT Sovereign Cloud remote-first Android and operator preview"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/mail-sender-identities",
+            "number": 69,
+            "title": "Mail: default-deny per-program sender identities (V50 step 1)"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 67,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/aift-dashboard/npm-minor-and-patch-42eb06c234",
+            "number": 63,
+            "title": "chore(deps): bump the npm-minor-and-patch group across 1 directory with 7 updates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/npm-minor-and-patch-e0455ab8f8",
+            "number": 62,
+            "title": "chore(deps): bump the npm-minor-and-patch group across 1 directory with 2 updates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/docker/apps/aift-dashboard/node-25-alpine",
+            "number": 60,
+            "title": "chore(deps): bump node from 22-alpine to 25-alpine in /apps/aift-dashboard"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/docker/templates/vite-react/node-25-alpine",
+            "number": 59,
+            "title": "chore(deps): bump node from 22-alpine to 25-alpine in /templates/vite-react"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/docker/apps/aift-node-agent/node-25-alpine",
+            "number": 58,
+            "title": "chore(deps): bump node from 22-alpine to 25-alpine in /apps/aift-node-agent"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/aift-dashboard/minimatch-11.0.10",
+            "number": 57,
+            "title": "chore(deps): bump minimatch from 11.0.9 to 11.0.10 in /apps/aift-dashboard"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "gpt/v22-sovereign-backup-verifier",
+            "number": 56,
+            "title": "V22: preserve sovereign server commissioning and verify offline backups"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "test/deploy-acceptance-harness",
+            "number": 52,
+            "title": "Deploy acceptance harness (real sshd/Docker) + fail-closed historical rollback and interrupted-deploy records"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/setup-java-6.3.0",
+            "number": 49,
+            "title": "chore(deps): bump actions/setup-java from 4.9.1 to 6.3.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/upload-artifact-7",
+            "number": 48,
+            "title": "chore(deps): bump actions/upload-artifact from 4.6.2 to 7.0.2"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/softprops/action-gh-release-3.0.4",
+            "number": 47,
+            "title": "chore(deps): bump softprops/action-gh-release from 2.6.2 to 3.0.4"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/android-actions/setup-android-4.0.4",
+            "number": 46,
+            "title": "chore(deps): bump android-actions/setup-android from 3.2.2 to 4.0.4"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/gradle/actions/setup-gradle-ed408507eac070d1f99cc633dbcf757c94c7933a",
+            "number": 45,
+            "title": "chore(deps): bump gradle/actions/setup-gradle from 0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d to ed408507eac070d1f99cc633dbcf757c94c7933a"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/gradle/android/aift-cloud-runtime/com.android.application-9.5.3",
+            "number": 44,
+            "title": "chore(deps): bump com.android.application from 8.7.3 to 9.5.3 in /android/aift-cloud-runtime"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/aift-dashboard/eslint-10.15.0",
+            "number": 38,
+            "title": "chore(deps-dev): bump eslint from 9.39.4 to 10.15.0 in /apps/aift-dashboard"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/apps/aift-dashboard/typescript-7.0.2",
+            "number": 37,
+            "title": "chore(deps-dev): bump typescript from 6.0.3 to 7.0.2 in /apps/aift-dashboard"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/aetherion-supervised-provider-node-20261123",
+            "number": 22,
+            "title": "Add supervised loopback Aetherion provider-node profile"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "test/desktop-acceptance-hardening-20261122",
+            "number": 21,
+            "title": "test(desktop): verify real Electron recovery and Windows packaging [HOLD \u2014 no merge]"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:vps",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "VPS",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 3,
+        "branches": [
+          {
+            "head": "b29a6a2d2e2fc8de5f4a4b9b04983ffbc70468cf",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "5584bf2170a04f31cf2002a1f26ee04310b57aaf",
+            "name": "fix/root-route-allowlist-20261013"
+          },
+          {
+            "head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+        "open_prs": 1,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 7,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          }
+        ]
+      },
+      "classification": "existing-current",
+      "id": "federation:repo:aifreedomtrustfederation.github.io",
+      "nextAction": "No source/branch reconciliation action.",
+      "registry": {
+        "default_branch": "main",
+        "head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "aifreedomtrustfederation.github.io",
+      "status": "present-current",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 18,
+        "branches": [
+          {
+            "head": "044d7b36c1b9acc8359824ecfd71d91d9af089c5",
+            "name": "dependabot/github_actions/actions/checkout-7.0.1"
+          },
+          {
+            "head": "cf3e745f82ebd887053ac4552b8d8ef9d1516eb6",
+            "name": "dependabot/github_actions/actions/deploy-pages-5.0.1"
+          },
+          {
+            "head": "66ceef2c80c246c3b6a1380304bfb496a712ea15",
+            "name": "dependabot/github_actions/actions/setup-node-7.2.0"
+          },
+          {
+            "head": "2b275fb3f40f5079b79ca59138580b6faa8141c0",
+            "name": "dependabot/github_actions/actions/upload-pages-artifact-5.0.0"
+          },
+          {
+            "head": "19cafde57168b61116239e122ab667ffa30124c8",
+            "name": "dependabot/npm_and_yarn/brace-expansion-1.1.22"
+          },
+          {
+            "head": "08f42c7a15f54da4a3e2bcab23cea600ac433235",
+            "name": "dependabot/npm_and_yarn/globals-17.14.0"
+          },
+          {
+            "head": "509434ffc94b1fbdd4f10d9c4099dd8690638916",
+            "name": "dependabot/npm_and_yarn/hookform/resolvers-7.0.9"
+          },
+          {
+            "head": "fd6b5b8124cebc90b242ece9dddc6943a0c51eb0",
+            "name": "dependabot/npm_and_yarn/js-yaml-4.3.2"
+          },
+          {
+            "head": "3c77c5a7e9269aa4eeb039f07cd1f187415d4f33",
+            "name": "dependabot/npm_and_yarn/multi-75c0a8599d"
+          },
+          {
+            "head": "45d99e815c5075ccc9a2adb4dc1b4a294424bb3f",
+            "name": "dependabot/npm_and_yarn/multi-b94f287d41"
+          },
+          {
+            "head": "5414d755c8a3b135b913ac8aab80dad3bf9e7bbd",
+            "name": "dependabot/npm_and_yarn/nanoid-3.3.20"
+          },
+          {
+            "head": "39d25dc45a593ca9ba39d547910ff5a44a0f17a8",
+            "name": "dependabot/npm_and_yarn/source-map-js-1.3.0"
+          },
+          {
+            "head": "ab30dc4eaa55c4cf576bd1330e60324cd820cdb8",
+            "name": "dependabot/npm_and_yarn/types/node-26.6.10"
+          },
+          {
+            "head": "7ab66ee3d003ad3a3dbab26d659bfde4a7b6292b",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "304fefa4a68d3b674a451b26823baeb43bf0e014",
+            "name": "fix/dev-server-loopback-20261021"
+          },
+          {
+            "head": "a9d0b3fad6e62946501bbf2b69602fd5ea3de4a4",
+            "name": "fix/wallet-concept-truthfulness-20261018"
+          },
+          {
+            "head": "91249d11dac441f40e64d9f614e394ca9ce01ec4",
+            "name": "gh-pages"
+          },
+          {
+            "head": "ddb4b81a845cd8e87d557fce144878b923d99844",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "ddb4b81a845cd8e87d557fce144878b923d99844",
+        "open_prs": 14,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 32,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/brace-expansion-1.1.22",
+            "number": 31,
+            "title": "chore(deps-dev): bump brace-expansion from 1.1.15 to 1.1.22"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/setup-node-7.2.0",
+            "number": 30,
+            "title": "chore(deps): bump actions/setup-node from 6.5.0 to 7.2.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/js-yaml-4.3.2",
+            "number": 28,
+            "title": "chore(deps-dev): bump js-yaml from 4.2.0 to 4.3.2"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/nanoid-3.3.20",
+            "number": 25,
+            "title": "chore(deps): bump nanoid from 3.3.12 to 3.3.20"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/multi-b94f287d41",
+            "number": 20,
+            "title": "chore(deps): bump zod"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/source-map-js-1.3.0",
+            "number": 18,
+            "title": "chore(deps): bump source-map-js from 1.2.1 to 1.3.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/types/node-26.6.10",
+            "number": 16,
+            "title": "chore(deps-dev): bump @types/node from 22.19.21 to 26.6.11"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/hookform/resolvers-7.0.9",
+            "number": 15,
+            "title": "chore(deps): bump @hookform/resolvers from 3.9.0 to 7.0.10"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/globals-17.14.0",
+            "number": 14,
+            "title": "chore(deps-dev): bump globals from 15.11.0 to 17.15.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/multi-75c0a8599d",
+            "number": 13,
+            "title": "chore(deps): bump react-dom and @types/react-dom"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/checkout-7.0.1",
+            "number": 10,
+            "title": "chore(deps): bump actions/checkout from 6.1.0 to 7.0.1"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/upload-pages-artifact-5.0.0",
+            "number": 9,
+            "title": "chore(deps): bump actions/upload-pages-artifact from 3.0.1 to 5.0.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/deploy-pages-5.0.1",
+            "number": 8,
+            "title": "chore(deps): bump actions/deploy-pages from 4.0.5 to 5.0.1"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:biozone-harmony-boost",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "biozone-harmony-boost",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 21,
+        "branches": [
+          {
+            "head": "558dc7ba6778806c24fcde76ac531ecef4553f4a",
+            "name": "codex/booksmith-real-data-integrity"
+          },
+          {
+            "head": "7e8a7ff3b6722dd91f5ed40a57162aefc6144192",
+            "name": "dependabot/github_actions/actions/deploy-pages-5.0.1"
+          },
+          {
+            "head": "2ae4c7574f801fde6b49e1352ea0016e6e25d90a",
+            "name": "dependabot/github_actions/actions/upload-pages-artifact-5.0.0"
+          },
+          {
+            "head": "4dc9421ee6314e02a1b4866d7bf06bace8f67b3d",
+            "name": "dependabot/github_actions/github-actions-minor-and-patch-321546ba53"
+          },
+          {
+            "head": "65fdf7d491c7fb42f95e3261e9e7c23bed300a02",
+            "name": "dependabot/npm_and_yarn/baseline-browser-mapping-2.11.39"
+          },
+          {
+            "head": "f830ebc863172376710a739973297d8dcb40fc18",
+            "name": "dependabot/npm_and_yarn/eslint-10.16.0"
+          },
+          {
+            "head": "7269e234db93e00103ead4fa104b4258558e252e",
+            "name": "dependabot/npm_and_yarn/multi-0089f870ad"
+          },
+          {
+            "head": "cede38ec6d66bc23f9f85791cd93ddae452ef944",
+            "name": "dependabot/npm_and_yarn/multi-7cce6f95e1"
+          },
+          {
+            "head": "ff15137276dcc939762ac4503f1904bda582a715",
+            "name": "dependabot/npm_and_yarn/nanoid-3.3.20"
+          },
+          {
+            "head": "82aec2d7305436e74296d9d3895e4da0b948a506",
+            "name": "dependabot/npm_and_yarn/npm-minor-and-patch-e0455ab8f8"
+          },
+          {
+            "head": "1b9d6e0c35e63fbe74db5bd74758f314930f15ad",
+            "name": "dependabot/npm_and_yarn/types/node-26.6.11"
+          },
+          {
+            "head": "7f75b5c1a3aee5115591a5f29a86b9fbc4ae8b5a",
+            "name": "dependabot/npm_and_yarn/typescript-7.0.2"
+          },
+          {
+            "head": "61ff157738af33deb748332b92d7059dbe2bfecd",
+            "name": "docs/federation-illustrated-library"
+          },
+          {
+            "head": "09f37b25f28c9d040d0c0b4b7a0913ba259ecb56",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "9fc14844b342dde3a6d1723c2df6b660a823b530",
+            "name": "feature/booksmith-landing-page"
+          },
+          {
+            "head": "4dc0e1cd9255f98d5f50de638cb15d558acbd2fd",
+            "name": "fix/fhqcm-pdf-output-contract-20261022"
+          },
+          {
+            "head": "d58d91889c132c7a25176b05d91ddcd88327cb76",
+            "name": "fix/strict-pdf-publication-quality"
+          },
+          {
+            "head": "def2add22fbfee1fbe7af61ad10c2ec290123efa",
+            "name": "fix/strict-proof-gate-exit-status-20261013"
+          },
+          {
+            "head": "d340594b3acfbe0008c6109e6ccced974f93395b",
+            "name": "gh-pages"
+          },
+          {
+            "head": "3f95804a3db7594e10e1b5906ae5255db54480ae",
+            "name": "main"
+          },
+          {
+            "head": "bbb6f23b51e51f43797a036ea4b00e135de35f94",
+            "name": "mysterion/living-illustration-system"
+          }
+        ],
+        "default_branch": "main",
+        "head": "3f95804a3db7594e10e1b5906ae5255db54480ae",
+        "open_prs": 13,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": false,
+            "head": "docs/federation-illustrated-library",
+            "number": 45,
+            "title": "BookForge: illustrated Federation LaTeX publication library"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 41,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/npm-minor-and-patch-e0455ab8f8",
+            "number": 40,
+            "title": "build(deps): bump the npm-minor-and-patch group across 1 directory with 2 updates"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/github-actions-minor-and-patch-321546ba53",
+            "number": 39,
+            "title": "build(deps): bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions-minor-and-patch group across 1 directory"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "mysterion/living-illustration-system",
+            "number": 38,
+            "title": "Add a BookSmith living illustration edition exporter"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "fix/strict-pdf-publication-quality",
+            "number": 37,
+            "title": "Enforce strict PDF publication quality and scholarly acceptance"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/eslint-10.16.0",
+            "number": 35,
+            "title": "Bump eslint from 9.39.4 to 10.16.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/types/node-26.6.11",
+            "number": 34,
+            "title": "Bump @types/node from 20.19.43 to 26.6.11"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/deploy-pages-5.0.1",
+            "number": 33,
+            "title": "Bump actions/deploy-pages from 4.0.5 to 5.0.1"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/typescript-7.0.2",
+            "number": 29,
+            "title": "Bump typescript from 5.9.3 to 7.0.2"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/upload-pages-artifact-5.0.0",
+            "number": 25,
+            "title": "Bump actions/upload-pages-artifact from 3.0.1 to 5.0.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/multi-0089f870ad",
+            "number": 15,
+            "title": "Bump postcss, next and @tailwindcss/postcss"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/multi-7cce6f95e1",
+            "number": 13,
+            "title": "Bump sharp and next"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:booksmith-ai",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "booksmith-ai",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 24,
+        "branches": [
+          {
+            "head": "df02aa26d2a295b00d7cc802a6165008208090eb",
+            "name": "codex/launch-core-delivery-trust"
+          },
+          {
+            "head": "a8fe59c1ba3d8629d6fac4fb6ed3572e29d08051",
+            "name": "dependabot/github_actions/actions/checkout-7.0.1"
+          },
+          {
+            "head": "657761b050fe355b774cd245c7fa21eaaf01f202",
+            "name": "dependabot/github_actions/actions/github-script-9.0.0"
+          },
+          {
+            "head": "3ae509519fea0c1e22188d806aa9cb4e00fe9560",
+            "name": "dependabot/github_actions/actions/setup-node-7.2.0"
+          },
+          {
+            "head": "1915b347858820ea7d9663fb282411f8a6abed96",
+            "name": "dependabot/npm_and_yarn/baseline-browser-mapping-2.11.39"
+          },
+          {
+            "head": "e48723ff71d5ce32bf66d5c5f2186c787eed6974",
+            "name": "dependabot/npm_and_yarn/brace-expansion-5.1.0"
+          },
+          {
+            "head": "c7e73f711d8bbc744f91a750e92feb6fe95bf0e5",
+            "name": "dependabot/npm_and_yarn/browserslist-4.29.6"
+          },
+          {
+            "head": "d29d68de2b0b4d1800f240221283ae3e6a308708",
+            "name": "dependabot/npm_and_yarn/eslint-10.16.0"
+          },
+          {
+            "head": "d0a8213b0c620e01272a1e218c7485e4364f8e55",
+            "name": "dependabot/npm_and_yarn/framer-motion-15.0.2"
+          },
+          {
+            "head": "139f0cd64a14bd9d85de0004d3a1289584d80228",
+            "name": "dependabot/npm_and_yarn/js-yaml-4.3.2"
+          },
+          {
+            "head": "707b7e036c1881a48689823e6032f352a8bddbb9",
+            "name": "dependabot/npm_and_yarn/nanoid-3.3.20"
+          },
+          {
+            "head": "c8b12f6876c3cb2c00c3b596c21b9ae4dbd0c9ca",
+            "name": "dependabot/npm_and_yarn/nodemailer-10.1.4"
+          },
+          {
+            "head": "92ed61fc0185df0a5e2202ffae599fe30373c2b2",
+            "name": "dependabot/npm_and_yarn/npm-minor-and-patch-c18ceaf8b3"
+          },
+          {
+            "head": "00ab4f4cf9f78d02930a00d74d198eebb04b43ac",
+            "name": "dependabot/npm_and_yarn/postcss-8.5.23"
+          },
+          {
+            "head": "83415924bec1ef9909cad1c996a6f61cebd93c5d",
+            "name": "dependabot/npm_and_yarn/postcss-selector-parser-6.1.6"
+          },
+          {
+            "head": "dd02445506439fe58b3dc61995dcb578536c1500",
+            "name": "dependabot/npm_and_yarn/tailwindcss-4.3.5"
+          },
+          {
+            "head": "3fb6ccd5fbf9577ec1e0fbea99e4dc774a61f33e",
+            "name": "dependabot/npm_and_yarn/typescript-7.0.2"
+          },
+          {
+            "head": "ff226cf505433adbcee79b62e20e5da5167d1eee",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "9398579af1f15e7313d3688d2901e07ddebfcfee",
+            "name": "fix/federation-license-audit-docs-20261016"
+          },
+          {
+            "head": "447fd1cfc5b5f3d762ae6053f2d07b16778a8a27",
+            "name": "fix/lead-receipt-provenance-20261016"
+          },
+          {
+            "head": "aacf8677a3a8c329a6529a26cc5bbf62377f017c",
+            "name": "fix/license-audit-empty-inventory-20261013"
+          },
+          {
+            "head": "2c3c73b5152ac3f1abb1ab7126f04dbc06dcba54",
+            "name": "gh-pages"
+          },
+          {
+            "head": "c457436ca55d5ef53412c5f72b0e1d406726a9f6",
+            "name": "homepage-mockup-layout"
+          },
+          {
+            "head": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
+        "open_prs": 17,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/eslint-10.16.0",
+            "number": 33,
+            "title": "Bump eslint from 9.17.0 to 10.16.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/framer-motion-15.0.2",
+            "number": 32,
+            "title": "Bump framer-motion from 12.23.0 to 15.0.2"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/npm-minor-and-patch-c18ceaf8b3",
+            "number": 31,
+            "title": "Bump the npm-minor-and-patch group with 2 updates"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 30,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/setup-node-7.2.0",
+            "number": 28,
+            "title": "Bump actions/setup-node from 4.4.0 to 7.2.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/tailwindcss-4.3.5",
+            "number": 27,
+            "title": "Bump tailwindcss from 3.4.17 to 4.3.5"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/typescript-7.0.2",
+            "number": 26,
+            "title": "Bump typescript from 5.7.3 to 7.0.2"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/checkout-7.0.1",
+            "number": 22,
+            "title": "Bump actions/checkout from 4.2.2 to 7.0.1"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/github_actions/actions/github-script-9.0.0",
+            "number": 20,
+            "title": "Bump actions/github-script from 7.1.0 to 9.0.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/postcss-8.5.23",
+            "number": 19,
+            "title": "Bump postcss from 8.4.49 to 8.5.23"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/nanoid-3.3.20",
+            "number": 18,
+            "title": "Bump nanoid from 3.3.12 to 3.3.20"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/browserslist-4.29.6",
+            "number": 15,
+            "title": "Bump browserslist from 4.28.2 to 4.29.6"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/postcss-selector-parser-6.1.6",
+            "number": 14,
+            "title": "Bump postcss-selector-parser from 6.1.2 to 6.1.6"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/baseline-browser-mapping-2.11.39",
+            "number": 13,
+            "title": "Bump baseline-browser-mapping from 2.10.35 to 2.11.39"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/js-yaml-4.3.2",
+            "number": 12,
+            "title": "Bump js-yaml from 4.2.0 to 4.3.2"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/brace-expansion-5.1.0",
+            "number": 11,
+            "title": "Bump brace-expansion from 5.0.6 to 5.1.0"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "dependabot/npm_and_yarn/nodemailer-10.1.4",
+            "number": 9,
+            "title": "Bump nodemailer from 8.0.11 to 10.1.4"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:capital-city-provisions",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "capital-city-provisions",
+      "status": "present-stale",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 2,
+        "branches": [
+          {
+            "head": "3ac5955fd1424ba3dc8e7c32709a7aac52803296",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+            "name": "master"
+          }
+        ],
+        "default_branch": "master",
+        "head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+        "open_prs": 1,
+        "pull_requests": [
+          {
+            "base": "master",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 2,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          }
+        ]
+      },
+      "classification": "existing-current",
+      "id": "federation:repo:chktex",
+      "nextAction": "No source/branch reconciliation action.",
+      "registry": {
+        "default_branch": "master",
+        "head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "chktex",
+      "status": "present-current",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 2,
+        "branches": [
+          {
+            "head": "b43a4b5b2053d2d9f84b485644867915fd3b7255",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+            "name": "main"
+          }
+        ],
+        "default_branch": "main",
+        "head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+        "open_prs": 1,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 3,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          }
+        ]
+      },
+      "classification": "existing-current",
+      "id": "federation:repo:mobox",
+      "nextAction": "No source/branch reconciliation action.",
+      "registry": {
+        "default_branch": "main",
+        "head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "mobox",
+      "status": "present-current",
+      "visibility": "public"
+    },
+    {
+      "census": {
+        "archived": false,
+        "branch_count": 37,
+        "branches": [
+          {
+            "head": "7bdd4bf20e88574b4f7226dd7a4e62c554baa3b6",
+            "name": "audit/pages-repair-explicit-apply-20261027"
+          },
+          {
+            "head": "256d1538730ef596309afb01945fbf08c37d8989",
+            "name": "automation/cloudflare-hosted-acceptance"
+          },
+          {
+            "head": "7847bb28180d74c1d43e8ff26e0679fc6e610f29",
+            "name": "automation/living-universe-full-source-43744263754"
+          },
+          {
+            "head": "18e59b816ec3d69625f78b9ede05975442c19bd7",
+            "name": "claude/federation-evidence-errors"
+          },
+          {
+            "head": "a582f0549263cfc1c70587f31b8d9ee666e8b6a4",
+            "name": "claude/vision-page"
+          },
+          {
+            "head": "22e8d65ca18c184046700f839312e9024a204f59",
+            "name": "copilot/featureuniversal-infrastructure-registry"
+          },
+          {
+            "head": "20030def14e0769c30c2f0c18210b8111095789b",
+            "name": "docs/alia-119-symbiosis-v2"
+          },
+          {
+            "head": "3fdeb8b3ac48f8c8612fe6f0ac6d5dd4452b8e13",
+            "name": "docs/alia-symbiosis-living-federation"
+          },
+          {
+            "head": "2874f75f1813e49cd53e47257425a7fdb5f9571e",
+            "name": "docs/v40-inheritance-a27fa65"
+          },
+          {
+            "head": "a7c8f9f30dc304ad5a0812a885db57600eb64ef0",
+            "name": "feat/aetherion-desktop-session-context"
+          },
+          {
+            "head": "5e88bb4c7187fe2127efaf6390e20bc898b6601c",
+            "name": "feat/aetherion-federation-status-v1"
+          },
+          {
+            "head": "4f65a1c7cc903ca441eead4a79680c873f5dfb51",
+            "name": "feat/aetherion-mcp-booksmith"
+          },
+          {
+            "head": "540775a05f4ad4d1e09cf7cdc95672864a8c4b90",
+            "name": "feat/aetherion-pinned-knowledge-v1"
+          },
+          {
+            "head": "d3a58bec350f7adebf4daf5fd3e0be4d3f6e357d",
+            "name": "feat/aift-purple-crown"
+          },
+          {
+            "head": "51177aec9a9f966fe02887d408ea01123adbbdc4",
+            "name": "feat/aift-spectral-desktop"
+          },
+          {
+            "head": "5ef860058171cdef865acc68876936e695e38fb4",
+            "name": "feat/flight-paper-living-uxi-2026-12"
+          },
+          {
+            "head": "f40f35979299b4ea17e7ff2a020a597dcc482db2",
+            "name": "feat/founders-covenant-reading"
+          },
+          {
+            "head": "e9764053dfeba0e771dafe6edf975449a0a68d88",
+            "name": "feat/fuip-v1-provider-grants"
+          },
+          {
+            "head": "5af7b08d5b43189bb0044d3aeec6f5cbf58d6eb5",
+            "name": "feat/home-download-entrances"
+          },
+          {
+            "head": "9acf6f46d8983d360fb6dc8d725e03d2b6139531",
+            "name": "feat/mcp-commissioning-in-repo"
+          },
+          {
+            "head": "2c25c5f5c0c0da535bb1c25801390489d1785564",
+            "name": "fiam/fiam41-fiam02-ui-fixes"
+          },
+          {
+            "head": "6d00790e499f9607a791ff961ba80a6d80d4016d",
+            "name": "fix/booksmith-durable-erasure"
+          },
+          {
+            "head": "a48804d7a7206d35aaae9546a1258cf819f6a28a",
+            "name": "fix/booksmith-durable-erasure-on-main"
+          },
+          {
+            "head": "39afbfd045adf82efed7a5ddc896dd03bdb261ed",
+            "name": "fix/mcp-acceptance-user-agent"
+          },
+          {
+            "head": "1b564c88eb1e2913d5e121b0cd66d6128d09dcda",
+            "name": "fix/mcp-acceptance-user-agent-2"
+          },
+          {
+            "head": "97c44fad6913234bf1771ea8fc0a430ebfa39a0e",
+            "name": "fix/portal-srcset-resource-validation-20261019"
+          },
+          {
+            "head": "17dbbd8c76f22020fa681ff01ab07719e47a881a",
+            "name": "fix/portal-srcset-resource-validation-20261022"
+          },
+          {
+            "head": "37da84c44d33bfe7ba13c19051828fc952f7a1c6",
+            "name": "gh-pages"
+          },
+          {
+            "head": "a10f444e943c4aa78b3db56430036245ab656c9a",
+            "name": "integrate/aetherion-mcp-booksmith"
+          },
+          {
+            "head": "a0fe8d4c49513558ae5f8d87c2431c0a1ab41286",
+            "name": "integrate/booksmith-canonical"
+          },
+          {
+            "head": "37aade5dbf6f9f1352550485c60420b196301b5b",
+            "name": "integrate/booksmith-entry7"
+          },
+          {
+            "head": "9a5079698404d388f44093729c248ae700b20539",
+            "name": "integrate/booksmith-entry8"
+          },
+          {
+            "head": "294c57ec5e549ccaa5483e39c2bcf90a9d4f4371",
+            "name": "integrate/deploy-propagation"
+          },
+          {
+            "head": "8721f36fa78d313cafd97e87207f416309d0de87",
+            "name": "main"
+          },
+          {
+            "head": "a061273eab788fdddd7da6ebbf9e07d38e0b4f0d",
+            "name": "ops/cloudflare-shared-readiness"
+          },
+          {
+            "head": "bc77e6327fe2f9904337db8f08c038c6f1cd9d59",
+            "name": "uxi/existing-portal-spectral-upgrade"
+          },
+          {
+            "head": "4ad0bd865d2b8381fe69de5cf6ba062f0fc734e1",
+            "name": "verify/claude-booksmith-develop"
+          }
+        ],
+        "default_branch": "main",
+        "head": "8721f36fa78d313cafd97e87207f416309d0de87",
+        "open_prs": 20,
+        "pull_requests": [
+          {
+            "base": "main",
+            "draft": false,
+            "head": "feat/mcp-commissioning-in-repo",
+            "number": 123,
+            "title": "Read gateway commissioning from reviewed files instead of repository variables"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "docs/alia-119-symbiosis-v2",
+            "number": 121,
+            "title": "docs(ALIA): AIFT-Symbiosis living Federation architecture and Studio AI build directive"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "docs/alia-symbiosis-living-federation",
+            "number": 120,
+            "title": "docs(alia): Symbiosis self-growing Federation and Studio AI visual directive"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/flight-paper-living-uxi-2026-12",
+            "number": 117,
+            "title": "UXI: Aetherion Flight Paper living edition in the Tree experience"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "feat/home-download-entrances",
+            "number": 115,
+            "title": "Put Mysterion and Tree of Life installation entrances at the top"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/fuip-v1-provider-grants",
+            "number": 109,
+            "title": "V88: Federation Identity Center, restricted OIDC and initial Booksmith relying party"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "copilot/featureuniversal-infrastructure-registry",
+            "number": 108,
+            "title": "V71: scoped universal infrastructure registry and evidence contracts"
+          },
+          {
+            "base": "main",
+            "draft": false,
+            "head": "fix/booksmith-durable-erasure-on-main",
+            "number": 103,
+            "title": "Booksmith privacy: durable erasure on current main (successor to #101)"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "fix/booksmith-durable-erasure",
+            "number": 101,
+            "title": "Booksmith privacy: durable account erasure and verified workspace purge"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "docs/v40-inheritance-a27fa65",
+            "number": 93,
+            "title": "V40 documentation: proposed doctrine inheritance"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "uxi/existing-portal-spectral-upgrade",
+            "number": 80,
+            "title": "Upgrade existing portal: cinematic Tree, navigation and publications"
+          },
+          {
+            "base": "feat/aetherion-desktop-session-context",
+            "draft": true,
+            "head": "feat/aift-purple-crown",
+            "number": 75,
+            "title": "fix(uxi): mirror deep purple crown transition across desktop"
+          },
+          {
+            "base": "feat/aift-spectral-desktop",
+            "draft": true,
+            "head": "feat/aetherion-desktop-session-context",
+            "number": 74,
+            "title": "feat(uxi): align desktop conversation context with native Aetherion"
+          },
+          {
+            "base": "feat/aetherion-federation-status-v1",
+            "draft": false,
+            "head": "claude/federation-evidence-errors",
+            "number": 73,
+            "title": "fix(federation): explain unavailable evidence with bounded reasons"
+          },
+          {
+            "base": "feat/aetherion-federation-status-v1",
+            "draft": true,
+            "head": "feat/aift-spectral-desktop",
+            "number": 72,
+            "title": "feat(uxi): unify Aetherion and Universal Desktop spectral design"
+          },
+          {
+            "base": "feat/aetherion-federation-status-v1",
+            "draft": true,
+            "head": "feat/aetherion-pinned-knowledge-v1",
+            "number": 71,
+            "title": "feat(aetherion): pinned Covenant and Mysterion conversational retrieval"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/aetherion-federation-status-v1",
+            "number": 70,
+            "title": "feat(aetherion): grounded Federation status in Universal Desktop"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "automation/cloudflare-hosted-acceptance",
+            "number": 65,
+            "title": "test: add read-only Cloudflare Pages hosted acceptance probe"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "feat/founders-covenant-reading",
+            "number": 58,
+            "title": "feat: accessible Founder's Covenant reading experience (draft excerpt)"
+          },
+          {
+            "base": "main",
+            "draft": true,
+            "head": "audit/pages-repair-explicit-apply-20261027",
+            "number": 16,
+            "title": "fix(safety): make cross-repository Pages repair read-only by default"
+          }
+        ]
+      },
+      "classification": "revision-drift",
+      "id": "federation:repo:www.aifreedomtrust.com",
+      "nextAction": "Reconcile the exact current revision and update the registry, or record why the registry head is authoritative.",
+      "registry": {
+        "default_branch": "main",
+        "head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+        "manifest": "valid",
+        "private": false
+      },
+      "repository": "www.aifreedomtrust.com",
+      "status": "present-stale",
+      "visibility": "public"
+    }
+  ],
+  "generatedAt": "2026-12-15T23:55:00Z",
+  "limitations": [
+    "The census is access-scoped, not a complete source audit.",
+    "A current source/branch match is not commissioning, deployment, or independent acceptance.",
+    "Private repository details are retained only in authorized private evidence storage.",
+    "Missing entries require an explicit manifest or exclusion decision; absence is not proof of nonexistence."
+  ],
+  "schemaVersion": "aift.federation-reconciliation/1",
+  "source": {
+    "censusSha256": "e6bf5f99ae54fae75f6c8539d688d73913efded1f6501b64dc970cbf857d27a7",
+    "ledger": "AIFT-OS issue #242",
+    "method": "authenticated metadata census compared with the committed public registry; private names/heads redacted",
+    "registrySha256": "7cfd4f6282ceeee973eb4679b541bd280a08ac126293d49cc82c1f6352b2c990"
+  },
+  "summary": {
+    "census": 25,
+    "private": 5,
+    "private_matched": 4,
+    "private_registry": 4,
+    "private_unmatched": 1,
+    "public": 20,
+    "public_branches": 374,
+    "public_current": 5,
+    "public_missing": 1,
+    "public_pull_requests": 219,
+    "public_registry": 19,
+    "public_stale": 14,
+    "registry": 23
+  }
+}

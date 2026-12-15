@@ -18,6 +18,8 @@ chmod +x "$BIN"
 "$ROOT/aift" federation graph >/dev/null
 "$ROOT/aift" federation verify >/dev/null
 
+python3 -m unittest discover -s tools/federation-index -p 'test_*.py'
+
 test -f registry/federation-snapshot.json
 test -f registry/workflows.json
 

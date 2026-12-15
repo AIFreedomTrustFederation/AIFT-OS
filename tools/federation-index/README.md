@@ -1,0 +1,54 @@
+# HFS-09.1 Federation reconciliation
+
+This tool reconciles the authenticated HFS-09 repository census with the committed
+AIFT-OS public Federation registry. It is a read-only comparison and report
+generator, not a registry writer, deployment system, or authority.
+
+## Inputs
+
+- `census.json` — 25 accessible, non-archived repositories from the HFS-09 ledger.
+  Public entries carry exact default branch, head SHA, branch count, and open PR count.
+  Private entries are represented only by redacted placeholders; actual private names,
+  heads, branch names, and dependencies remain in authorized private evidence storage.
+- `registry/federation-registry.json` — the committed public registry (19 public and
+  4 redacted private entries).
+
+## Usage
+
+```bash
+python3 tools/federation-index/reconcile.py \
+  --census tools/federation-index/census.json \
+  --registry registry/federation-registry.json \
+  --out registry/federation-reconciliation.json \
+  --report reports/federation-reconciliation.md \
+  --generated-at 2026-12-15T23:50:00Z
+```
+
+The generated JSON is deterministic except for `--generated-at`; the Markdown report
+is derived from it.
+
+## What it reports
+
+- Public entries: `present-current`, `present-stale` (registry head differs from census),
+  or `missing` (no public registry entry).
+- Private census entries: `redacted-matched` or `redacted-unmatched` against redacted
+  private registry placeholders.
+- Stable repository IDs of the form `federation:repo:<safe-name>`.
+- Counts, source hashes, limitations, and a next action per entry.
+
+## Non-claims
+
+A current source/branch match is not commissioning, deployment, production readiness,
+or independent acceptance. Missing entries require an explicit manifest or exclusion
+decision; absence is not proof that a capability does not exist. Private details are
+never written into this public tool's output. The census is access-scoped, not a
+complete source audit.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tools/federation-index -p 'test_*.py' -v
+```
+
+The tests cover current/stale/missing reconciliation, private redaction, duplicate
+rejection, exact-head validation, and CLI output.
