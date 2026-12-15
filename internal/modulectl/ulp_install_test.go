@@ -23,6 +23,7 @@ func TestULPInstallAuthorizedAndDenied(t *testing.T) {
 	}
 	spec := testSpec(t, root)
 	spec.Version = "1.0.0"
+	spec.ID = "svc"
 	m, err := New(spec, root, &ULPAuthorizer{Store: store, Holder: "hermes", Scope: lease.Scope, LeaseID: lease.ID, Fencing: lease.Fencing, Revision: lease.Revision, Operations: []string{"install"}})
 	if err != nil {
 		t.Fatal(err)

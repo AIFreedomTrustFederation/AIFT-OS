@@ -2,6 +2,7 @@ package modulectl
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/monolithic0de"
 )
@@ -26,17 +27,30 @@ func (u *ULPAuthorizer) Authorize(m Mutation) error {
 	if u.Store == nil || u.LeaseID == "" || u.Holder == "" || u.Scope == "" {
 		return fmt.Errorf("%w: incomplete ULP lease binding", ErrUnauthorized)
 	}
-	if len(u.Operations) > 0 {
-		allowed := false
-		for _, op := range u.Operations {
-			if op == m.Operation {
-				allowed = true
-				break
-			}
+	// The checked lease scope grants authority; Operations can only narrow it.
+	parts := strings.Split(u.Scope, "/")
+	if len(parts) == 4 && parts[3] == "worker" {
+		parts = parts[:3]
+	}
+	if len(parts) != 3 || parts[0] != "module" || !idPattern.MatchString(m.ModuleID) || parts[1] != m.ModuleID {
+		return fmt.Errorf("%w: lease scope is not bound to module %s", ErrUnauthorized, m.ModuleID)
+	}
+	grant := parts[2]
+	covered := grant == m.Operation ||
+		(grant == "restart" && (m.Operation == "stop" || m.Operation == "start")) ||
+		(grant == "remove" && m.Operation == "stop")
+	if !covered || m.Operation == "" {
+		return fmt.Errorf("%w: operation %s not covered by authoritative scope", ErrUnauthorized, m.Operation)
+	}
+	allowed := false
+	for _, op := range u.Operations {
+		if op == m.Operation {
+			allowed = true
+			break
 		}
-		if !allowed {
-			return fmt.Errorf("%w: operation %s not covered by lease", ErrUnauthorized, m.Operation)
-		}
+	}
+	if !allowed || u.Revision == "" || u.Revision != m.Revision {
+		return fmt.Errorf("%w: missing operation grant or revision mismatch", ErrUnauthorized)
 	}
 	req := monolithic0de.MutationRequest{
 		LeaseID:  u.LeaseID,
@@ -60,6 +74,9 @@ func (u *ULPAuthorizer) Authorize(m Mutation) error {
 	}
 	if d.Lease.Revision != m.Revision {
 		return fmt.Errorf("%w: ULP lease revision %s != mutation %s", ErrUnauthorized, d.Lease.Revision, m.Revision)
+	}
+	if strings.HasSuffix(u.Scope, "/worker") && d.Lease.ParentLeaseID == "" {
+		return fmt.Errorf("%w: worker scope requires a parent lease", ErrUnauthorized)
 	}
 	if d.Lease.ParentLeaseID != "" {
 		childReq := req

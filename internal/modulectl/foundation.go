@@ -238,8 +238,8 @@ func (m *Manager) readState() (State, error) {
 	if st.Schema != "" && st.Schema != Schema {
 		return State{}, fmt.Errorf("%w: %q", ErrUnsupportedSchema, st.Schema)
 	}
-	if st.ModuleID == "" {
-		st.ModuleID = m.ID
+	if st.ModuleID != m.ID {
+		return State{}, fmt.Errorf("%w: module identity mismatch", ErrCorruptState)
 	}
 	if st.Revision < 0 {
 		return State{}, fmt.Errorf("%w: negative revision", ErrCorruptState)
@@ -348,11 +348,11 @@ func (m *Manager) withState(operation string, idempotent bool, fn func(*State) e
 	if err != nil {
 		return nil, err
 	}
-	if idempotent && st.LastOperation == operation && st.LastOperationRevision == st.Revision {
-		return &st, nil
-	}
 	if err := m.authorize(operation, &st); err != nil {
 		return nil, err
+	}
+	if idempotent && st.LastOperation == operation && st.LastOperationRevision == st.Revision {
+		return &st, nil
 	}
 	if err := fn(&st); err != nil {
 		// Persist intentional failure states (for example a failed health

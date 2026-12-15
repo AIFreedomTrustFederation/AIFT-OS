@@ -64,6 +64,9 @@ func (m *Manager) Restore(backupPath string, opts RestoreOptions) (*State, error
 	if err := m.authorize(op, st); err != nil {
 		return nil, err
 	}
+	if _, ok := m.Authorizer.(*ULPAuthorizer); ok {
+		return nil, fmt.Errorf("%w: restoration requires a verified transaction grant", ErrUnauthorized)
+	}
 	if st.Phase == "running" || st.Phase == "degraded" || st.Phase == "starting" {
 		if _, err := m.Stop(); err != nil {
 			return nil, fmt.Errorf("stop before restore: %w", err)
@@ -92,7 +95,7 @@ func (m *Manager) Restore(backupPath string, opts RestoreOptions) (*State, error
 	}
 	if _, err := m.withState(op, false, func(st *State) error {
 		st.Version = info.Version
-		st.Digest = ""
+		st.Digest = backupSpec.Digest
 		st.Binary = filepath.Join(m.installDir(), "bin", filepath.Base(st.Binary))
 		st.ConfigPath = filepath.Join(m.installDir(), "config.json")
 		st.StateDir = m.stateDir()

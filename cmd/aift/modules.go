@@ -72,6 +72,10 @@ func runModules(args []string) error {
 			return err
 		}
 		m.Authorizer = auth
+		// Compound transactions require an authoritative multi-revision grant.
+		if op == "upgrade" || op == "restore" || op == "recover" || (op == "remove" && o.dataDeletion) {
+			return fmt.Errorf("%s requires a verified transaction/recovery grant; CLI commissioning blocked", op)
+		}
 	}
 	switch op {
 	case "inspect":
@@ -176,7 +180,7 @@ func runModules(args []string) error {
 
 func isMutation(op string) bool {
 	switch op {
-	case "install", "configure", "initialize", "start", "stop", "restart", "recover", "remove", "upgrade":
+	case "install", "configure", "initialize", "start", "stop", "restart", "backup", "restore", "recover", "remove", "upgrade":
 		return true
 	}
 	return false
@@ -184,7 +188,7 @@ func isMutation(op string) bool {
 
 func moduleAuthorizer(op string, o moduleCLIOptions) (modulectl.Authorizer, error) {
 	if o.lease == "" || o.holder == "" || o.scope == "" || o.revision == "" || o.ulpStore == "" || o.fencing == 0 {
-		return nil, fmt.Errorf("ULP-001 authorization required for %s: set --lease --holder --fencing --scope --revision --ulp-store (acquire with `aift monolithic0de acquire` or the Monolithic0de API)", op)
+		return nil, fmt.Errorf("ULP-001 authorization required for %s: set --lease --holder --fencing --scope --revision --ulp-store (acquire with `aift monolithic0de lease acquire` or the Monolithic0de API)", op)
 	}
 	store, err := monolithic0de.Open(o.ulpStore, nil)
 	if err != nil {
@@ -194,12 +198,8 @@ func moduleAuthorizer(op string, o moduleCLIOptions) (modulectl.Authorizer, erro
 	switch op {
 	case "restart":
 		ops = []string{"restart", "stop", "start"}
-	case "upgrade":
-		ops = []string{"upgrade", "rollback"}
 	case "remove":
-		if o.dataDeletion {
-			ops = []string{"remove", "remove-data"}
-		}
+		ops = []string{"remove", "stop"}
 	}
 	return &modulectl.ULPAuthorizer{
 		Store: store, Holder: o.holder, Scope: o.scope, LeaseID: o.lease,
