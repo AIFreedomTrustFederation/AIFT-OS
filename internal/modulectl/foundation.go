@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -103,6 +104,7 @@ type Manager struct {
 	StatePath  string
 	ModuleDir  string
 	Authorizer Authorizer
+	process    *exec.Cmd
 }
 
 func New(spec Spec, root string, authorizer Authorizer) (*Manager, error) {
@@ -345,6 +347,11 @@ func (m *Manager) withState(operation string, idempotent bool, fn func(*State) e
 		return nil, err
 	}
 	if err := fn(&st); err != nil {
+		// Persist intentional failure states (for example a failed health
+		// check) while leaving the revision unchanged. Invalid transitions
+		// do not mutate the phase before returning, so this cannot create a
+		// false healthy state.
+		_ = writeState(m.StatePath, st)
 		return nil, err
 	}
 	st.LastOperation = operation
@@ -384,15 +391,15 @@ func (s *State) Transition(to, operation string) error {
 
 var transitions = map[string]map[string]bool{
 	"":            {"installed": true},
-	"installed":   {"configured": true, "failed": true},
-	"configured":  {"initialized": true, "failed": true},
+	"installed":   {"configured": true, "failed": true, "recovering": true, "stopped": true},
+	"configured":  {"initialized": true, "failed": true, "recovering": true, "stopped": true},
 	"initialized": {"starting": true, "stopped": true, "failed": true, "recovering": true},
 	"starting":    {"running": true, "failed": true, "stopping": true},
 	"running":     {"stopping": true, "degraded": true, "failed": true, "recovering": true},
 	"stopping":    {"stopped": true, "failed": true},
 	"stopped":     {"starting": true, "failed": true, "recovering": true, "removed": true},
 	"degraded":    {"running": true, "stopping": true, "failed": true},
-	"recovering":  {"running": true, "stopped": true, "failed": true},
+	"recovering":  {"running": true, "stopped": true, "failed": true, "installed": true, "initialized": true},
 	"failed":      {"recovering": true, "stopped": true},
 	"removed":     {},
 }
