@@ -37,17 +37,14 @@ func (m *Manager) Remove(opts RemoveOptions) (*State, error) {
 	if err != nil {
 		return nil, err
 	}
-	if st.Revision == 0 {
-		if st.Phase == "removed" {
-			return m.finishRemoval()
-		}
+	if st.Revision == 0 && st.Phase != "removed" {
 		return nil, fmt.Errorf("%w: run install before remove", ErrNotInstalled)
-	}
-	if st.Phase == "removed" {
-		return m.finishRemoval()
 	}
 	if err := m.authorize(op, st); err != nil {
 		return nil, err
+	}
+	if st.Phase == "removed" {
+		return m.finishRemoval()
 	}
 	if opts.DeletePersistentData {
 		if err := m.authorize("remove-data", st); err != nil {
@@ -204,6 +201,11 @@ func (m *Manager) finishRemoval() (*State, error) {
 	var wrapped removalRecordFile
 	if err := json.Unmarshal(data, &wrapped); err != nil {
 		return nil, fmt.Errorf("parse removal record: %w", err)
+	}
+	if wrapped.Record.DeletedPersistentData {
+		if err := m.authorize("remove-data", st); err != nil {
+			return nil, err
+		}
 	}
 	_ = os.RemoveAll(m.installDir())
 	_ = os.Remove(m.SpecPath)

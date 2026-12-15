@@ -52,6 +52,13 @@ func (m *Manager) Upgrade(newSpec Spec, opts UpgradeOptions) (*State, error) {
 	if st.Version == newSpec.Version {
 		return st, nil
 	}
+	if err := m.authorize("upgrade", st); err != nil {
+		return nil, err
+	}
+	// A single-revision ULP lease cannot authorize the full transaction.
+	if _, ok := m.Authorizer.(*ULPAuthorizer); ok {
+		return nil, fmt.Errorf("%w: upgrade requires a verified transaction grant", ErrUnauthorized)
+	}
 	active := st.Phase == "running" || st.Phase == "degraded" || st.Phase == "starting"
 	if active {
 		if err := m.health(); err != nil {
