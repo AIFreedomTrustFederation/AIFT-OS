@@ -255,12 +255,14 @@ func restoreBackup(moduleDir, backupPath, targetStateDir string) (*BackupInfo, e
 		}
 	}
 	stateData := filepath.Join(backupPath, "state")
-	if data, err := os.ReadFile(filepath.Join(moduleDir, "state.json")); err == nil {
-		var st State
-		if json.Unmarshal(data, &st) == nil {
-			st.StateDir = targetStateDir
-			if err := copyTree(stateData, st.StateDir); err != nil {
-				return nil, err
+	if _, err := os.Stat(stateData); err == nil {
+		if data, err := os.ReadFile(filepath.Join(moduleDir, "state.json")); err == nil {
+			var st State
+			if json.Unmarshal(data, &st) == nil {
+				st.StateDir = targetStateDir
+				if err := copyTree(stateData, st.StateDir); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}

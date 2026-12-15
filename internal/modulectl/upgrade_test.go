@@ -112,6 +112,9 @@ func TestUpgradeRollsBackOnFailedHealth(t *testing.T) {
 		t.Fatalf("upgrade accepted failing health")
 	}
 	st, _ := m.Inspect()
+	if pidData, err := os.ReadFile(filepath.Join(root, "worker.pid")); err == nil {
+		t.Logf("rolled back pid=%d pidfile=%q", st.PID, string(pidData))
+	}
 	if st.Version != "1.0.0" || st.Phase != "running" {
 		t.Fatalf("rollback did not restore old healthy revision: %+v", st)
 	}
@@ -161,7 +164,7 @@ func TestUpgradeRequiresAuthorization(t *testing.T) {
 	oldSpec := upgradeSpec(t, root, "1.0.0", "test ! -f "+filepath.Join(root, "worker.pid")+" || kill -0 $(cat "+filepath.Join(root, "worker.pid")+")")
 	allowSetup := StaticAuthorizer(func(mu Mutation) error {
 		switch mu.Operation {
-		case "install", "configure", "initialize", "start", "stop":
+		case "install", "configure", "initialize", "start", "stop", "backup", "rollback":
 			return nil
 		}
 		return ErrUnauthorized
