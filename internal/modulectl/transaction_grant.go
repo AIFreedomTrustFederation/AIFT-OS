@@ -1,12 +1,14 @@
 package modulectl
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/monolithic0de"
@@ -54,6 +56,17 @@ func IssueTransactionGrant(root string, store *monolithic0de.Store, lease *monol
 	if d.Lease.Revision != source {
 		return nil, fmt.Errorf("%w: lease revision %s != source %s", ErrUnauthorized, d.Lease.Revision, source)
 	}
+	// Use authoritative lease fields, not the caller's mutable lease object.
+	lease = d.Lease
+	if err := validateTransactionScope(lease.Scope, operations); err != nil {
+		return nil, err
+	}
+	if lease.ParentLeaseID != "" {
+		child, err := store.CheckWorkerMutation(req)
+		if err != nil || !child.Allowed {
+			return nil, fmt.Errorf("%w: worker grant issuance denied", ErrUnauthorized)
+		}
+	}
 	now := time.Now().UTC()
 	expires := now.Add(ttl)
 	if lease.ExpiresAt.Before(expires) {
@@ -75,10 +88,75 @@ func IssueTransactionGrant(root string, store *monolithic0de.Store, lease *monol
 	}
 	data, _ := json.MarshalIndent(grant, "", "  ")
 	data = append(data, '\n')
-	if err := os.WriteFile(filepath.Join(root, "grants", grant.GrantID+".json"), data, 0600); err != nil {
+	if err := writeTransactionRecord(filepath.Join(root, "grants", grant.GrantID+".json"), data); err != nil {
 		return nil, err
 	}
 	return grant, nil
+}
+
+// A compound grant may contain only operations within its explicit lifecycle
+// family. Auxiliary start/stop are needed by the current lifecycle manager.
+func validateTransactionScope(scope string, operations []string) error {
+	parts := strings.Split(scope, "/")
+	if len(parts) != 3 || parts[0] != "module" || !idPattern.MatchString(parts[1]) || parts[1] == "." || parts[1] == ".." || len(operations) == 0 {
+		return fmt.Errorf("%w: invalid transaction scope", ErrUnauthorized)
+	}
+	var allowed []string
+	switch parts[2] {
+	case "upgrade":
+		allowed = []string{"upgrade", "rollback", "stop", "start"}
+	case "restore", "recover":
+		allowed = []string{"restore", "recover", "stop", "start"}
+	case "remove":
+		allowed = []string{"remove", "remove-data", "stop", "start"}
+	default:
+		return fmt.Errorf("%w: unsupported compound scope", ErrUnauthorized)
+	}
+	for _, op := range operations {
+		if !containsString(allowed, op) {
+			return fmt.Errorf("%w: operation outside transaction scope", ErrUnauthorized)
+		}
+	}
+	return nil
+}
+
+// VerifyIssuedTransactionGrant compares a presented grant with its durable
+// local issuance record. The lifecycle root must be controlled by the trusted
+// operator; this is not a remote authentication or signature mechanism.
+func VerifyIssuedTransactionGrant(root string, grant TransactionGrant) error {
+	if grant.Schema != TransactionSchema || len(grant.GrantID) != 32 {
+		return fmt.Errorf("%w: invalid transaction grant identity", ErrUnauthorized)
+	}
+	if _, err := hex.DecodeString(grant.GrantID); err != nil {
+		return fmt.Errorf("%w: invalid transaction grant identifier", ErrUnauthorized)
+	}
+	if err := validateTransactionScope(grant.Scope, grant.Operations); err != nil {
+		return err
+	}
+	path := filepath.Join(root, "grants", grant.GrantID+".json")
+	if err := rejectSymlink(path); err != nil {
+		return err
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("%w: grant issuance record unavailable: %v", ErrUnauthorized, err)
+	}
+	var issued TransactionGrant
+	if err := json.Unmarshal(data, &issued); err != nil {
+		return fmt.Errorf("%w: invalid issuance record", ErrUnauthorized)
+	}
+	a, err := json.Marshal(issued)
+	if err != nil {
+		return err
+	}
+	b, err := json.Marshal(grant)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(a, b) {
+		return fmt.Errorf("%w: presented grant differs from issuance record", ErrUnauthorized)
+	}
+	return nil
 }
 
 func moduleFromScope(scope string) string {
@@ -131,13 +209,14 @@ func stateRevision(st *State) string {
 type TransactionAuthorizer struct {
 	Grant TransactionGrant
 	Store *monolithic0de.Store
+	Root  string
 }
 
 func (t *TransactionAuthorizer) Authorize(m Mutation) error {
 	if t.Store == nil || t.Grant.LeaseID == "" {
 		return fmt.Errorf("%w: incomplete transaction grant", ErrUnauthorized)
 	}
-	if time.Now().UTC().After(t.Grant.ExpiresAt) {
+	if !time.Now().UTC().Before(t.Grant.ExpiresAt) {
 		return fmt.Errorf("%w: transaction grant expired", ErrUnauthorized)
 	}
 	if t.Grant.Holder == "" || t.Grant.ModuleID != m.ModuleID || t.Grant.Scope == "" {
@@ -159,13 +238,13 @@ func (t *TransactionAuthorizer) AuthorizeUpgrade(st *State, target Spec) error {
 	if t.Store == nil {
 		return fmt.Errorf("%w: transaction store nil", ErrUnauthorized)
 	}
-	if time.Now().UTC().After(t.Grant.ExpiresAt) {
+	if !time.Now().UTC().Before(t.Grant.ExpiresAt) {
 		return fmt.Errorf("%w: transaction grant expired", ErrUnauthorized)
 	}
 	if t.Grant.ModuleID != st.ModuleID || t.Grant.SourceRevision != stateRevision(st) || t.Grant.TargetRevision != specRevision(target) {
 		return fmt.Errorf("%w: grant source/target mismatch", ErrUnauthorized)
 	}
-	if !containsString(t.Grant.Operations, "upgrade") && !containsString(t.Grant.Operations, "rollback") {
+	if !containsString(t.Grant.Operations, "upgrade") {
 		return fmt.Errorf("%w: grant does not cover upgrade/rollback", ErrUnauthorized)
 	}
 	return t.checkLease(stateRevision(st), "upgrade")
@@ -175,7 +254,7 @@ func (t *TransactionAuthorizer) AuthorizeRestore(st *State, info *BackupInfo, ba
 	if t.Store == nil {
 		return fmt.Errorf("%w: transaction store nil", ErrUnauthorized)
 	}
-	if time.Now().UTC().After(t.Grant.ExpiresAt) {
+	if !time.Now().UTC().Before(t.Grant.ExpiresAt) {
 		return fmt.Errorf("%w: transaction grant expired", ErrUnauthorized)
 	}
 	if info == nil || info.ModuleID != st.ModuleID || t.Grant.ModuleID != st.ModuleID {
@@ -194,7 +273,7 @@ func (t *TransactionAuthorizer) AuthorizeRollback(st *State, old *State, backupP
 	if t.Store == nil {
 		return fmt.Errorf("%w: transaction store nil", ErrUnauthorized)
 	}
-	if time.Now().UTC().After(t.Grant.ExpiresAt) {
+	if !time.Now().UTC().Before(t.Grant.ExpiresAt) {
 		return fmt.Errorf("%w: transaction grant expired", ErrUnauthorized)
 	}
 	if t.Grant.ModuleID != st.ModuleID || t.Grant.ModuleID != old.ModuleID {
@@ -213,6 +292,18 @@ func (t *TransactionAuthorizer) AuthorizeRollback(st *State, old *State, backupP
 }
 
 func (t *TransactionAuthorizer) checkLease(revision, operation string) error {
+	if t.Root == "" {
+		return fmt.Errorf("%w: trusted lifecycle root required", ErrUnauthorized)
+	}
+	if err := VerifyIssuedTransactionGrant(t.Root, t.Grant); err != nil {
+		return err
+	}
+	if err := validateTransactionScope(t.Grant.Scope, t.Grant.Operations); err != nil {
+		return err
+	}
+	if !containsString(t.Grant.Operations, operation) && !(operation == "restore" && containsString(t.Grant.Operations, "recover")) {
+		return fmt.Errorf("%w: operation outside grant", ErrUnauthorized)
+	}
 	req := monolithic0de.MutationRequest{LeaseID: t.Grant.LeaseID, Holder: t.Grant.Holder, Fencing: t.Grant.Fencing, Scope: t.Grant.Scope, Revision: revision}
 	d, err := t.Store.CheckMutation(req)
 	if err != nil {
@@ -221,7 +312,7 @@ func (t *TransactionAuthorizer) checkLease(revision, operation string) error {
 	if !d.Allowed || d.Lease == nil {
 		return fmt.Errorf("%w: transaction lease denied: %s", ErrUnauthorized, d.Reason)
 	}
-	if d.Lease.Holder != t.Grant.Holder || d.Lease.Scope != t.Grant.Scope || d.Lease.Fencing != t.Grant.Fencing || d.Lease.Revision != revision {
+	if d.Lease.Holder != t.Grant.Holder || d.Lease.Scope != t.Grant.Scope || d.Lease.Fencing != t.Grant.Fencing || d.Lease.Revision != revision || d.Lease.ParentLeaseID != t.Grant.ParentLeaseID || t.Grant.ExpiresAt.After(d.Lease.ExpiresAt) {
 		return fmt.Errorf("%w: transaction lease ownership/fencing/revision mismatch", ErrUnauthorized)
 	}
 	if d.Lease.ParentLeaseID != "" {

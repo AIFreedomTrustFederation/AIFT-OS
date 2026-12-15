@@ -210,11 +210,14 @@ func transactionAuthorizer(o moduleCLIOptions) (modulectl.Authorizer, error) {
 	if grant.Schema != modulectl.TransactionSchema {
 		return nil, fmt.Errorf("unsupported transaction grant schema %q", grant.Schema)
 	}
+	if err := modulectl.VerifyIssuedTransactionGrant(o.root, grant); err != nil {
+		return nil, err
+	}
 	store, err := monolithic0de.Open(o.ulpStore, nil)
 	if err != nil {
 		return nil, err
 	}
-	return &modulectl.TransactionAuthorizer{Grant: grant, Store: store}, nil
+	return &modulectl.TransactionAuthorizer{Grant: grant, Store: store, Root: o.root}, nil
 }
 
 func moduleAuthorizer(op string, o moduleCLIOptions) (modulectl.Authorizer, error) {
