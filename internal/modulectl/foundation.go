@@ -317,9 +317,16 @@ func (m *Manager) authorize(operation string, st *State) error {
 	if m.Authorizer == nil {
 		return fmt.Errorf("%w: no lifecycle authorizer configured", ErrUnauthorized)
 	}
-	revision := strconv.FormatInt(st.Revision, 10)
-	if st.Digest != "" {
-		revision = st.Digest
+	revision := st.Digest
+	if revision == "" {
+		if st.Revision == 0 {
+			revision = m.Spec.Digest
+			if revision == "" {
+				revision = m.Spec.Version
+			}
+		} else {
+			revision = strconv.FormatInt(st.Revision, 10)
+		}
 	}
 	return m.Authorizer.Authorize(Mutation{
 		ModuleID:  m.ID,
