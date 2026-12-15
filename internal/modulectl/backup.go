@@ -28,6 +28,7 @@ type BackupManifest struct {
 }
 
 type BackupInfo struct {
+	ModuleID  string       `json:"module_id"`
 	Path      string       `json:"path"`
 	Version   string       `json:"version"`
 	CreatedAt time.Time    `json:"created_at"`
@@ -76,7 +77,7 @@ func (m *Manager) createBackup(reason string) (*BackupInfo, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
 	}
-	info := &BackupInfo{Path: dir, Version: st.Version, CreatedAt: time.Now().UTC(), Reason: reason}
+	info := &BackupInfo{ModuleID: st.ModuleID, Path: dir, Version: st.Version, CreatedAt: time.Now().UTC(), Reason: reason}
 	add := func(src, rel string, perm os.FileMode) error {
 		data, err := os.ReadFile(src)
 		if err != nil {
@@ -105,6 +106,33 @@ func (m *Manager) createBackup(reason string) (*BackupInfo, error) {
 	if st.Binary != "" {
 		rel := filepath.ToSlash(filepath.Join("install", "bin", filepath.Base(st.Binary)))
 		if err := add(st.Binary, rel, 0755); err != nil {
+			return nil, err
+		}
+	}
+	if st.StateDir != "" {
+		err := filepath.Walk(st.StateDir, func(path string, info os.FileInfo, err error) error {
+			if err != nil {
+				return err
+			}
+			rel, err := filepath.Rel(st.StateDir, path)
+			if err != nil {
+				return err
+			}
+			if rel == "." {
+				return nil
+			}
+			if info.IsDir() {
+				return os.MkdirAll(filepath.Join(dir, "data", rel), 0700)
+			}
+			if info.Mode()&os.ModeSymlink != 0 {
+				return fmt.Errorf("backup refuses symlink in state directory: %s", path)
+			}
+			if !info.Mode().IsRegular() {
+				return fmt.Errorf("backup refuses non-regular state file: %s", path)
+			}
+			return add(path, filepath.ToSlash(filepath.Join("state", rel)), 0600)
+		})
+		if err != nil {
 			return nil, err
 		}
 	}
@@ -162,12 +190,39 @@ func verifyBackup(path string) (*BackupInfo, error) {
 			return nil, fmt.Errorf("backup integrity mismatch for %s", f.Path)
 		}
 	}
-	return &BackupInfo{Path: path, Version: manifest.Version, CreatedAt: manifest.CreatedAt, Reason: manifest.Reason, Files: manifest.Files}, nil
+	return &BackupInfo{ModuleID: manifest.ModuleID, Path: path, Version: manifest.Version, CreatedAt: manifest.CreatedAt, Reason: manifest.Reason, Files: manifest.Files}, nil
+}
+
+func copyTree(src, dst string) error {
+	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		if info.IsDir() {
+			return os.MkdirAll(target, 0700)
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("restore refuses symlink in state data: %s", path)
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("restore refuses non-regular state data: %s", path)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, data, 0600)
+	})
 }
 
 // restoreBackup restores files and state from a verified backup. It does not
 // start or stop services; callers must authorize and supervise the result.
-func restoreBackup(moduleDir, backupPath string) (*BackupInfo, error) {
+func restoreBackup(moduleDir, backupPath, targetStateDir string) (*BackupInfo, error) {
 	info, err := verifyBackup(backupPath)
 	if err != nil {
 		return nil, err
@@ -178,6 +233,9 @@ func restoreBackup(moduleDir, backupPath string) (*BackupInfo, error) {
 	for _, f := range info.Files {
 		if filepath.IsAbs(f.Path) || strings.Contains(f.Path, "..") {
 			return nil, fmt.Errorf("unsafe backup path %q", f.Path)
+		}
+		if strings.HasPrefix(f.Path, "state/") {
+			continue
 		}
 		src := filepath.Join(backupPath, filepath.FromSlash(f.Path))
 		dst := filepath.Join(moduleDir, filepath.FromSlash(f.Path))
@@ -194,6 +252,16 @@ func restoreBackup(moduleDir, backupPath string) (*BackupInfo, error) {
 		}
 		if err := os.WriteFile(dst, data, perm); err != nil {
 			return nil, err
+		}
+	}
+	stateData := filepath.Join(backupPath, "state")
+	if data, err := os.ReadFile(filepath.Join(moduleDir, "state.json")); err == nil {
+		var st State
+		if json.Unmarshal(data, &st) == nil {
+			st.StateDir = targetStateDir
+			if err := copyTree(stateData, st.StateDir); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return info, nil
