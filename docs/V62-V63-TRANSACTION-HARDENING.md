@@ -3,7 +3,7 @@
 - V62 candidate: `e634e48a521a64def17090531a5ab0f772ee45fa` (8 commits, 5 files, +373/-47)
 - PR #241: draft, base `feat/living-federation-v58`
 - Integration: merge `18454a1` plus acceptance fixes `b7a6212`
-- Final integration head: `b7a6212`
+- Final integration head: `61d13d0` (includes V63 P2 durable producer outbox)
 
 ## Candidate changes
 
