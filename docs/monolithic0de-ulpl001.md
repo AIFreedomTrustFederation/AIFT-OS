@@ -118,3 +118,26 @@ rejection, renewal cap); CLI parent/child smoke passes. Canonical inventory:
 `docs/monolithic0de-capability-inventory.json` (repository ownership, exact
 revisions, paths, interfaces, tests, status, dependencies, gaps, reuse mapping,
 and the acceptance-cycle plan).
+
+## 1c. PR #239 — attempt cleanup and authenticated lease fixtures (integrated)
+
+PR #239 (`fix/monolithic0de-worker-attempt-cleanup`, head `2ab8b8a94908cf78668090d6ecfe47a65985a3a4`) was reviewed and merged into `feat/monolithic0de-ulpl001` as squash commit `be2c06b783b446989603017ad34f354103374224` (2026-12-15).
+
+Changes:
+
+- `remote_worker.py` resets per-attempt lease/control references before each attempt and releases the lease held for the current attempt in `run_once`'s `finally`, so a previous attempt cannot be released after a new one starts.
+- `test_ulp_gate.py` uses generated worker keys and a real lease-gate fixture; it verifies the old attempt remains authorized when a new attempt starts, the current attempt is released after finish, parent loss aborts before finish, and stale child cleanup/revocation behavior is enforced.
+- The hosted workflow builds the exact-source native lease CLI with `GOPROXY=off`/`GOSUMDB=off`/`GOTOOLCHAIN=local`, runs `go test ./internal/monolithic0de/`, and runs no-skip Python gates: ULP gate + fixture lifecycle (minimum 10 tests, any skip fails) and the signed remote-worker suite (no skips). App/live producer evidence jobs remain gated to main/dispatch or non-PR contexts; their skip on a pull request is explicit, not a passing acceptance.
+
+Independent local verification on the merged commit:
+
+- `go test ./internal/monolithic0de/` — pass (18/18).
+- `go test -race ./internal/monolithic0de/` — pass.
+- `go test ./...` — full Go suite pass.
+- No-skip ULP gate + fixture lifecycle — 10/10, 0 skipped.
+- No-skip remote-worker suite — 24/24, 0 skipped.
+- CLI build and Monolithic0de status smoke pass.
+
+The two PR-hosted checks reported `SKIPPED` are the main/dispatch-only app-worker acceptance and live producer evidence jobs; they are not claimed as passes. The no-skip gates that apply to this pull request passed.
+
+Status: integrated / locally verified / not production authorized. Compose lifecycle, distributed execution, Aetherion general-purpose agent work and the full acceptance cycle remain open (see the capability inventory).

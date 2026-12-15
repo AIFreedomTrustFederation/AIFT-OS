@@ -1,275 +1,355 @@
 {
-  "schema": "aift.monolithic0de.capability-inventory.v1",
-  "generatedAt": "2026-12-14T00:00:00Z",
-  "scope": "Monolithic0de integration-first reconciliation: canonical reusable capabilities, exact revisions, interfaces, tests, status, dependencies and outstanding work. No new queues/schedulers/identity/tool registries/inference gateways/storage engines/release brokers.",
-  "method": "AIFT-OS inspected locally at branch feat/monolithic0de-ulpl001 (commit 4ddb102): docs/federation-automation-worker.md, docs/remote-worker.md, federation_automation/ and the authorization gate. Remote repository trees/key docs were read via the GitHub API at generation time. Items marked verified were read in this pass; items marked described come from owner-provided records/docs and must be re-verified before commissioning. No live deployments were exercised.",
-  "monolithic0de": {
-    "repo": "AIFT-OS",
-    "branch": "feat/monolithic0de-ulpl001",
-    "commit": "4ddb102",
-    "paths": [
-      "internal/monolithic0de/monolithic0de.go",
-      "internal/monolithic0de/monolithic0de_test.go",
-      "internal/monolithic0de/worker_reconcile_test.go",
-      "cmd/aift/monolithic0de.go",
-      "manifests/monolithic0de.module.json",
-      "docs/monolithic0de-ulpl001.md",
-      "docs/monolithic0de-capability-inventory.json"
-    ],
-    "capabilities": [
-      "ULP-001 leases: exactly 600s standard, exclusive scopes, monotonic fencing, revision binding, bounded renewal/lifetime, expiry/recovery, idempotent acquisition, replay conflict rejection, stale-holder rejection, hash-chained audit, fail-closed mutation boundary, atomic durable state with cross-process lock",
-      "Worker attempt leases as child leases of a ULP engineering lease: 240s attempt cap, parent remaining cap, parent fencing/revision/holder gating, child scope under parent, missing-parent rejection"
-    ],
-    "tests": "18/18 go test ./internal/monolithic0de/ (12 lease gates + 6 worker reconciliation); CLI smoke pass (parent/child derive scope, 240s cap, valid parent allowed, parent replacement denies stale parent)",
-    "status": "integrated locally / verified / not production authorized"
-  },
-  "repositories": [
-    {
-      "id": "AIFT-OS",
-      "owner": "AIFreedomTrustFederation",
-      "role": "Operating substrate and coordination authority",
-      "revision": "4ddb102",
-      "ref": "branch feat/monolithic0de-ulpl001 (includes origin/hermes/v43-article6-authorization d4f0f43)",
-      "local": true,
-      "implementationPaths": [
-        "federation_automation/ (queue, supervisor, remote controller/worker protocol, receipts, checkpoint, console)",
-        "internal/monolithic0de/",
-        "cmd/aift/monolithic0de.go",
-        "internal/modules/",
-        "cmd/aiftd/",
-        "federation_automation/remote_protocol.py",
-        "docs/federation-automation-worker.md",
-        "docs/remote-worker.md",
-        "docs/source-reconciliation-consolidation.md"
-      ],
-      "capabilities": [
-        "persistent SQLite WAL-backed job queue; admission, claims, ownership, lease recovery, retry/backoff",
-        "execution supervision and hard timeouts; worker termination on ownership loss",
-        "authenticated remote worker protocol: enrollment, signed requests, nonce replay protection, claim renewal, source verification",
-        "signed evidence and receipt publication; completion credit gate",
-        "checkpoint export/import and recovery safeguards; operator console and job status API",
-        "repository discovery and scheduled audits; repository-scoped credentials/authorization",
-        "native Go modules, CLI commands, automation controllers, service management, inference integration"
-      ],
-      "interfaces": [
-        "federation_automation queue/worker/controller API and remote_protocol.py",
-        "aift monolithic0de CLI (status, node list, lease acquire/inspect/renew/release/check, recover, audit)",
-        "Store.CheckMutation / CheckWorkerMutation as the mutation boundary"
-      ],
-      "regressionTests": "verified: ULP-001 18/18; automation/remote worker suite exists in-repo (not re-run in this pass)",
-      "operationalStatus": "substantial foundation; automation worker/remote protocol present; production commissioning and lease-aware gateway not demonstrated",
-      "dependencies": ["AIFT-OS runtime", "VPS worker/broker for remote execution", "Federation Identity/credentials"],
-      "outstandingIntegration": [
-        "Reconcile the existing 240s attempt lease with ULP-001 (implemented as parent/child policy; controller/worker wiring next)",
-        "Lease-aware mutation gateway around the existing broker/worker",
-        "Native work queue reuse and acceptance coverage extension",
-        "Distributed coordination authority, recovery drills, Compose lifecycle completion"
-      ],
-      "reuse": "P0 (authority), P1 (execution), P4 (network/recovery); no new queue/state machine"
-    },
-    {
-      "id": "VPS",
-      "owner": "AIFreedomTrustFederation",
-      "role": "Distributed execution and sovereign infrastructure",
-      "revision": "1626cb37",
-      "ref": "local checkout (feat/sovereign-runner-broker worktree present)",
-      "local": true,
-      "implementationPaths": [
-        "ops/sovereign-runner/main-release-broker.py",
-        "ops/sovereign-runner/worker.py",
-        "ops/sovereign-runner/test_sovereign_runner.py",
-        "ops/federation-cloud.md"
-      ],
-      "capabilities": [
-        "sovereign runner and release brokers with durable SQLite leases, locks, idempotency, recovery marking",
-        "ephemeral build workers, resource limits, isolated workspaces",
-        "artifact pipeline, encrypted object storage, gateway routing, blue/green deployment, rollback",
-        "native service profiles, peer networking foundations"
-      ],
-      "interfaces": [
-        "main-release-broker.py / worker.py job and lease protocol",
-        "existing SQLite lease/ledger schema (reuse concepts, not duplicate)"
-      ],
-      "regressionTests": "verified: broker/worker tests present (not re-run in this pass); ULP-001 worker reconciliation tests added in AIFT-OS",
-      "operationalStatus": "substantial foundation; lease-aware gateway and peer network commissioning remain",
-      "dependencies": ["AIFT-OS coordination authority", "artifact/storage", "identity/credentials"],
-      "outstandingIntegration": [
-        "Lease-aware mutation gateway enforcing ULP-001 at the broker/worker boundary",
-        "In-flight/expiry atomicity and independent acceptance",
-        "Distributed recovery/peer network drills"
-      ],
-      "reuse": "P1 (execution), P4 (network/recovery), release management; extend, do not duplicate"
-    },
-    {
-      "id": "Mysterion Cortex (c-848263)",
-      "owner": "AIFreedomTrustFederation",
-      "role": "Human-facing engineering experience",
-      "revision": "721c2796",
-      "ref": "local checkout",
-      "local": true,
-      "implementationPaths": ["Aetherion gateway connectivity", "device pairing", "application interfaces", "release integration", "DreamWeaver autonomous development architecture"],
-      "capabilities": ["device pairing", "application interfaces", "release integration", "autonomous development architecture"],
-      "interfaces": ["Cortex app/device interfaces", "Living Tree/observatory interfaces"],
-      "regressionTests": "described in owner records; not re-run in this pass",
-      "operationalStatus": "integration required for unified engineering UXI",
-      "dependencies": ["AIFT-OS", "Forge", "Runtime/Aetherion"],
-      "outstandingIntegration": ["Unified engineering workspace (P5)", "lease/evidence visibility", "Living Tree exposure"],
-      "reuse": "P5 (visual experience)"
-    },
-    {
-      "id": "AIFT-Forge",
-      "owner": "AIFreedomTrustFederation",
-      "role": "Native software engineering environment",
-      "revision": "2d43b6ce",
-      "ref": "main",
-      "local": false,
-      "implementationPaths": [
-        "docs/TOOL_EXECUTION_PHASE_10.md",
-        "docs/SCHEDULER_PHASE_4.md",
-        "persistent agents, scheduler, provider registry, tool execution, permission policies, knowledge system, build infrastructure"
-      ],
-      "capabilities": [
-        "persistent agents and task scheduling",
-        "provider registries and model/tool interfaces",
-        "Phase 10 tool execution with permissions/approval policies",
-        "Phase 4 autonomous scheduler",
-        "repository inspection, knowledge retrieval, build patterns, desktop foundations"
-      ],
-      "interfaces": [
-        "Phase 10 tool execution/permission interfaces",
-        "Phase 4 scheduler interfaces",
-        "provider/tool registries (reuse; no new tool registry)"
-      ],
-      "regressionTests": "verified: both Phase docs exist and describe the foundations; full suite not re-run",
-      "operationalStatus": "substantial foundation; lease-gated tool execution and native agent connection remain",
-      "dependencies": ["AIFT-OS leases/identity", "Aetherion/Runtime inference", "VPS execution"],
-      "outstandingIntegration": [
-        "Connect tool execution to ULP-001/CheckWorkerMutation at the mutation boundary",
-        "Connect persistent agents/scheduler to the unified scheduling authority",
-        "Progress the Aetherion documentation worker into a general-purpose engineering agent (P2)"
-      ],
-      "reuse": "P1 (execution/scheduling), P2 (native agent), P3 (tools/permissions)"
-    },
-    {
-      "id": "AIFT-Runtime",
-      "owner": "AIFreedomTrustFederation",
-      "role": "Machine-local intelligence and execution",
-      "revision": "7880971c",
-      "ref": "main",
-      "local": false,
-      "implementationPaths": [
-        "runtime/bootstrap/README.md",
-        "Aetherion inference integration",
-        "repository intelligence",
-        "capability interfaces",
-        "governed Git synchronization",
-        "installation and rollback"
-      ],
-      "capabilities": [
-        "Aetherion inference integration, local model bootstrap",
-        "repository intelligence and capability discovery",
-        "execution interfaces",
-        "governed synchronization, installation and rollback"
-      ],
-      "interfaces": ["bootstrap/install/rollback interfaces", "governed sync interfaces", "capability discovery"],
-      "regressionTests": "verified: bootstrap/README and key paths exist; full suite not re-run",
-      "operationalStatus": "substantial foundation; Monolithic0de integration and lease-aware sync remain",
-      "dependencies": ["AIFT-OS", "Forge tools", "VPS execution"],
-      "outstandingIntegration": ["Integrate governed sync/mutation controls with ULP-001", "bootstrap/rollback recovery drills under leases"],
-      "reuse": "P1 (execution), P2 (inference), P4 (recovery)"
-    },
-    {
-      "id": "AIFT-Genesis",
-      "owner": "AIFreedomTrustFederation",
-      "role": "Identity, trust and constitutional architecture",
-      "revision": "78f36a23",
-      "ref": "main",
-      "local": false,
-      "implementationPaths": ["manifests/identity.manifest.json", "identity schemas", "trust manifests", "agent identity concepts", "governance foundations"],
-      "capabilities": ["identity schemas", "trust manifests", "agent identity concepts", "governance foundations"],
-      "interfaces": ["identity/trust manifest schema", "FIAM/FUIP credential surfaces (integration point)"],
-      "regressionTests": "verified: identity.manifest.json exists; full suite not re-run",
-      "operationalStatus": "reusable schemas/doctrine; FIAM/FUIP integration into leases/credentials remains",
-      "dependencies": ["AIFT-OS", "Federation Portal identity workstreams"],
-      "outstandingIntegration": ["Universal engineering identity (P3): FIAM/FUIP integration, scoped credentials, rotation/revocation tied to leases"],
-      "reuse": "P3 (identity); inform the authority model, do not create another identity system"
-    },
-    {
-      "id": "Aetherion-Vision",
-      "owner": "AIFreedomTrustFederation",
-      "role": "Aetherion vision/interfaces",
-      "revision": "20e68fba",
-      "ref": "main",
-      "local": false,
-      "implementationPaths": ["repository tree is minimal at this revision (1 file); not exhaustively inspected in this pass"],
-      "capabilities": ["described by owner records; structure not exhaustively verified"],
-      "interfaces": ["to be confirmed from source"],
-      "regressionTests": "not verified in this pass",
-      "operationalStatus": "structure/integration to be confirmed before commissioning",
-      "dependencies": ["AIFT-Runtime/Aetherion inference"],
-      "outstandingIntegration": ["Confirm actual interfaces; integrate only after inspection"],
-      "reuse": "P2/P5 as confirmed"
-    }
+ "schema": "aift.monolithic0de.capability-inventory.v1",
+ "generatedAt": "2026-12-14T00:00:00Z",
+ "scope": "Monolithic0de integration-first reconciliation: canonical reusable capabilities, exact revisions, interfaces, tests, status, dependencies and outstanding work. No new queues/schedulers/identity/tool registries/inference gateways/storage engines/release brokers.",
+ "method": "AIFT-OS inspected locally at branch feat/monolithic0de-ulpl001 (commit 4ddb102): docs/federation-automation-worker.md, docs/remote-worker.md, federation_automation/ and the authorization gate. Remote repository trees/key docs were read via the GitHub API at generation time. Items marked verified were read in this pass; items marked described come from owner-provided records/docs and must be re-verified before commissioning. No live deployments were exercised.",
+ "monolithic0de": {
+  "repo": "AIFT-OS",
+  "branch": "feat/monolithic0de-ulpl001",
+  "commit": "be2c06b783b446989603017ad34f354103374224",
+  "paths": [
+   "internal/monolithic0de/monolithic0de.go",
+   "internal/monolithic0de/monolithic0de_test.go",
+   "internal/monolithic0de/worker_reconcile_test.go",
+   "cmd/aift/monolithic0de.go",
+   "manifests/monolithic0de.module.json",
+   "docs/monolithic0de-ulpl001.md",
+   "docs/monolithic0de-capability-inventory.json"
   ],
-  "existingWorkerLease": {
-    "queue": "SQLite WAL-backed persistent job queue with admission, claims, ownership, lease recovery, retry/backoff",
-    "attemptLeaseSeconds": 240,
-    "renewIntervalSeconds": 30,
-    "hardJobTimeoutSeconds": 300,
-    "maxRetries": 3,
-    "retryCapSeconds": 3600,
-    "remoteProtocol": "worker enrollment, signed requests, nonce replay protection, claim renewal, independent source verification; controller authoritative",
-    "reconciliation": "The 240s attempt lease is now a child lease of a ULP-001 600s engineering lease. It cannot exceed 240s or the parent's remaining lifetime; renewals/checks require the parent to be active, correctly held, at the recorded fencing, with the same revision; the child scope must be under the parent scope. The parent is the authority; the attempt is execution ownership. No competing lease authority is created."
-  },
-  "acceptanceCycle": {
-    "objective": "One complete real engineering cycle: discover an authorized issue, acquire a lease, inspect the exact source, generate a bounded patch using local Aetherion inference, execute approved tools in an isolated workspace, run regression tests, obtain independent verification, publish an authorized proposal, read back the receipt and release the lease.",
-    "steps": [
-      "Discover an authorized issue (repository discovery/authorization gate)",
-      "Acquire a ULP-001 engineering lease (600s) and a worker attempt child (240s)",
-      "Inspect the exact source revision and bind it to the lease",
-      "Generate a bounded patch with local Aetherion inference (no external AI provider)",
-      "Execute approved tools in an isolated workspace under the attempt lease",
-      "Run regression tests and collect evidence",
-      "Obtain independent verification/attestation",
-      "Publish an authorized proposal and read back the receipt",
-      "Release the attempt and the engineering lease; record the cycle"
-    ],
-    "interfaces": [
-      "AIFT-OS repository discovery/authorization gate + monolithic0de lease API",
-      "Forge Phase 10 tool execution/permission interfaces",
-      "Aetherion native worker/local inference",
-      "AIFT-OS evidence/receipt ledger and independent verifier attestation",
-      "VPS broker/worker for isolated execution where required"
-    ],
-    "constraints": [
-      "No external AI provider",
-      "No paid runner",
-      "No Hermes execution dependency",
-      "No duplicate queue/scheduler/identity/tool registry/inference gateway/storage engine/release broker"
-    ],
-    "notYetImplemented": [
-      "Wiring the Aetherion worker to Forge governed tools and the full cycle adapters",
-      "Independent verifier acceptance coverage for the cycle",
-      "Proposal publication and receipt read-back automation",
-      "Distributed/multi-worker execution of the cycle"
-    ]
-  },
-  "notClaimed": [
-    "Distributed replicated authority/consensus/membership/quorum/partition tolerance",
-    "Native work queue creation (existing queue is reused/extending)",
-    "Federation Identity/FIAM/FUIP production integration",
-    "Unified engineering UXI/Mysterion/Living Tree integration",
-    "Compose install/config/upgrade/rollback/backup/restoration/removal lifecycle completion",
-    "Lease-aware gateway integration with the VPS broker/worker and enforcement over external systems with unrestricted bypass paths",
-    "Offline acceptance, backup/rollback/restoration drills, distributed recovery tests",
-    "Aetherion general-purpose engineering agent and the full acceptance cycle"
+  "capabilities": [
+   "ULP-001 leases: exactly 600s standard, exclusive scopes, monotonic fencing, revision binding, bounded renewal/lifetime, expiry/recovery, idempotent acquisition, replay conflict rejection, stale-holder rejection, hash-chained audit, fail-closed mutation boundary, atomic durable state with cross-process lock",
+   "Worker attempt leases as child leases of a ULP engineering lease: 240s attempt cap, parent remaining cap, parent fencing/revision/holder gating, child scope under parent, missing-parent rejection"
   ],
-  "nextIncrements": [
-    "P0: wire the parent/child worker-lease policy into the existing controller/worker and add the lease-aware mutation gateway with in-flight/expiry atomicity",
-    "P1: reuse the existing queue/supervisor/remote protocol for a single-machine execution cycle; connect Forge tool execution to CheckWorkerMutation",
-    "P2: connect the Aetherion documentation worker to Forge tools and expand to source editing/patch/debug/test/context management",
-    "P3: integrate FIAM/FUIP identities and scoped credentials with leases",
-    "P4: distributed coordination authority, peer network and recovery drills",
-    "P5: Mysterion/DreamWeaver/Living Tree unified engineering UXI"
+  "tests": "18/18 go test ./internal/monolithic0de/ (12 lease gates + 6 worker reconciliation); PR #239 no-skip suites 10/10 (ULP gate + fixture lifecycle) and 24/24 remote-worker tests, 0 skipped; full go test ./... passes; race on internal/monolithic0de passes; CLI smoke pass (parent/child derive scope, 240s cap, valid parent allowed, parent replacement denies stale parent)",
+  "status": "integrated / locally verified / not production authorized",
+  "pr": {
+   "number": 239,
+   "head": "2ab8b8a94908cf78668090d6ecfe47a65985a3a4",
+   "merge": "be2c06b783b446989603017ad34f354103374224",
+   "state": "MERGED"
+  }
+ },
+ "repositories": [
+  {
+   "id": "AIFT-OS",
+   "owner": "AIFreedomTrustFederation",
+   "role": "Operating substrate and coordination authority",
+   "revision": "4ddb102",
+   "ref": "branch feat/monolithic0de-ulpl001 (includes origin/hermes/v43-article6-authorization d4f0f43)",
+   "local": true,
+   "implementationPaths": [
+    "federation_automation/ (queue, supervisor, remote controller/worker protocol, receipts, checkpoint, console)",
+    "internal/monolithic0de/",
+    "cmd/aift/monolithic0de.go",
+    "internal/modules/",
+    "cmd/aiftd/",
+    "federation_automation/remote_protocol.py",
+    "docs/federation-automation-worker.md",
+    "docs/remote-worker.md",
+    "docs/source-reconciliation-consolidation.md"
+   ],
+   "capabilities": [
+    "persistent SQLite WAL-backed job queue; admission, claims, ownership, lease recovery, retry/backoff",
+    "execution supervision and hard timeouts; worker termination on ownership loss",
+    "authenticated remote worker protocol: enrollment, signed requests, nonce replay protection, claim renewal, source verification",
+    "signed evidence and receipt publication; completion credit gate",
+    "checkpoint export/import and recovery safeguards; operator console and job status API",
+    "repository discovery and scheduled audits; repository-scoped credentials/authorization",
+    "native Go modules, CLI commands, automation controllers, service management, inference integration"
+   ],
+   "interfaces": [
+    "federation_automation queue/worker/controller API and remote_protocol.py",
+    "aift monolithic0de CLI (status, node list, lease acquire/inspect/renew/release/check, recover, audit)",
+    "Store.CheckMutation / CheckWorkerMutation as the mutation boundary"
+   ],
+   "regressionTests": "verified: ULP-001 18/18; automation/remote worker suite exists in-repo (not re-run in this pass)",
+   "operationalStatus": "substantial foundation; automation worker/remote protocol present; production commissioning and lease-aware gateway not demonstrated",
+   "dependencies": [
+    "AIFT-OS runtime",
+    "VPS worker/broker for remote execution",
+    "Federation Identity/credentials"
+   ],
+   "outstandingIntegration": [
+    "Reconcile the existing 240s attempt lease with ULP-001 (implemented as parent/child policy; controller/worker wiring next)",
+    "Lease-aware mutation gateway around the existing broker/worker",
+    "Native work queue reuse and acceptance coverage extension",
+    "Distributed coordination authority, recovery drills, Compose lifecycle completion"
+   ],
+   "reuse": "P0 (authority), P1 (execution), P4 (network/recovery); no new queue/state machine"
+  },
+  {
+   "id": "VPS",
+   "owner": "AIFreedomTrustFederation",
+   "role": "Distributed execution and sovereign infrastructure",
+   "revision": "1626cb37",
+   "ref": "local checkout (feat/sovereign-runner-broker worktree present)",
+   "local": true,
+   "implementationPaths": [
+    "ops/sovereign-runner/main-release-broker.py",
+    "ops/sovereign-runner/worker.py",
+    "ops/sovereign-runner/test_sovereign_runner.py",
+    "ops/federation-cloud.md"
+   ],
+   "capabilities": [
+    "sovereign runner and release brokers with durable SQLite leases, locks, idempotency, recovery marking",
+    "ephemeral build workers, resource limits, isolated workspaces",
+    "artifact pipeline, encrypted object storage, gateway routing, blue/green deployment, rollback",
+    "native service profiles, peer networking foundations"
+   ],
+   "interfaces": [
+    "main-release-broker.py / worker.py job and lease protocol",
+    "existing SQLite lease/ledger schema (reuse concepts, not duplicate)"
+   ],
+   "regressionTests": "verified: broker/worker tests present (not re-run in this pass); ULP-001 worker reconciliation tests added in AIFT-OS",
+   "operationalStatus": "substantial foundation; lease-aware gateway and peer network commissioning remain",
+   "dependencies": [
+    "AIFT-OS coordination authority",
+    "artifact/storage",
+    "identity/credentials"
+   ],
+   "outstandingIntegration": [
+    "Lease-aware mutation gateway enforcing ULP-001 at the broker/worker boundary",
+    "In-flight/expiry atomicity and independent acceptance",
+    "Distributed recovery/peer network drills"
+   ],
+   "reuse": "P1 (execution), P4 (network/recovery), release management; extend, do not duplicate"
+  },
+  {
+   "id": "Mysterion Cortex (c-848263)",
+   "owner": "AIFreedomTrustFederation",
+   "role": "Human-facing engineering experience",
+   "revision": "721c2796",
+   "ref": "local checkout",
+   "local": true,
+   "implementationPaths": [
+    "Aetherion gateway connectivity",
+    "device pairing",
+    "application interfaces",
+    "release integration",
+    "DreamWeaver autonomous development architecture"
+   ],
+   "capabilities": [
+    "device pairing",
+    "application interfaces",
+    "release integration",
+    "autonomous development architecture"
+   ],
+   "interfaces": [
+    "Cortex app/device interfaces",
+    "Living Tree/observatory interfaces"
+   ],
+   "regressionTests": "described in owner records; not re-run in this pass",
+   "operationalStatus": "integration required for unified engineering UXI",
+   "dependencies": [
+    "AIFT-OS",
+    "Forge",
+    "Runtime/Aetherion"
+   ],
+   "outstandingIntegration": [
+    "Unified engineering workspace (P5)",
+    "lease/evidence visibility",
+    "Living Tree exposure"
+   ],
+   "reuse": "P5 (visual experience)"
+  },
+  {
+   "id": "AIFT-Forge",
+   "owner": "AIFreedomTrustFederation",
+   "role": "Native software engineering environment",
+   "revision": "2d43b6ce",
+   "ref": "main",
+   "local": false,
+   "implementationPaths": [
+    "docs/TOOL_EXECUTION_PHASE_10.md",
+    "docs/SCHEDULER_PHASE_4.md",
+    "persistent agents, scheduler, provider registry, tool execution, permission policies, knowledge system, build infrastructure"
+   ],
+   "capabilities": [
+    "persistent agents and task scheduling",
+    "provider registries and model/tool interfaces",
+    "Phase 10 tool execution with permissions/approval policies",
+    "Phase 4 autonomous scheduler",
+    "repository inspection, knowledge retrieval, build patterns, desktop foundations"
+   ],
+   "interfaces": [
+    "Phase 10 tool execution/permission interfaces",
+    "Phase 4 scheduler interfaces",
+    "provider/tool registries (reuse; no new tool registry)"
+   ],
+   "regressionTests": "verified: both Phase docs exist and describe the foundations; full suite not re-run",
+   "operationalStatus": "substantial foundation; lease-gated tool execution and native agent connection remain",
+   "dependencies": [
+    "AIFT-OS leases/identity",
+    "Aetherion/Runtime inference",
+    "VPS execution"
+   ],
+   "outstandingIntegration": [
+    "Connect tool execution to ULP-001/CheckWorkerMutation at the mutation boundary",
+    "Connect persistent agents/scheduler to the unified scheduling authority",
+    "Progress the Aetherion documentation worker into a general-purpose engineering agent (P2)"
+   ],
+   "reuse": "P1 (execution/scheduling), P2 (native agent), P3 (tools/permissions)"
+  },
+  {
+   "id": "AIFT-Runtime",
+   "owner": "AIFreedomTrustFederation",
+   "role": "Machine-local intelligence and execution",
+   "revision": "7880971c",
+   "ref": "main",
+   "local": false,
+   "implementationPaths": [
+    "runtime/bootstrap/README.md",
+    "Aetherion inference integration",
+    "repository intelligence",
+    "capability interfaces",
+    "governed Git synchronization",
+    "installation and rollback"
+   ],
+   "capabilities": [
+    "Aetherion inference integration, local model bootstrap",
+    "repository intelligence and capability discovery",
+    "execution interfaces",
+    "governed synchronization, installation and rollback"
+   ],
+   "interfaces": [
+    "bootstrap/install/rollback interfaces",
+    "governed sync interfaces",
+    "capability discovery"
+   ],
+   "regressionTests": "verified: bootstrap/README and key paths exist; full suite not re-run",
+   "operationalStatus": "substantial foundation; Monolithic0de integration and lease-aware sync remain",
+   "dependencies": [
+    "AIFT-OS",
+    "Forge tools",
+    "VPS execution"
+   ],
+   "outstandingIntegration": [
+    "Integrate governed sync/mutation controls with ULP-001",
+    "bootstrap/rollback recovery drills under leases"
+   ],
+   "reuse": "P1 (execution), P2 (inference), P4 (recovery)"
+  },
+  {
+   "id": "AIFT-Genesis",
+   "owner": "AIFreedomTrustFederation",
+   "role": "Identity, trust and constitutional architecture",
+   "revision": "78f36a23",
+   "ref": "main",
+   "local": false,
+   "implementationPaths": [
+    "manifests/identity.manifest.json",
+    "identity schemas",
+    "trust manifests",
+    "agent identity concepts",
+    "governance foundations"
+   ],
+   "capabilities": [
+    "identity schemas",
+    "trust manifests",
+    "agent identity concepts",
+    "governance foundations"
+   ],
+   "interfaces": [
+    "identity/trust manifest schema",
+    "FIAM/FUIP credential surfaces (integration point)"
+   ],
+   "regressionTests": "verified: identity.manifest.json exists; full suite not re-run",
+   "operationalStatus": "reusable schemas/doctrine; FIAM/FUIP integration into leases/credentials remains",
+   "dependencies": [
+    "AIFT-OS",
+    "Federation Portal identity workstreams"
+   ],
+   "outstandingIntegration": [
+    "Universal engineering identity (P3): FIAM/FUIP integration, scoped credentials, rotation/revocation tied to leases"
+   ],
+   "reuse": "P3 (identity); inform the authority model, do not create another identity system"
+  },
+  {
+   "id": "Aetherion-Vision",
+   "owner": "AIFreedomTrustFederation",
+   "role": "Aetherion vision/interfaces",
+   "revision": "20e68fba",
+   "ref": "main",
+   "local": false,
+   "implementationPaths": [
+    "repository tree is minimal at this revision (1 file); not exhaustively inspected in this pass"
+   ],
+   "capabilities": [
+    "described by owner records; structure not exhaustively verified"
+   ],
+   "interfaces": [
+    "to be confirmed from source"
+   ],
+   "regressionTests": "not verified in this pass",
+   "operationalStatus": "structure/integration to be confirmed before commissioning",
+   "dependencies": [
+    "AIFT-Runtime/Aetherion inference"
+   ],
+   "outstandingIntegration": [
+    "Confirm actual interfaces; integrate only after inspection"
+   ],
+   "reuse": "P2/P5 as confirmed"
+  }
+ ],
+ "existingWorkerLease": {
+  "queue": "SQLite WAL-backed persistent job queue with admission, claims, ownership, lease recovery, retry/backoff",
+  "attemptLeaseSeconds": 240,
+  "renewIntervalSeconds": 30,
+  "hardJobTimeoutSeconds": 300,
+  "maxRetries": 3,
+  "retryCapSeconds": 3600,
+  "remoteProtocol": "worker enrollment, signed requests, nonce replay protection, claim renewal, independent source verification; controller authoritative",
+  "reconciliation": "The 240s attempt lease is now a child lease of a ULP-001 600s engineering lease. It cannot exceed 240s or the parent's remaining lifetime; renewals/checks require the parent to be active, correctly held, at the recorded fencing, with the same revision; the child scope must be under the parent scope. The parent is the authority; the attempt is execution ownership. No competing lease authority is created."
+ },
+ "acceptanceCycle": {
+  "objective": "One complete real engineering cycle: discover an authorized issue, acquire a lease, inspect the exact source, generate a bounded patch using local Aetherion inference, execute approved tools in an isolated workspace, run regression tests, obtain independent verification, publish an authorized proposal, read back the receipt and release the lease.",
+  "steps": [
+   "Discover an authorized issue (repository discovery/authorization gate)",
+   "Acquire a ULP-001 engineering lease (600s) and a worker attempt child (240s)",
+   "Inspect the exact source revision and bind it to the lease",
+   "Generate a bounded patch with local Aetherion inference (no external AI provider)",
+   "Execute approved tools in an isolated workspace under the attempt lease",
+   "Run regression tests and collect evidence",
+   "Obtain independent verification/attestation",
+   "Publish an authorized proposal and read back the receipt",
+   "Release the attempt and the engineering lease; record the cycle"
+  ],
+  "interfaces": [
+   "AIFT-OS repository discovery/authorization gate + monolithic0de lease API",
+   "Forge Phase 10 tool execution/permission interfaces",
+   "Aetherion native worker/local inference",
+   "AIFT-OS evidence/receipt ledger and independent verifier attestation",
+   "VPS broker/worker for isolated execution where required"
+  ],
+  "constraints": [
+   "No external AI provider",
+   "No paid runner",
+   "No Hermes execution dependency",
+   "No duplicate queue/scheduler/identity/tool registry/inference gateway/storage engine/release broker"
+  ],
+  "notYetImplemented": [
+   "Wiring the Aetherion worker to Forge governed tools and the full cycle adapters",
+   "Independent verifier acceptance coverage for the cycle",
+   "Proposal publication and receipt read-back automation",
+   "Distributed/multi-worker execution of the cycle"
   ]
+ },
+ "notClaimed": [
+  "Distributed replicated authority/consensus/membership/quorum/partition tolerance",
+  "Native work queue creation (existing queue is reused/extending)",
+  "Federation Identity/FIAM/FUIP production integration",
+  "Unified engineering UXI/Mysterion/Living Tree integration",
+  "Compose install/config/upgrade/rollback/backup/restoration/removal lifecycle completion",
+  "Lease-aware gateway integration with the VPS broker/worker and enforcement over external systems with unrestricted bypass paths",
+  "Offline acceptance, backup/rollback/restoration drills, distributed recovery tests",
+  "Aetherion general-purpose engineering agent and the full acceptance cycle"
+ ],
+ "nextIncrements": [
+  "P0: wire the parent/child worker-lease policy into the existing controller/worker and add the lease-aware mutation gateway with in-flight/expiry atomicity",
+  "P1: reuse the existing queue/supervisor/remote protocol for a single-machine execution cycle; connect Forge tool execution to CheckWorkerMutation",
+  "P2: connect the Aetherion documentation worker to Forge tools and expand to source editing/patch/debug/test/context management",
+  "P3: integrate FIAM/FUIP identities and scoped credentials with leases",
+  "P4: distributed coordination authority, peer network and recovery drills",
+  "P5: Mysterion/DreamWeaver/Living Tree unified engineering UXI"
+ ]
 }
