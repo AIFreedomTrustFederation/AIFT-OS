@@ -126,6 +126,14 @@ func New(spec Spec, root string, authorizer Authorizer) (*Manager, error) {
 	if absRoot == "." || absRoot == string(filepath.Separator) {
 		return nil, fmt.Errorf("module root must be a dedicated directory")
 	}
+	if ta, ok := authorizer.(*TransactionAuthorizer); ok {
+		if ta == nil {
+			return nil, fmt.Errorf("%w: nil transaction authorizer", ErrUnauthorized)
+		}
+		bound := *ta
+		bound.Root = absRoot
+		authorizer = &bound
+	}
 	m := &Manager{
 		Root:       absRoot,
 		ID:         spec.ID,
