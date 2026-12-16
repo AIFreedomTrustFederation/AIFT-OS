@@ -1,5 +1,120 @@
 {
   "name": "AIFT-OS",
   "layer": "operating-system",
-  "role": "federation control plane, runtime, registry, intelligence, dashboards, and orchestration"
+  "role": "federation control plane, runtime, registry, intelligence, dashboards, and orchestration",
+  "schema": "https://aifreedomtrust.org/schemas/aift.repo.schema.json",
+  "federation": {
+    "workspace": "AIFT",
+    "controlPlane": "AIFT-OS"
+  },
+  "commands": {
+    "status": "git status --short",
+    "pull": "git pull --ff-only",
+    "verify": "make verify"
+  },
+  "standards": {
+    "localFirst": true,
+    "inspectable": true,
+    "sovereignByDefault": true,
+    "aiBehindProviderInterfaces": true
+  },
+  "module": {
+    "id": "federation:module:aift.os",
+    "kind": "control-plane",
+    "revision": {
+      "binding": "exact-git-head",
+      "recordedBy": "AIFT-OS registry observed_head; acceptance receipts name the exact head they tested"
+    },
+    "provides": [
+      "federation:capability:aift.os.registry.index",
+      "federation:capability:aift.os.registry.reconcile",
+      "federation:capability:aift.os.acceptance.baseline"
+    ],
+    "requires": [],
+    "dependencies": {
+      "native": [],
+      "external": [
+        {
+          "name": "npm registry",
+          "kind": "package-registry",
+          "purpose": "dependency install (lockfile pinned)",
+          "required": true
+        },
+        {
+          "name": "Go module proxy",
+          "kind": "package-registry",
+          "purpose": "Go dependency download",
+          "required": true
+        },
+        {
+          "name": "GitHub Actions",
+          "kind": "ci",
+          "purpose": "hosted verification; the same gates run locally",
+          "required": false
+        },
+        {
+          "name": "Cloudflare",
+          "kind": "hosting",
+          "purpose": "optional published surfaces",
+          "required": false
+        }
+      ]
+    },
+    "lifecycle": {
+      "install": "corepack pnpm install --frozen-lockfile --ignore-scripts",
+      "build": "go build ./...",
+      "test": "go test ./...",
+      "verify": "make verify"
+    },
+    "resources": {
+      "runtimes": [
+        {
+          "name": "go",
+          "version": ">=1.22"
+        },
+        {
+          "name": "node",
+          "version": ">=22"
+        },
+        {
+          "name": "python3",
+          "version": ">=3.11"
+        }
+      ],
+      "network": "install-only",
+      "secrets": [
+        "AIFT_AUTODEV_APP_PRIVATE_KEY",
+        "AIFT_FEDERATION_EVIDENCE_APP_PRIVATE_KEY",
+        "AIFT_RULESET_ADMIN_TOKEN",
+        "CLOUDFLARE_ACCOUNT_ID",
+        "CLOUDFLARE_API_TOKEN"
+      ],
+      "permissions": []
+    },
+    "offline": {
+      "operable": "partial",
+      "detail": "`make verify` is local once Go modules and pnpm packages are cached; evidence collection and publishing need GitHub/Cloudflare."
+    },
+    "recovery": {
+      "source": "Re-clone the default branch from GitHub or any federation git mirror; all source is in git.",
+      "verifyAfterRestore": "lifecycle.verify"
+    },
+    "acceptance": {
+      "gates": [
+        {
+          "id": "verify",
+          "command": "lifecycle.verify",
+          "kind": "executable"
+        }
+      ],
+      "ledger": "AIFT-OS:registry/acceptance-baseline.json",
+      "classification": [
+        "verified",
+        "partial",
+        "failed",
+        "unverified"
+      ]
+    },
+    "visibility": "public"
+  }
 }

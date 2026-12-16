@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aifreedomtrust.org/schemas/aift.repo.schema.json",
+  "title": "AIFT repository and module manifest",
+  "description": "Each repository's aift.repo.json (or .aift/repo.json): repository identity plus the module contract that the AIFT-OS registry and the HFS-09 Module Living Genome reconciler project. Exact revisions are observed by the registry rather than committed, because a file cannot name the commit that contains it.",
+  "type": "object",
+  "required": ["name", "commands", "module"],
+  "properties": {
+    "schema": { "type": "string" },
+    "name": { "type": "string", "minLength": 1 },
+    "layer": { "type": "string" },
+    "role": { "type": "string" },
+    "workspacePath": { "type": "string", "pattern": "^\\$\\{AIFT_WORKSPACE\\}/" },
+    "federation": { "type": "object" },
+    "commands": {
+      "type": "object",
+      "required": ["verify"],
+      "properties": { "verify": { "type": "string", "minLength": 1 } }
+    },
+    "standards": { "type": "object" },
+    "module": { "$ref": "#/$defs/module" }
+  },
+  "$defs": {
+    "moduleId": { "type": "string", "pattern": "^federation:module:[a-z0-9][a-z0-9.-]*$" },
+    "capabilityId": { "type": "string", "pattern": "^federation:capability:[a-z0-9][a-z0-9.-]*$" },
+    "module": {
+      "type": "object",
+      "required": ["id", "kind", "revision", "provides", "requires", "dependencies", "lifecycle", "resources", "offline", "recovery", "acceptance", "visibility"],
+      "properties": {
+        "id": { "$ref": "#/$defs/moduleId" },
+        "kind": { "type": "string", "minLength": 1 },
+        "revision": {
+          "type": "object",
+          "required": ["binding", "recordedBy"],
+          "properties": { "binding": { "enum": ["exact-git-head"] }, "recordedBy": { "type": "string" } }
+        },
+        "provides": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/capabilityId" } },
+        "requires": { "type": "array", "items": { "$ref": "#/$defs/capabilityId" } },
+        "dependencies": {
+          "type": "object",
+          "required": ["native", "external"],
+          "properties": {
+            "native": { "type": "array", "items": { "$ref": "#/$defs/moduleId" } },
+            "external": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["name", "kind", "purpose", "required"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "kind": { "type": "string" },
+                  "purpose": { "type": "string" },
+                  "required": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "lifecycle": {
+          "type": "object",
+          "required": ["verify"],
+          "properties": { "verify": { "type": "string", "minLength": 1 } }
+        },
+        "resources": {
+          "type": "object",
+          "required": ["runtimes", "network", "secrets", "permissions"],
+          "properties": {
+            "runtimes": { "type": "array", "items": { "type": "object", "required": ["name"] } },
+            "network": { "enum": ["none", "install-only", "optional", "required"] },
+            "secrets": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" } },
+            "permissions": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "offline": {
+          "type": "object",
+          "required": ["operable", "detail"],
+          "properties": { "operable": { "enum": ["full", "partial", "none"] }, "detail": { "type": "string", "minLength": 1 } }
+        },
+        "recovery": {
+          "type": "object",
+          "required": ["source", "verifyAfterRestore"],
+          "properties": { "source": { "type": "string" }, "verifyAfterRestore": { "type": "string" } }
+        },
+        "acceptance": {
+          "type": "object",
+          "required": ["gates", "ledger", "classification"],
+          "properties": {
+            "gates": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["id", "command", "kind"],
+                "properties": { "id": { "type": "string" }, "command": { "type": "string" }, "kind": { "enum": ["executable", "structural"] } }
+              }
+            },
+            "ledger": { "type": "string" },
+            "classification": { "const": ["verified", "partial", "failed", "unverified"] }
+          }
+        },
+        "visibility": { "enum": ["public", "private"] },
+        "authority": { "type": "object" }
+      }
+    }
+  }
+}
