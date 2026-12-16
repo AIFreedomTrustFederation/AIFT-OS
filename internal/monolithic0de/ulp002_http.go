@@ -25,6 +25,12 @@ type HTTPOptions struct {
 	// against enrolled credential digests; no token is minted here.
 	OAuthAuthorizationServers []string
 	PublicBaseURL             string
+	// EnableOAuth turns on this node's native OAuth 2.1 authorization server
+	// (oauth.go), issuing tokens only for enrolled ULP-002 principals.
+	EnableOAuth bool
+	// AllowLoopbackCIMD permits http://127.0.0.1 client metadata documents and
+	// redirect URIs. For local emulation/acceptance only.
+	AllowLoopbackCIMD bool
 }
 
 type apiError struct {
@@ -113,6 +119,9 @@ func NewHTTPHandler(s *Store, opt HTTPOptions) http.Handler {
 	mux.HandleFunc("POST /ulp/v2/transactions/authorize", sv.authed("ulp_transaction_authorize"))
 	mux.HandleFunc("POST /ulp/v2/evidence", sv.authed("ulp_evidence_publish"))
 	mux.HandleFunc("POST /ulp/v2/acceptances", sv.authed("ulp_acceptance_record"))
+	if opt.EnableOAuth {
+		sv.registerOAuth(mux)
+	}
 	mux.HandleFunc("POST /mcp", sv.mcp)
 	mux.HandleFunc("GET /mcp", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Allow", "POST")
@@ -145,20 +154,29 @@ func (sv *server) writeErr(w http.ResponseWriter, err error) {
 
 func (sv *server) challenge() string {
 	c := `Bearer realm="aift-ulp"`
-	if len(sv.opt.OAuthAuthorizationServers) > 0 && sv.opt.PublicBaseURL != "" {
-		c += `, resource_metadata="` + strings.TrimRight(sv.opt.PublicBaseURL, "/") + `/.well-known/oauth-protected-resource"`
+	if (sv.opt.EnableOAuth || len(sv.opt.OAuthAuthorizationServers) > 0) && sv.opt.PublicBaseURL != "" {
+		c += `, resource_metadata="` + strings.TrimRight(sv.opt.PublicBaseURL, "/") + `/.well-known/oauth-protected-resource/mcp"`
 	}
 	return c
 }
 
 func (sv *server) protectedResource(w http.ResponseWriter, r *http.Request) {
-	if len(sv.opt.OAuthAuthorizationServers) == 0 || sv.opt.PublicBaseURL == "" {
+	resource := strings.TrimRight(sv.opt.PublicBaseURL, "/")
+	if strings.HasSuffix(r.URL.Path, "/mcp") {
+		resource += "/mcp"
+	}
+	servers := append([]string(nil), sv.opt.OAuthAuthorizationServers...)
+	if sv.opt.EnableOAuth {
+		servers = append([]string{sv.issuerURL()}, servers...)
+	}
+	if len(servers) == 0 || sv.opt.PublicBaseURL == "" {
 		writeJSON(w, 404, map[string]any{"error": "not_found", "message": "no OAuth authorization server is configured for this node"})
 		return
 	}
 	writeJSON(w, 200, map[string]any{
-		"resource":                 strings.TrimRight(sv.opt.PublicBaseURL, "/") + "/mcp",
-		"authorization_servers":    sv.opt.OAuthAuthorizationServers,
+		"resource":                 resource,
+		"authorization_servers":    servers,
+		"scopes_supported":         []string{OAuthScope},
 		"bearer_methods_supported": []string{"header"},
 		"resource_name":            "AIFT Monolithic0de ULP-002 lease interface",
 	})
@@ -176,6 +194,15 @@ func (sv *server) discovery() map[string]any {
 		"version":   sv.opt.Version,
 		"issuer":    issuer,
 		"testClock": TestClockBuild,
+		"oauth": map[string]any{
+			"enabled": sv.opt.EnableOAuth,
+			"metadata": func() string {
+				if sv.opt.EnableOAuth {
+					return sv.issuerURL() + "/.well-known/oauth-authorization-server"
+				}
+				return ""
+			}(),
+		},
 		"policy": map[string]any{
 			"leaseSeconds":             int(ULP002LeaseTTL / time.Second),
 			"renewAfterSeconds":        int(ULP002RenewAfter / time.Second),
@@ -229,7 +256,7 @@ func hasAuth(r *http.Request) bool {
 
 func (sv *server) authenticate(r *http.Request, digest string) (string, error) {
 	c := Credentials{Principal: r.Header.Get("X-ULP-Principal"), Timestamp: r.Header.Get("X-ULP-Timestamp"), Nonce: r.Header.Get("X-ULP-Nonce"),
-		Signature: r.Header.Get("X-ULP-Signature"), Method: r.Method, Path: r.URL.RequestURI(), BodyDigest: digest}
+		Signature: r.Header.Get("X-ULP-Signature"), Method: r.Method, Path: r.URL.RequestURI(), BodyDigest: digest, Resources: sv.resources()}
 	if a := r.Header.Get("Authorization"); a != "" {
 		if !strings.HasPrefix(a, "Bearer ") {
 			return "", ErrUnauthenticated

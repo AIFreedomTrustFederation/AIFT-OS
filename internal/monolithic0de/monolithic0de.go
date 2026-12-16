@@ -73,6 +73,12 @@ type State struct {
 	Evidence    map[string]*Evidence   `json:"evidence,omitempty"`
 	Acceptances map[string]*Acceptance `json:"acceptances,omitempty"`
 	Nonces      map[string]time.Time   `json:"nonces,omitempty"`
+
+	// ULP-002 native OAuth authorization server state (digests only).
+	OAuthClients  map[string]*OAuthClient  `json:"oauthClients,omitempty"`
+	OAuthRequests map[string]*OAuthRequest `json:"oauthRequests,omitempty"`
+	OAuthGrants   map[string]*OAuthGrant   `json:"oauthGrants,omitempty"`
+	OAuthTokens   map[string]*OAuthToken   `json:"oauthTokens,omitempty"`
 }
 
 type Lease struct {
@@ -317,10 +323,8 @@ func (s *Store) writeState(st *State) error {
 func (s *Store) lock() error {
 	deadline := time.Now().Add(2 * time.Second)
 	for {
-		f, err := os.OpenFile(s.lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		err := s.createLockFile()
 		if err == nil {
-			_, _ = fmt.Fprintf(f, "%d %d\n", os.Getpid(), time.Now().UnixNano())
-			_ = f.Close()
 			return nil
 		}
 		if !errors.Is(err, os.ErrExist) {
@@ -343,6 +347,29 @@ func (s *Store) lock() error {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
+}
+
+// createLockFile publishes the lock with its holder PID already written: the
+// content goes to a private temp file that is then hard-linked into place, so
+// a hard kill can never leave an empty lock file whose holder is unknown (which
+// would otherwise fail closed for 30s). Filesystems without hard links fall
+// back to O_EXCL create + write.
+func (s *Store) createLockFile() error {
+	content := fmt.Sprintf("%d %d\n", os.Getpid(), time.Now().UnixNano())
+	tmp := fmt.Sprintf("%s.%d.%d", s.lockPath, os.Getpid(), time.Now().UnixNano())
+	if err := os.WriteFile(tmp, []byte(content), 0600); err == nil {
+		err = os.Link(tmp, s.lockPath)
+		_ = os.Remove(tmp)
+		if err == nil || errors.Is(err, os.ErrExist) {
+			return err
+		}
+	}
+	f, err := os.OpenFile(s.lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		return err
+	}
+	_, _ = f.WriteString(content)
+	return f.Close()
 }
 
 func (s *Store) unlock() { _ = os.Remove(s.lockPath) }

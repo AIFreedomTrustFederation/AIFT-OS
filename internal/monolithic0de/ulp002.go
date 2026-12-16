@@ -90,7 +90,8 @@ type Principal struct {
 	DisplayName string    `json:"displayName,omitempty"`
 	PublicKey   string    `json:"publicKey,omitempty"`
 	TokenHash   string    `json:"tokenHash,omitempty"`
-	Status      string    `json:"status"` // pending|active|revoked
+	OAuthOnly   bool      `json:"oauthOnly,omitempty"` // acts only via owner-approved OAuth grants
+	Status      string    `json:"status"`              // pending|active|revoked
 	EnrolledBy  string    `json:"enrolledBy,omitempty"`
 	CreatedAt   time.Time `json:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt"`
@@ -113,6 +114,9 @@ func (p *Principal) Public() PublicPrincipal {
 	}
 	if p.TokenHash != "" {
 		m = append(m, "bearer")
+	}
+	if p.OAuthOnly {
+		m = append(m, "oauth")
 	}
 	return PublicPrincipal{ID: p.ID, Kind: p.Kind, DisplayName: p.DisplayName, Status: p.Status, AuthMethods: m}
 }
@@ -468,6 +472,17 @@ func (s *Store) RequestEnrollment(id, kind, displayName, publicKey string) (*Pri
 // EnrollPrincipal enrolls (or approves) a principal as active with an
 // Ed25519 public key and/or the SHA-256 digest of a bearer credential.
 func (s *Store) EnrollPrincipal(id, kind, displayName, publicKey, tokenHash, by string) (*Principal, error) {
+	return s.enrollPrincipal(id, kind, displayName, publicKey, tokenHash, by, false)
+}
+
+// EnrollOAuthPrincipal enrolls a principal that holds no direct credential:
+// it can act only through OAuth grants the owner approves for it (for
+// example agent:chatgpt). No key or bearer secret is created for it.
+func (s *Store) EnrollOAuthPrincipal(id, kind, displayName, by string) (*Principal, error) {
+	return s.enrollPrincipal(id, kind, displayName, "", "", by, true)
+}
+
+func (s *Store) enrollPrincipal(id, kind, displayName, publicKey, tokenHash, by string, oauthOnly bool) (*Principal, error) {
 	if !principalRe.MatchString(id) || kind == "" || by == "" {
 		return nil, ErrInvalidRequest
 	}
@@ -502,7 +517,8 @@ func (s *Store) EnrollPrincipal(id, kind, displayName, publicKey, tokenHash, by 
 			}
 			p.TokenHash = tokenHash
 		}
-		if p.PublicKey == "" && p.TokenHash == "" {
+		p.OAuthOnly = oauthOnly && p.PublicKey == "" && p.TokenHash == ""
+		if p.PublicKey == "" && p.TokenHash == "" && !p.OAuthOnly {
 			return fmt.Errorf("%w: a public key or bearer credential digest is required", ErrInvalidRequest)
 		}
 		p.Kind, p.Status, p.EnrolledBy, p.UpdatedAt = kind, "active", by, now
@@ -611,6 +627,11 @@ func (s *Store) RevokeDelegation(id, by, reason string) (int, error) {
 				n += s.revokeLeaseLocked(st, l, now, by, "delegation revoked")
 			}
 		}
+		if !hasActiveDelegationLocked(st, d.Principal) {
+			// The principal no longer holds any authority: its OAuth grants
+			// and every outstanding token are revoked immediately.
+			s.revokePrincipalGrantsLocked(st, d.Principal, by, "last delegation revoked")
+		}
 		return nil
 	})
 	return n, err
@@ -639,6 +660,7 @@ func (s *Store) RevokePrincipal(id, by, reason string) (int, error) {
 				n += s.revokeLeaseLocked(st, l, now, by, "principal revoked")
 			}
 		}
+		s.revokePrincipalGrantsLocked(st, id, by, "principal revoked")
 		return nil
 	})
 	return n, err
@@ -657,6 +679,9 @@ type Credentials struct {
 	Method     string
 	Path       string
 	BodyDigest string // hex sha256 of the raw body
+	// Resources are this node's resource identifiers (RFC 8707). OAuth access
+	// tokens are accepted only when their audience is one of them.
+	Resources []string
 }
 
 // SigningMessage is the canonical byte string an Ed25519 client signs.
@@ -681,6 +706,15 @@ func (s *Store) Authenticate(c Credentials) (string, error) {
 			return "", err
 		}
 		ensureV2(st)
+		if id, found, err := authenticateOAuthLocked(st, s.now(), c.Bearer, c.Resources); found {
+			if err != nil {
+				return "", err
+			}
+			if c.Principal != "" && c.Principal != id {
+				return "", ErrUnauthenticated
+			}
+			return id, nil
+		}
 		var match *Principal
 		for _, p := range st.Principals {
 			if p.TokenHash != "" && subtle.ConstantTimeCompare([]byte(p.TokenHash), []byte(h)) == 1 {
