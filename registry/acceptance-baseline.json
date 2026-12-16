@@ -1,6 +1,6 @@
 {
   "schema": "aift-acceptance-baseline/1",
-  "generatedUtc": "2026-12-16T02:17:04Z",
+  "generatedUtc": "2026-12-16T02:23:45Z",
   "producer": "Claude (remediation R-01); not independent verification",
   "classification": [
     "verified",
@@ -436,7 +436,7 @@
     {
       "name": "www.aifreedomtrust.com",
       "module": "federation:module:aift.portal",
-      "head": "5f6d77ec2330b37078d7cb15e7c3e53e06298e61",
+      "head": "6d84ae874811a71e89856f4917c0b092cf26b637",
       "base": "8721f36fa78d313cafd97e87207f416309d0de87",
       "status": "verified",
       "gates": [

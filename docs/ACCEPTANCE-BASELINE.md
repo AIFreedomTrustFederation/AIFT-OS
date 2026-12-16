@@ -1,6 +1,6 @@
 # Federation acceptance baseline
 
-Generated 2026-12-16T02:17:04Z by Claude (remediation R-01). This is the producer's own evidence, **not independent verification**; ChatGPT or another non-author verifier should re-run the gates at the same heads before relying on it.
+Generated 2026-12-16T02:23:45Z by Claude (remediation R-01). This is the producer's own evidence, **not independent verification**; ChatGPT or another non-author verifier should re-run the gates at the same heads before relying on it.
 
 ## Summary
 
@@ -39,7 +39,7 @@ The total matches the AIFT-OS registry count of 23 repositories: 19 public modul
 | OpenMontage | verified | `e185032fd9cd` | install: pass, verify: pass | Optional media generation providers are network-bound and not exercised. |
 | TheMindofAll | verified | `128889561f62` | verify: pass | - |
 | VPS | partial | `e22140e6baa0` | install: pass, verify: pass | federation:capability:aift.vps.node-agent has no executable test in the gate. |
-| www.aifreedomtrust.com | verified | `5f6d77ec2330` | verify: pass | - |
+| www.aifreedomtrust.com | verified | `6d84ae874811` | verify: pass | - |
 
 ## Private modules
 
