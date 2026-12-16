@@ -49,6 +49,7 @@ type Frame struct {
 	EventID      string                `json:"event_id,omitempty"`
 	Limit        int                   `json:"limit,omitempty"`
 	Digest       string                `json:"digest,omitempty"`
+	Trust        *nervous.TrustResult  `json:"trust,omitempty"`
 	Error        string                `json:"error,omitempty"`
 	Seq          uint64                `json:"seq"`
 }
@@ -196,7 +197,8 @@ func (s *Server) handle(raw net.Conn) {
 		_ = writeFrame(tlsConn, Frame{Type: errorFrame, Error: "unknown or revoked node"})
 		return
 	}
-	if KeyIDForCertificate(cert) != node.KeyID {
+	// The current key, or the previous key during a signed rotation overlap.
+	if !node.AcceptsKey(KeyIDForCertificate(cert), time.Now().UTC()) {
 		_ = writeFrame(tlsConn, Frame{Type: errorFrame, Error: "certificate key does not match enrolled node key"})
 		return
 	}
@@ -246,6 +248,17 @@ func (s *Server) handle(raw net.Conn) {
 			if frame.Envelope.Source != nodeID {
 				_ = writeFrame(tlsConn, Frame{Type: errorFrame, Error: "envelope source does not authenticate the connection"})
 				return
+			}
+			if frame.Envelope.Contract == nervous.TrustContract {
+				// Signed trust statements are verified against this node's
+				// own registry and applied before the envelope is stored.
+				stored, result, err := s.store.PublishTrust(*frame.Envelope, time.Now().UTC())
+				if err != nil {
+					_ = writeFrame(tlsConn, Frame{Type: errorFrame, Error: err.Error()})
+					continue
+				}
+				_ = writeFrame(tlsConn, Frame{Type: publishOKFrame, Stored: stored, Trust: result, Seq: sess.seq})
+				continue
 			}
 			stored, err := s.store.Publish(*frame.Envelope, time.Now().UTC())
 			if err != nil {
@@ -406,20 +419,27 @@ func (c *Client) reply(expected string) (Frame, error) {
 // Publish sends an envelope authenticated by this connection's node. The
 // envelope source must equal the authenticated node id.
 func (c *Client) Publish(envelope *nervous.Envelope) (*nervous.Envelope, error) {
+	stored, _, err := c.PublishDetailed(envelope)
+	return stored, err
+}
+
+// PublishDetailed publishes and also returns the server's trust result when
+// the envelope carried signed trust statements (nil otherwise).
+func (c *Client) PublishDetailed(envelope *nervous.Envelope) (*nervous.Envelope, *nervous.TrustResult, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed {
-		return nil, io.EOF
+		return nil, nil, io.EOF
 	}
 	c.seq++
 	if err := c.send(Frame{Type: publishFrame, Envelope: envelope, Seq: c.seq}); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	resp, err := c.reply(publishOKFrame)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return resp.Stored, nil
+	return resp.Stored, resp.Trust, nil
 }
 
 // Subscribe registers the node's own subscriber with scopes.

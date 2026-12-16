@@ -154,6 +154,14 @@ type Node struct {
 	RegisteredAt time.Time    `json:"registered_at"`
 	RevokedAt    time.Time    `json:"revoked_at,omitempty"`
 	Note         string       `json:"note,omitempty"`
+	// H3 signed-trust state. All optional so pre-H3 registries load unchanged.
+	PreviousKeyID    string    `json:"previous_key_id,omitempty"`
+	PreviousKeyUntil time.Time `json:"previous_key_until,omitempty"`
+	Endpoint         string    `json:"endpoint,omitempty"`
+	AnnouncedAt      time.Time `json:"announced_at,omitempty"`
+	IntroducedBy     []string  `json:"introduced_by,omitempty"`
+	TrustUpdatedAt   time.Time `json:"trust_updated_at,omitempty"`
+	LastStatementID  string    `json:"last_statement_id,omitempty"`
 }
 
 // Subscription is a bounded, scoped delivery target. Topics and Visibilities

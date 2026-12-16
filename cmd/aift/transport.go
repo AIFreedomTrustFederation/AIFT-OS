@@ -27,10 +27,19 @@ Usage:
   aift transport dial --addr ADDR --node ID --cert PATH --key PATH --peer-key-id HEX ACTION [flags]
       ACTION: hello | publish --envelope FILE | subscribe [--topic T]... [--visibility V]...
               | deliver | fetch --id ID | ack --id ID | receive [--limit N] [--ack]
+  aift transport sign --node ID --cert PATH --key PATH --kind KIND --statement FILE [--out FILE]
+      KIND: announcement | introduction | rotation | revocation
 
 Pinned trust (no CA): each node runs "keygen" locally (its private key never
 leaves its directory), exchanges only the printed key_id, and peers register it
 with "aift nervous node register --key-id". Dialers pin the server key id.
+
+Signed trust (H3): operators pin only the trust roots (nodes registered with the
+"introducer" capability). New nodes are admitted when an envelope with contract
+aift.trust.statement carries introductions signed by at least the local
+"aift nervous trust-policy --introduction-threshold N" introducers. Rotations
+(signed by old and new key), revocations and announcements travel the same way;
+each receiving server verifies signatures against its own registry.
 
 Enroll a node, register it with "aift nervous node register --key-id <fingerprint>",
 then serve. Clients dial with the same CA and their enrolled certificate.
@@ -112,6 +121,8 @@ func runTransport(args []string) error {
 		return runTransportKeygen(args[1:])
 	case "dial":
 		return runTransportDial(args[1:])
+	case "sign":
+		return runTransportSign(args[1:])
 	case "serve":
 		fs := flag.NewFlagSet("transport serve", flag.ContinueOnError)
 		trust := fs.String("trust", "ca", "client trust mode: ca or pinned")

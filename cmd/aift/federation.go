@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"flag"
 	"fmt"
 	"net/http"
@@ -20,7 +21,7 @@ import (
 const federationUsage = `Run the authenticated transport and read-only Observatory under one store owner.
 
 Usage:
-  aift federation serve --store DIR --ca DIR --cert PATH --key PATH --addr ADDR \
+  aift federation serve [--trust ca|pinned] --store DIR [--ca DIR] --cert PATH --key PATH --addr ADDR \
     --observatory-addr ADDR [--crl DIR] [--policy-seconds 86400] [--public-only] \
     [--operator-token-env VAR] [--public-token-env VAR] [--workspace-token-env VAR]
 
@@ -37,7 +38,8 @@ func runFederation(args []string) error {
 	}
 	fs := flag.NewFlagSet("federation serve", flag.ContinueOnError)
 	storeDir := fs.String("store", "", "nervous store directory (required)")
-	caDir := fs.String("ca", "", "CA directory (required)")
+	trust := fs.String("trust", "ca", "client trust mode: ca or pinned")
+	caDir := fs.String("ca", "", "CA directory (required with --trust ca)")
 	certPath := fs.String("cert", "", "server certificate PEM (required)")
 	keyPath := fs.String("key", "", "server private key PEM (required)")
 	addr := fs.String("addr", "127.0.0.1:8443", "transport listen address")
@@ -51,8 +53,20 @@ func runFederation(args []string) error {
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
-	if *storeDir == "" || *caDir == "" || *certPath == "" || *keyPath == "" {
-		return fmt.Errorf("federation serve: --store, --ca, --cert and --key are required")
+	if *storeDir == "" || *certPath == "" || *keyPath == "" {
+		return fmt.Errorf("federation serve: --store, --cert and --key are required")
+	}
+	switch *trust {
+	case "ca":
+		if *caDir == "" {
+			return fmt.Errorf("federation serve: --ca is required with --trust ca")
+		}
+	case "pinned":
+		if *caDir != "" {
+			return fmt.Errorf("federation serve: --ca cannot be combined with --trust pinned")
+		}
+	default:
+		return fmt.Errorf("federation serve: --trust must be ca or pinned")
 	}
 	operatorToken := os.Getenv(*operatorTokenEnv)
 	publicToken := os.Getenv(*publicTokenEnv)
@@ -61,9 +75,13 @@ func runFederation(args []string) error {
 		return fmt.Errorf("federation serve: set %s or use --public-only", *operatorTokenEnv)
 	}
 
-	ca, err := transport.LoadCA(*caDir)
-	if err != nil {
-		return err
+	var caCert *x509.Certificate
+	if *trust == "ca" {
+		ca, err := transport.LoadCA(*caDir)
+		if err != nil {
+			return err
+		}
+		caCert = ca.Cert
 	}
 	serverCert, err := tls.LoadX509KeyPair(*certPath, *keyPath)
 	if err != nil {
@@ -74,11 +92,12 @@ func runFederation(args []string) error {
 		return err
 	}
 	cfg := transport.Config{
-		Store:         store,
-		Addr:          *addr,
-		CACert:        ca.Cert,
-		Server:        serverCert,
-		MaxFrameBytes: 512 << 10,
+		Store:            store,
+		Addr:             *addr,
+		CACert:           caCert,
+		PinnedIdentities: *trust == "pinned",
+		Server:           serverCert,
+		MaxFrameBytes:    512 << 10,
 	}
 	if *crlDir != "" {
 		cfg.RevocationPath = filepath.Join(*crlDir, "revoked.json")
@@ -122,6 +141,7 @@ func runFederation(args []string) error {
 		"observatory_addr":        *obsAddr,
 		"store":                   *storeDir,
 		"observatory_public_only": fmt.Sprint(*publicOnly),
+		"trust":                   *trust,
 	})
 	select {
 	case err := <-errCh:
