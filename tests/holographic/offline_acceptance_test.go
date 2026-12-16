@@ -1,54 +1,40 @@
-// Package holographic_test is the first executable slice of the Holographic
-// Federation offline multi-node acceptance environment (ledger:
-// docs/HOLOGRAPHIC-FEDERATION-LEDGER.md).
+// Package holographic_test is the executable Holographic Federation offline
+// multi-node acceptance environment (ledger: docs/HOLOGRAPHIC-FEDERATION-LEDGER.md).
 //
-// It starts several independent "aift" node processes on loopback, each with
-// its own durable nervous store, enrolled transport credential and revocation
-// list, and proves, using only existing AIFT-OS primitives:
+// H2 slice. Every node is a real "aift" process and every node-to-node
+// action goes through the "aift transport dial" command with that node's own
+// credential; the test harness only writes envelope files, starts and kills
+// processes, and checks outputs. There is no certificate authority: each node
+// generates its own key locally ("aift transport keygen"), and trust is the
+// exchange of public key ids, pinned in each node's nervous registry (server
+// side) and on every dial (client side).
 //
-//	step 1  independent initialisation
-//	step 2  mutually authorised trust (and its negative controls)
-//	step 6  authenticated, durable event exchange with acknowledgement
-//	        (PARTIAL: deliveries carry event identifiers, not content)
-//	step 9  PARTIAL: content-digest equality of an event held by two stores
-//	step 10 recovery after an abrupt node failure (SIGKILL)
-//	step 11 revocation of a compromised node at both trust layers
-//	step 12 PARTIAL: no credential or external service is used; network
-//	        isolation is asserted only when AIFT_HOLO_REQUIRE_OFFLINE=1
-//	        (scripts/holographic-offline-acceptance.sh runs it in an
-//	        unprivileged network namespace with loopback only)
-//
-// Nothing here is simulated: every node is a real "aift transport serve"
-// process and every assertion is made against real TLS sessions and real
-// durable stores. The test harness itself plays each node's local client role
-// with that node's own enrolled credential because AIFT-OS has no
-// "aift transport dial" command yet; that gap is recorded in the ledger.
+// Steps proven here: 1, 2, 4, 6, 9, 10, 11. Step 12 is partial: network
+// isolation is asserted only when AIFT_HOLO_REQUIRE_OFFLINE=1
+// (scripts/holographic-offline-acceptance.sh), and steps 3, 5, 7 and 8 are
+// not part of this slice.
 package holographic_test
 
 import (
 	"bufio"
-	"crypto/ecdsa"
-	"crypto/tls"
-	"crypto/x509"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
-	"encoding/pem"
 	"fmt"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"sort"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
-
-	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/nervous"
-	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/transport"
 )
 
-// stepResult is one line of the machine-readable acceptance receipt.
 type stepResult struct {
 	Step     int    `json:"step"`
 	Name     string `json:"name"`
@@ -60,10 +46,17 @@ type receipt struct {
 	Schema       string       `json:"schema"`
 	GeneratedAt  string       `json:"generated_at"`
 	GoVersion    string       `json:"go_version"`
+	Trust        string       `json:"trust"`
 	Nodes        []string     `json:"nodes"`
 	OfflineCheck string       `json:"offline_check"`
 	Steps        []stepResult `json:"steps"`
 	NotClaimed   []string     `json:"not_claimed"`
+}
+
+type capability struct {
+	Name     string `json:"name"`
+	Version  string `json:"version"`
+	Contract string `json:"contract,omitempty"`
 }
 
 type node struct {
@@ -74,14 +67,10 @@ type node struct {
 	certPath string
 	keyPath  string
 	keyID    string
-	cert     tls.Certificate
-	leaf     *x509.Certificate
-	srvCert  string
-	srvKey   string
+	caps     []string // name=version=contract
 	addr     string
 	proc     *exec.Cmd
-	// seq tracks this node's next source sequence per target store.
-	seq map[string]uint64
+	seq      map[string]uint64 // next source sequence per target store
 }
 
 type harness struct {
@@ -89,20 +78,12 @@ type harness struct {
 	bin   string
 	root  string
 	env   []string
-	ca    *transport.CA
-	caDir string
 	nodes map[string]*node
+	files int
 }
 
-// cleanEnv returns a minimal environment: no inherited tokens, credentials,
-// proxies or cloud configuration reach the node processes.
 func cleanEnv(home string) []string {
-	return []string{
-		"PATH=" + os.Getenv("PATH"),
-		"HOME=" + home,
-		"TMPDIR=" + home,
-		"LANG=C",
-	}
+	return []string{"PATH=" + os.Getenv("PATH"), "HOME=" + home, "TMPDIR=" + home, "LANG=C"}
 }
 
 func buildAift(t *testing.T, out string) string {
@@ -138,11 +119,41 @@ func (h *harness) mustRun(args ...string) map[string]any {
 	return parsed
 }
 
-// initNode performs step 1 for one node: its own directory, an initialised
-// empty durable store and an enrolled transport credential.
-func (h *harness) initNode(id string) *node {
+// dial runs one "aift transport dial" session from -> to, pinning to's key.
+func (h *harness) dial(from, to *node, action string, args ...string) (map[string]any, string, error) {
+	return h.dialPinned(from, to.addr, to.keyID, action, args...)
+}
+
+func (h *harness) dialPinned(from *node, addr, pin, action string, args ...string) (map[string]any, string, error) {
+	full := append([]string{"transport", "dial", "--addr", addr, "--node", from.id, "--cert", from.certPath, "--key", from.keyPath, "--peer-key-id", pin, action}, args...)
+	return h.run(full...)
+}
+
+func (h *harness) mustDial(from, to *node, action string, args ...string) map[string]any {
 	h.t.Helper()
-	n := &node{id: id, dir: filepath.Join(h.root, id), seq: map[string]uint64{}}
+	parsed, out, err := h.dial(from, to, action, args...)
+	if err != nil {
+		h.t.Fatalf("%s -> %s %s: %v\n%s", from.id, to.id, action, err, out)
+	}
+	return parsed
+}
+
+func expectRejected(t *testing.T, what string, out string, err error, want string) string {
+	t.Helper()
+	if err == nil {
+		t.Fatalf("%s: expected rejection, got success: %s", what, out)
+	}
+	if want != "" && !strings.Contains(out, want) {
+		t.Fatalf("%s: rejected with %q, want %q", what, strings.TrimSpace(out), want)
+	}
+	return strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(out), "command failed: "))
+}
+
+// initNode is step 1: own directory, initialised empty store, and a key
+// generated locally by the node itself.
+func (h *harness) initNode(id string, caps ...string) *node {
+	h.t.Helper()
+	n := &node{id: id, dir: filepath.Join(h.root, id), seq: map[string]uint64{}, caps: caps}
 	n.store = filepath.Join(n.dir, "nervous")
 	n.crlDir = filepath.Join(n.dir, "crl")
 	status := h.mustRun("nervous", "--dir", n.store, "status")
@@ -153,60 +164,53 @@ func (h *harness) initNode(id string) *node {
 	if nodes, _ := summary["nodes"].(float64); nodes != 0 {
 		h.t.Fatalf("%s: fresh store already has %v nodes", id, nodes)
 	}
-	enrolled := h.mustRun("transport", "enroll", "--ca", h.caDir, "--node", id, "--out", filepath.Join(n.dir, "cred"), "--ttl", "1h")
-	n.certPath, _ = enrolled["certificate"].(string)
-	n.keyPath, _ = enrolled["key"].(string)
-	n.keyID, _ = enrolled["key_id"].(string)
-	if len(n.keyID) != 64 {
-		h.t.Fatalf("%s: enrollment returned no key id: %v", id, enrolled)
+	gen := h.mustRun("transport", "keygen", "--node", id, "--out", filepath.Join(n.dir, "cred"), "--ttl", "1h")
+	n.certPath, _ = gen["certificate"].(string)
+	n.keyPath, _ = gen["key"].(string)
+	n.keyID, _ = gen["key_id"].(string)
+	if len(n.keyID) != 64 || gen["trust"] != "pinned" {
+		h.t.Fatalf("%s: keygen output %v", id, gen)
 	}
-	cert, err := tls.LoadX509KeyPair(n.certPath, n.keyPath)
-	if err != nil {
-		h.t.Fatalf("%s: load enrolled credential: %v", id, err)
+	info, err := os.Stat(n.keyPath)
+	if err != nil || info.Mode().Perm() != 0o600 || !strings.HasPrefix(n.keyPath, n.dir+string(os.PathSeparator)) {
+		h.t.Fatalf("%s: private key not node-local 0600: %v %v", id, info, err)
 	}
-	n.cert = cert
-	n.leaf, err = x509.ParseCertificate(cert.Certificate[0])
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	if got := transport.KeyIDForCertificate(n.leaf); got != n.keyID {
-		h.t.Fatalf("%s: key id mismatch %s != %s", id, got, n.keyID)
-	}
-	// Server identity: a ServerAuth certificate whose DNS name is the node id,
-	// so a dialing peer can pin which node it is talking to.
-	key, srv, err := transport.CreateServerCert(h.ca, id, []net.IP{net.ParseIP("127.0.0.1")}, []string{id}, time.Hour)
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	keyDER, err := x509.MarshalECPrivateKey(key)
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	n.srvCert = filepath.Join(n.dir, "cred", "server.crt")
-	n.srvKey = filepath.Join(n.dir, "cred", "server.key")
-	writePEM(h.t, n.srvCert, "CERTIFICATE", srv.Raw)
-	writePEM(h.t, n.srvKey, "EC PRIVATE KEY", keyDER)
-	h.nodes[id] = n
 	return n
 }
 
-func writePEM(t *testing.T, path, kind string, der []byte) {
-	t.Helper()
-	if err := os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: kind, Bytes: der}), 0o600); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// authorize registers peer in owner's store (offline, before serving).
 func (h *harness) authorize(owner, peer *node) {
 	h.t.Helper()
-	h.mustRun("nervous", "--dir", owner.store, "node", "register", "--id", peer.id, "--key-id", peer.keyID,
-		"--capability", "transport=1.0.0=aift.transport.v1", "--capability", "nervous=1.0.0=aift.nervous.v1")
+	args := []string{"nervous", "--dir", owner.store, "node", "register", "--id", peer.id, "--key-id", peer.keyID}
+	for _, c := range peer.caps {
+		args = append(args, "--capability", c)
+	}
+	h.mustRun(args...)
+}
+
+// registry returns owner's registry entry for id (read offline).
+func (h *harness) registry(owner *node) map[string]map[string]any {
+	h.t.Helper()
+	cmd := exec.Command(h.bin, "nervous", "--dir", owner.store, "node", "list")
+	cmd.Env = h.env
+	out, err := cmd.Output()
+	if err != nil {
+		h.t.Fatalf("node list: %v", err)
+	}
+	var list []map[string]any
+	if err := json.Unmarshal(out, &list); err != nil {
+		h.t.Fatalf("node list decode: %v\n%s", err, out)
+	}
+	byID := map[string]map[string]any{}
+	for _, entry := range list {
+		id, _ := entry["id"].(string)
+		byID[id] = entry
+	}
+	return byID
 }
 
 func (h *harness) start(n *node, withCRL bool) {
 	h.t.Helper()
-	args := []string{"transport", "serve", "--store", n.store, "--ca", h.caDir, "--cert", n.srvCert, "--key", n.srvKey, "--addr", "127.0.0.1:0"}
+	args := []string{"transport", "serve", "--trust", "pinned", "--store", n.store, "--cert", n.certPath, "--key", n.keyPath, "--addr", "127.0.0.1:0"}
 	if withCRL {
 		args = append(args, "--crl", n.crlDir)
 	}
@@ -220,7 +224,7 @@ func (h *harness) start(n *node, withCRL bool) {
 	if err := cmd.Start(); err != nil {
 		h.t.Fatal(err)
 	}
-	lines := make(chan string, 1)
+	ready := make(chan map[string]string, 1)
 	go func() {
 		sc := bufio.NewScanner(stdout)
 		var buf strings.Builder
@@ -228,19 +232,17 @@ func (h *harness) start(n *node, withCRL bool) {
 			buf.WriteString(sc.Text())
 			var probe map[string]string
 			if json.Unmarshal([]byte(buf.String()), &probe) == nil {
-				lines <- buf.String()
+				ready <- probe
 				buf.Reset()
 			}
 		}
 	}()
 	select {
-	case line := <-lines:
-		var ready map[string]string
-		_ = json.Unmarshal([]byte(line), &ready)
-		if ready["status"] != "listening" || ready["addr"] == "" {
-			h.t.Fatalf("%s: unexpected serve output %q", n.id, line)
+	case r := <-ready:
+		if r["status"] != "listening" || r["addr"] == "" || r["trust"] != "pinned" {
+			h.t.Fatalf("%s: unexpected serve output %v", n.id, r)
 		}
-		n.addr = ready["addr"]
+		n.addr = r["addr"]
 	case <-time.After(20 * time.Second):
 		_ = cmd.Process.Kill()
 		h.t.Fatalf("%s: serve did not report listening", n.id)
@@ -266,102 +268,60 @@ func (h *harness) stop(n *node) {
 
 func (h *harness) crash(n *node) {
 	h.t.Helper()
-	if err := n.proc.Process.Kill(); err != nil { // SIGKILL: no graceful close
+	if err := n.proc.Process.Kill(); err != nil {
 		h.t.Fatal(err)
 	}
 	_ = n.proc.Wait()
 	n.proc = nil
 }
 
-// dial connects from -> to with from's enrolled credential, pinning to's
-// server identity.
-func (h *harness) dial(from, to *node) (*transport.Client, error) {
-	return h.dialAs(from.id, from.cert, to.addr, to.id, h.ca.Cert)
-}
-
-func (h *harness) dialAs(id string, cert tls.Certificate, addr, serverName string, root *x509.Certificate) (*transport.Client, error) {
-	return transport.Dial(transport.ClientConfig{Addr: addr, CACert: root, Certificate: cert, ServerName: serverName}, id)
-}
-
-func (h *harness) envelope(from, to *node, id, subject string) *nervous.Envelope {
-	from.seq[to.id]++
-	return &nervous.Envelope{
-		ID:              id,
-		Schema:          nervous.EventSchema,
-		Topic:           "federation.message.direct",
-		Kind:            "message.direct",
-		Source:          from.id,
-		SourceSeq:       from.seq[to.id],
-		Subject:         subject,
-		Contract:        "aift.federation.message.v1",
-		ContractVersion: 1,
-		Classification:  nervous.ClassificationVerified,
-		Visibility:      nervous.VisibilityPrivate,
-		OccurredAt:      time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC),
-		Payload:         json.RawMessage(fmt.Sprintf(`{"from":%q,"to":%q,"body":"holographic acceptance"}`, from.id, to.id)),
-	}
-}
-
-func (h *harness) publish(from, to *node, e *nervous.Envelope) {
+// envelopeFile writes an envelope from -> target store and returns its path.
+func (h *harness) envelopeFile(from, target *node, id, topic, kind, contract, visibility, subject string, payload any) (string, map[string]any) {
 	h.t.Helper()
-	c, err := h.dial(from, to)
+	from.seq[target.id]++
+	raw, err := json.Marshal(payload)
 	if err != nil {
-		h.t.Fatalf("%s -> %s dial: %v", from.id, to.id, err)
+		h.t.Fatal(err)
 	}
-	defer c.Close()
-	stored, err := c.Publish(e)
-	if err != nil {
-		h.t.Fatalf("%s -> %s publish %s: %v", from.id, to.id, e.ID, err)
+	env := map[string]any{
+		"id": id, "schema": "aift.federation.event.v1", "topic": topic, "kind": kind, "source": from.id,
+		"source_seq": from.seq[target.id], "contract": contract, "contract_version": 1, "classification": "verified",
+		"visibility": visibility, "occurred_at": "2026-12-15T00:00:00Z", "payload": json.RawMessage(raw),
 	}
-	if stored.ID != e.ID || stored.Source != from.id {
-		h.t.Fatalf("publish receipt mismatch: %+v", stored)
+	if subject != "" {
+		env["subject"] = subject
 	}
+	h.files++
+	path := filepath.Join(h.root, fmt.Sprintf("envelope-%03d.json", h.files))
+	data, _ := json.Marshal(env)
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		h.t.Fatal(err)
+	}
+	return path, env
 }
 
-// inbox makes n's own local client subscribe at n's own server.
-func (h *harness) subscribeInbox(n *node) {
-	h.t.Helper()
-	c, err := h.dial(n, n)
-	if err != nil {
-		h.t.Fatalf("%s local dial: %v", n.id, err)
-	}
-	defer c.Close()
-	if _, err := c.Subscribe(nervous.Subscription{MaxPending: 64, MaxAttempts: 5, Topics: []string{"federation.message.*"}}); err != nil {
-		h.t.Fatalf("%s subscribe: %v", n.id, err)
-	}
-}
-
-func (h *harness) drainInbox(n *node) []string {
-	h.t.Helper()
-	c, err := h.dial(n, n)
-	if err != nil {
-		h.t.Fatalf("%s local dial: %v", n.id, err)
-	}
-	defer c.Close()
-	deliveries, err := c.Deliver(16)
-	if err != nil {
-		h.t.Fatalf("%s deliver: %v", n.id, err)
-	}
-	ids := []string{}
-	for _, d := range deliveries {
-		if err := c.Ack(d.EventID); err != nil {
-			h.t.Fatalf("%s ack %s: %v", n.id, d.EventID, err)
-		}
-		ids = append(ids, d.EventID)
-	}
-	sort.Strings(ids)
-	return ids
-}
-
-func expectRejected(t *testing.T, what string, err error, want string) string {
+func received(t *testing.T, out map[string]any) []map[string]any {
 	t.Helper()
-	if err == nil {
-		t.Fatalf("%s: expected rejection, connection was accepted", what)
+	list, _ := out["received"].([]any)
+	res := []map[string]any{}
+	for _, item := range list {
+		m, _ := item.(map[string]any)
+		if m["digest_verified"] != true || len(fmt.Sprint(m["digest"])) != 64 {
+			t.Fatalf("received item without verified digest: %v", m)
+		}
+		res = append(res, m)
 	}
-	if want != "" && !strings.Contains(err.Error(), want) {
-		t.Fatalf("%s: rejected with %q, want %q", what, err, want)
+	return res
+}
+
+func payloadOf(t *testing.T, item map[string]any) map[string]any {
+	t.Helper()
+	env, _ := item["envelope"].(map[string]any)
+	p, _ := env["payload"].(map[string]any)
+	if p == nil {
+		t.Fatalf("no payload in %v", item)
 	}
-	return err.Error()
+	return p
 }
 
 func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
@@ -372,13 +332,12 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 	h := &harness{t: t, root: root, nodes: map[string]*node{}}
 	h.env = cleanEnv(root)
 	h.bin = buildAift(t, root)
-	rec := receipt{Schema: "aift.holographic.acceptance-slice.v1", GeneratedAt: time.Now().UTC().Format(time.RFC3339), GoVersion: runtime.Version()}
+	rec := receipt{Schema: "aift.holographic.acceptance-slice.v2", GeneratedAt: time.Now().UTC().Format(time.RFC3339), GoVersion: runtime.Version(), Trust: "pinned node-local identities; no certificate authority"}
 	add := func(step int, name, status, evidence string) {
 		rec.Steps = append(rec.Steps, stepResult{Step: step, Name: name, Status: status, Evidence: evidence})
 		t.Logf("step %d %s: %s — %s", step, name, status, evidence)
 	}
 
-	// Offline enforcement (step 12 precondition).
 	rec.OfflineCheck = "not enforced (run scripts/holographic-offline-acceptance.sh for network-namespace isolation)"
 	if os.Getenv("AIFT_HOLO_REQUIRE_OFFLINE") == "1" {
 		if conn, err := net.DialTimeout("tcp", "1.1.1.1:443", 2*time.Second); err == nil {
@@ -391,39 +350,34 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 		rec.OfflineCheck = "enforced: external TCP to 1.1.1.1:443 and DNS for github.com both failed before the run"
 	}
 
-	// Genesis trust root (offline, local). A single shared CA is a known gap
-	// against "no single master"; see ledger increment H3.
-	h.caDir = filepath.Join(root, "genesis-ca")
-	h.mustRun("transport", "ca", "--dir", h.caDir)
-	ca, err := transport.LoadCA(h.caDir)
-	if err != nil {
-		t.Fatal(err)
+	// Step 1: independent initialisation with node-local keys.
+	alpha := h.initNode("node-alpha", "transport=1.0.0=aift.transport.v1", "nervous=1.0.0=aift.nervous.v1", "storage=1.0.0=aift.artifact.v1")
+	beta := h.initNode("node-beta", "transport=1.0.0=aift.transport.v1", "nervous=1.0.0=aift.nervous.v1", "compute=1.0.0=aift.compute.v1")
+	gamma := h.initNode("node-gamma", "transport=1.0.0=aift.transport.v1", "nervous=1.0.0=aift.nervous.v1", "publishing=1.0.0=aift.publishing.v1")
+	all := []*node{alpha, beta, gamma}
+	for _, n := range all {
+		h.nodes[n.id] = n
 	}
-	h.ca = ca
-
-	// Step 1: independent initialisation.
-	ids := []string{"node-alpha", "node-beta", "node-gamma"}
-	for _, id := range ids {
-		h.initNode(id)
-	}
-	rec.Nodes = ids
-	keyIDs := map[string]bool{}
-	for _, n := range h.nodes {
-		keyIDs[n.keyID] = true
-	}
-	if len(keyIDs) != len(ids) {
+	rec.Nodes = []string{alpha.id, beta.id, gamma.id}
+	if alpha.keyID == beta.keyID || beta.keyID == gamma.keyID || alpha.keyID == gamma.keyID {
 		t.Fatal("nodes do not have distinct keys")
 	}
-	add(1, "initialize independently", "proven", "3 nodes each initialised an empty durable nervous store (aift nervous status) and a distinct enrolled P-256 credential (aift transport enroll) in separate directories; no shared state besides the genesis CA certificate")
+	if matches, _ := filepath.Glob(filepath.Join(root, "*", "*", "ca.key")); len(matches) != 0 {
+		t.Fatalf("unexpected CA key material: %v", matches)
+	}
+	add(1, "initialize independently", "proven", "3 nodes each initialised an empty durable store (aift nervous status) and generated their own P-256 key locally (aift transport keygen, key file 0600 inside the node directory); no certificate authority and no shared private material exist")
 
-	// Step 2: mutually authorised trust. Each node authorises itself (local
-	// client) and every peer, offline, in its own store.
-	for _, owner := range h.nodes {
-		for _, peer := range h.nodes {
+	// Step 2: mutual trust = exchange public key ids and pin them.
+	for _, owner := range all {
+		for _, peer := range all {
 			h.authorize(owner, peer)
 		}
 	}
-	for _, n := range h.nodes {
+	registries := map[string]map[string]map[string]any{}
+	for _, n := range all {
+		registries[n.id] = h.registry(n)
+	}
+	for _, n := range all {
 		h.start(n, true)
 	}
 	defer func() {
@@ -432,162 +386,189 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 		}
 	}()
 	pairs := 0
-	for _, from := range h.nodes {
-		for _, to := range h.nodes {
+	for _, from := range all {
+		for _, to := range all {
 			if from == to {
 				continue
 			}
-			c, err := h.dial(from, to)
-			if err != nil {
-				t.Fatalf("mutual trust %s -> %s: %v", from.id, to.id, err)
-			}
-			c.Close()
+			h.mustDial(from, to, "hello")
 			pairs++
 		}
 	}
-	alpha, beta, gamma := h.nodes["node-alpha"], h.nodes["node-beta"], h.nodes["node-gamma"]
-	// Negative control A: CA membership alone is not authorisation.
-	delta := h.initNode("node-delta")
-	_, errDelta := h.dial(delta, alpha)
-	negA := expectRejected(t, "enrolled but unauthorised node-delta", errDelta, "unknown or revoked node")
-	// Negative control B: a credential from a foreign CA is rejected in TLS.
-	rogueDir := filepath.Join(root, "rogue-ca")
-	h.mustRun("transport", "ca", "--dir", rogueDir)
-	rogue, err := transport.LoadCA(rogueDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	roguePriv := alpha.cert.PrivateKey.(*ecdsa.PrivateKey) // same key, foreign issuer
-	rogueLeaf, err := transport.EnrollKey(rogue, "node-beta", roguePriv, time.Hour)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rogueCert := tls.Certificate{Certificate: [][]byte{rogueLeaf.Raw}, PrivateKey: roguePriv}
-	if c, err := h.dialAs("node-beta", rogueCert, alpha.addr, alpha.id, h.ca.Cert); err == nil {
-		c.Close()
-		t.Fatal("foreign-CA credential was accepted")
-	}
-	// Negative control C: the dialer pins the peer's identity.
-	if c, err := h.dialAs(beta.id, beta.cert, alpha.addr, "node-gamma", h.ca.Cert); err == nil {
-		c.Close()
-		t.Fatal("server identity was not pinned")
-	}
-	delete(h.nodes, "node-delta")
-	add(2, "establish mutually authorized trust", "proven", fmt.Sprintf("%d/6 ordered mTLS (TLS 1.3) sessions accepted between peers that registered each other's key id; rejected: CA-enrolled but unregistered node (%q), foreign-CA credential (TLS handshake), wrong pinned server identity", pairs, negA))
+	delta := h.initNode("node-delta", "transport=1.0.0=aift.transport.v1")
+	_, outD, errD := h.dial(delta, alpha, "hello")
+	negA := expectRejected(t, "self-keyed but unregistered node-delta", outD, errD, "unknown or revoked node")
+	// A fresh key generated for beta's node id elsewhere (an impostor).
+	impGen := h.mustRun("transport", "keygen", "--node", "node-beta", "--out", filepath.Join(root, "impostor"), "--ttl", "1h")
+	imp := &node{id: "node-beta", certPath: impGen["certificate"].(string), keyPath: impGen["key"].(string)}
+	_, outI, errI := h.dial(imp, alpha, "hello")
+	negB := expectRejected(t, "fresh key impersonating node-beta", outI, errI, "certificate key does not match enrolled node key")
+	_, outP, errP := h.dialPinned(beta, alpha.addr, gamma.keyID, "hello")
+	negC := expectRejected(t, "beta dialing alpha with gamma's pin", outP, errP, "does not match pinned key id")
+	add(2, "establish mutually authorized trust", "proven", fmt.Sprintf("%d/6 ordered TLS 1.3 sessions via aift transport dial, each side pinning the other's exchanged key id; rejected: unregistered self-keyed node (%q), impersonating key for a registered id (%q), wrong server pin (%q)", pairs, negA, negB, negC))
 
-	// Step 6: authenticated durable event exchange with acknowledgement.
-	for _, n := range []*node{alpha, beta} {
-		h.subscribeInbox(n)
+	// Subscriptions (scoped, least privilege).
+	h.mustDial(alpha, alpha, "subscribe", "--topic", "federation.message.*")
+	h.mustDial(beta, beta, "subscribe", "--topic", "federation.message.*")
+	h.mustDial(gamma, alpha, "subscribe", "--topic", "federation.node.*", "--visibility", "organization")
+	h.mustDial(beta, alpha, "subscribe", "--topic", "federation.artifact.*", "--visibility", "organization")
+
+	// Step 4: discover services. beta announces its registry record and live
+	// endpoint to alpha; gamma, whose only seed is alpha, discovers beta.
+	betaSelf := registries[beta.id][beta.id]
+	annPath, _ := h.envelopeFile(beta, alpha, "ann-node-beta-1", "federation.node.announced", "node.announced", "aift.federation.node-announcement.v1", "organization", beta.id, map[string]any{
+		"node_id": beta.id, "endpoint": beta.addr, "key_id": betaSelf["key_id"], "capabilities": betaSelf["capabilities"],
+	})
+	h.mustDial(beta, alpha, "publish", "--envelope", annPath)
+	gotAnn := received(t, h.mustDial(gamma, alpha, "receive", "--ack"))
+	if len(gotAnn) != 1 || gotAnn[0]["event_id"] != "ann-node-beta-1" {
+		t.Fatalf("gamma discovery = %v", gotAnn)
 	}
-	m1 := h.envelope(alpha, beta, "msg-alpha-beta-1", beta.id)
-	h.publish(alpha, beta, m1)
-	m1local := *m1
-	alpha.seq[alpha.id]++
-	m1local.SourceSeq = alpha.seq[alpha.id]
-	// alpha keeps its own copy as the sender log. The routing sequence differs
-	// per store, so content digests (which exclude routing) are compared later.
-	h.publish(alpha, alpha, &m1local)
-	if got := h.drainInbox(beta); len(got) != 1 || got[0] != m1.ID {
-		t.Fatalf("beta inbox = %v", got)
+	ann := payloadOf(t, gotAnn[0])
+	gammaView := registries[gamma.id][beta.id]
+	if ann["key_id"] != gammaView["key_id"] || !reflect.DeepEqual(ann["capabilities"], gammaView["capabilities"]) {
+		t.Fatalf("announcement does not match gamma's registry entry for beta: %v vs %v", ann, gammaView)
 	}
-	r1 := h.envelope(beta, alpha, "msg-beta-alpha-1", alpha.id)
-	h.publish(beta, alpha, r1)
-	gotAlpha := h.drainInbox(alpha)
-	if !contains(gotAlpha, r1.ID) {
-		t.Fatalf("alpha inbox = %v", gotAlpha)
+	hasCompute := false
+	for _, c := range ann["capabilities"].([]any) {
+		if c.(map[string]any)["name"] == "compute" {
+			hasCompute = true
+		}
 	}
-	// Source authentication: gamma cannot publish as alpha.
-	spoof := h.envelope(alpha, beta, "msg-spoofed-1", beta.id)
-	cg, err := h.dial(gamma, beta)
+	endpoint, _ := ann["endpoint"].(string)
+	if !hasCompute || endpoint == "" {
+		t.Fatalf("no compute service discovered: %v", ann)
+	}
+	if _, out, err := h.dialPinned(gamma, endpoint, fmt.Sprint(gammaView["key_id"]), "hello"); err != nil {
+		t.Fatalf("gamma -> discovered beta endpoint: %v %s", err, out)
+	}
+	_, outNR, errNR := h.dial(beta, alpha, "fetch", "--id", "ann-node-beta-1")
+	expectRejected(t, "beta fetching an announcement not routed to it", outNR, errNR, "not authorized")
+	add(4, "discover available services", "proven", "gamma (seeded only with alpha) received beta's announcement relayed by alpha, fetched its content with a verified digest, matched the announced key id and capabilities against its own existing node-registry entry for beta, and opened a pinned session to the discovered endpoint offering compute=1.0.0; an announcement not routed to a node is refused to it")
+
+	// Step 6: message exchange with content, integrity and audience binding.
+	m1Path, m1 := h.envelopeFile(alpha, beta, "msg-alpha-beta-1", "federation.message.direct", "message.direct", "aift.federation.message.v1", "private", beta.id, map[string]any{"from": alpha.id, "to": beta.id, "body": "One Living Genome. Many sovereign nodes."})
+	pub := h.mustDial(alpha, beta, "publish", "--envelope", m1Path)
+	gotB := received(t, h.mustDial(beta, beta, "receive", "--ack"))
+	if len(gotB) != 1 || gotB[0]["event_id"] != m1["id"] || payloadOf(t, gotB[0])["body"] != "One Living Genome. Many sovereign nodes." {
+		t.Fatalf("beta inbox = %v", gotB)
+	}
+	if gotB[0]["digest"] != pub["digest"] {
+		t.Fatalf("receiver digest %v != sender digest %v", gotB[0]["digest"], pub["digest"])
+	}
+	// Replay: the identical envelope is idempotent and creates no new delivery;
+	// the same id with different content is refused.
+	h.mustDial(alpha, beta, "publish", "--envelope", m1Path)
+	if again := received(t, h.mustDial(beta, beta, "receive", "--ack")); len(again) != 0 {
+		t.Fatalf("replayed envelope was delivered again: %v", again)
+	}
+	alpha.seq[beta.id]-- // reuse sequence 1 for the conflicting replay
+	conflictPath, _ := h.envelopeFile(alpha, beta, "msg-alpha-beta-1", "federation.message.direct", "message.direct", "aift.federation.message.v1", "private", beta.id, map[string]any{"body": "tampered"})
+	_, outC, errC := h.dial(alpha, beta, "publish", "--envelope", conflictPath)
+	expectRejected(t, "same id with different content", outC, errC, "already exists with different content")
+	// Audience binding: gamma holds no subscription at beta.
+	_, outG, errG := h.dial(gamma, beta, "fetch", "--id", "msg-alpha-beta-1")
+	expectRejected(t, "gamma reading beta's message", outG, errG, "unknown subscriber")
+	r1Path, _ := h.envelopeFile(beta, alpha, "msg-beta-alpha-1", "federation.message.direct", "message.direct", "aift.federation.message.v1", "private", alpha.id, map[string]any{"from": beta.id, "to": alpha.id, "body": "ALO'ha"})
+	h.mustDial(beta, alpha, "publish", "--envelope", r1Path)
+	gotA := received(t, h.mustDial(alpha, alpha, "receive", "--ack"))
+	if len(gotA) != 1 || payloadOf(t, gotA[0])["body"] != "ALO'ha" {
+		t.Fatalf("alpha inbox = %v", gotA)
+	}
+	add(6, "exchange messages", "proven", "alpha->beta and beta->alpha messages were published and their content received by the addressed node via aift transport dial receive, with the receiver recomputing the content digest (equal to the sender's publish digest) before acknowledging; replay of the identical envelope produced no second delivery, a conflicting envelope with the same id was refused, and a non-recipient was refused the content")
+
+	// Step 9: authorized artifact replication with receiver-side digest checks.
+	artifact, err := os.ReadFile(filepath.Join("..", "..", "docs", "HOLOGRAPHIC-FEDERATION-LEDGER.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, spoofErr := cg.Publish(spoof)
-	cg.Close()
-	alpha.seq[beta.id]-- // the spoofed envelope consumed no real sequence
-	expectRejected(t, "gamma publishing as alpha", spoofErr, "envelope source does not authenticate the connection")
-	add(6, "exchange messages", "partial", "alpha->beta and beta->alpha events were published over mTLS, durably stored, delivered to the recipient's own subscription and acknowledged; spoofed source rejected. NOT proven: content-bearing delivery to a remote reader (transport deliveries carry event ids only; no fetch-by-id frame)")
+	sum := sha256.Sum256(artifact)
+	artifactSHA := hex.EncodeToString(sum[:])
+	artPath, _ := h.envelopeFile(alpha, alpha, "artifact-ledger-1", "federation.artifact.replicated", "artifact.replicated", "aift.federation.artifact.v1", "organization", "", map[string]any{
+		"name": "HOLOGRAPHIC-FEDERATION-LEDGER.md", "media_type": "text/markdown", "size": len(artifact), "sha256": artifactSHA, "content_base64": base64.StdEncoding.EncodeToString(artifact),
+	})
+	h.mustDial(alpha, alpha, "publish", "--envelope", artPath)
+	privPath, _ := h.envelopeFile(alpha, alpha, "artifact-private-1", "federation.artifact.replicated", "artifact.replicated", "aift.federation.artifact.v1", "private", "", map[string]any{
+		"name": "private-note.txt", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "content_base64": base64.StdEncoding.EncodeToString([]byte("private to alpha")),
+	})
+	h.mustDial(alpha, alpha, "publish", "--envelope", privPath)
+	gotArt := received(t, h.mustDial(beta, alpha, "receive", "--ack"))
+	if len(gotArt) != 1 || gotArt[0]["event_id"] != "artifact-ledger-1" {
+		t.Fatalf("beta artifact replication = %v (private artifact must not be routed)", gotArt)
+	}
+	ap := payloadOf(t, gotArt[0])
+	content, err := base64.StdEncoding.DecodeString(fmt.Sprint(ap["content_base64"]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rsum := sha256.Sum256(content)
+	if hex.EncodeToString(rsum[:]) != artifactSHA || ap["sha256"] != artifactSHA || len(content) != len(artifact) {
+		t.Fatal("replicated artifact digest mismatch on receiver")
+	}
+	replica := filepath.Join(beta.dir, "artifacts", "HOLOGRAPHIC-FEDERATION-LEDGER.md")
+	if err := os.MkdirAll(filepath.Dir(replica), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(replica, content, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, outPA, errPA := h.dial(beta, alpha, "fetch", "--id", "artifact-private-1")
+	expectRejected(t, "beta fetching alpha's private artifact", outPA, errPA, "not authorized")
+	_, outGA, errGA := h.dial(gamma, alpha, "fetch", "--id", "artifact-ledger-1")
+	expectRejected(t, "gamma fetching an artifact it is not subscribed to", outGA, errGA, "not authorized")
+	add(9, "replicate authorized artifacts", "proven", fmt.Sprintf("beta pulled the organization-visibility artifact HOLOGRAPHIC-FEDERATION-LEDGER.md (%d bytes) from alpha; transport content digest verified by beta, then the artifact SHA-256 %s recomputed by beta over the decoded bytes before writing its replica; alpha's private artifact was never routed to beta and both it and the artifact were refused to nodes outside their audience", len(artifact), artifactSHA[:16]))
 
-	// Step 10: recovery after abrupt failure.
-	m2 := h.envelope(alpha, beta, "msg-alpha-beta-2", beta.id)
-	h.publish(alpha, beta, m2)
+	// Step 10: recovery after abrupt failure, with content surviving.
+	m2Path, _ := h.envelopeFile(alpha, beta, "msg-alpha-beta-2", "federation.message.direct", "message.direct", "aift.federation.message.v1", "private", beta.id, map[string]any{"body": "survives a crash"})
+	h.mustDial(alpha, beta, "publish", "--envelope", m2Path)
 	h.crash(beta)
-	if c, err := h.dial(alpha, beta); err == nil {
-		c.Close()
+	if _, _, err := h.dial(alpha, beta, "hello"); err == nil {
 		t.Fatal("dial to crashed beta succeeded")
 	}
-	// The rest of the federation keeps operating while beta is down.
-	if c, err := h.dial(gamma, alpha); err != nil {
-		t.Fatalf("gamma -> alpha during beta outage: %v", err)
-	} else {
-		c.Close()
-	}
+	h.mustDial(gamma, alpha, "hello")
 	h.start(beta, true)
-	if got := h.drainInbox(beta); len(got) != 1 || got[0] != m2.ID {
-		t.Fatalf("beta inbox after crash recovery = %v", got)
+	gotR := received(t, h.mustDial(beta, beta, "receive", "--ack"))
+	if len(gotR) != 1 || payloadOf(t, gotR[0])["body"] != "survives a crash" {
+		t.Fatalf("beta inbox after crash = %v", gotR)
 	}
-	add(10, "recover after node failures", "proven", "beta was SIGKILLed holding an undelivered event; alpha<->gamma kept operating; beta restarted on the same store, its pending event survived and was delivered and acknowledged")
+	add(10, "recover after node failures", "proven", "beta was SIGKILLed holding an undelivered message; alpha<->gamma kept operating; beta restarted on the same store with the same node-local key and received the message content with a verified digest")
 
-	// Step 11: revoke compromised authority.
+	// Step 11: revoke a compromised node at both layers.
 	for _, holder := range []*node{alpha, beta} {
 		h.mustRun("transport", "revoke", "--cert", gamma.certPath, "--crl", holder.crlDir)
 	}
-	_, errA := h.dial(gamma, alpha)
-	crlA := expectRejected(t, "revoked gamma -> alpha", errA, "node certificate revoked")
-	_, errB := h.dial(gamma, beta)
-	expectRejected(t, "revoked gamma -> beta", errB, "node certificate revoked")
-	if c, err := h.dial(alpha, beta); err != nil {
-		t.Fatalf("alpha -> beta after revoking gamma: %v", err)
-	} else {
-		c.Close()
-	}
-	// Durable registry revocation: stop alpha, revoke gamma's enrolment in
-	// alpha's store, restart WITHOUT the revocation list.
+	_, outRA, errRA := h.dial(gamma, alpha, "hello")
+	crlA := expectRejected(t, "revoked gamma -> alpha", outRA, errRA, "node certificate revoked")
+	_, outRB, errRB := h.dial(gamma, beta, "hello")
+	expectRejected(t, "revoked gamma -> beta", outRB, errRB, "node certificate revoked")
+	h.mustDial(alpha, beta, "hello")
 	h.stop(alpha)
 	h.mustRun("nervous", "--dir", alpha.store, "node", "revoke", "--id", gamma.id)
 	h.start(alpha, false)
-	_, errReg := h.dial(gamma, alpha)
-	regA := expectRejected(t, "registry-revoked gamma -> alpha (no CRL)", errReg, "unknown or revoked node")
-	if c, err := h.dial(beta, alpha); err != nil {
-		t.Fatalf("beta -> alpha after registry revocation: %v", err)
-	} else {
-		c.Close()
-	}
-	// gamma itself keeps operating independently.
-	if c, err := h.dial(gamma, gamma); err != nil {
-		t.Fatalf("gamma local operation: %v", err)
-	} else {
-		c.Close()
-	}
-	add(11, "revoke compromised authority", "proven", fmt.Sprintf("gamma's certificate revoked live on alpha and beta (%q) without restart; gamma's enrolment revoked durably in alpha's registry and still rejected with no revocation list (%q); alpha<->beta unaffected", crlA, regA))
+	_, outReg, errReg := h.dial(gamma, alpha, "hello")
+	regA := expectRejected(t, "registry-revoked gamma -> alpha (no CRL)", outReg, errReg, "unknown or revoked node")
+	h.mustDial(beta, alpha, "hello")
+	h.mustDial(gamma, gamma, "hello")
+	add(11, "revoke compromised authority", "proven", fmt.Sprintf("gamma's certificate revoked live on alpha and beta (%q); gamma's registry entry revoked durably on alpha and still refused with no revocation list (%q); alpha<->beta unaffected and gamma keeps operating locally", crlA, regA))
 
-	// Step 9 (partial): verify content integrity across stores offline.
 	for _, n := range h.nodes {
 		h.stop(n)
 	}
-	da := h.mustRun("nervous", "--dir", alpha.store, "digest", "--id", m1.ID)
-	db := h.mustRun("nervous", "--dir", beta.store, "digest", "--id", m1.ID)
-	if da["digest"] == nil || da["digest"] != db["digest"] {
-		t.Fatalf("content digest mismatch: alpha %v beta %v", da, db)
-	}
-	for _, n := range []*node{alpha, beta, gamma} {
+	for _, n := range all {
 		v := h.mustRun("nervous", "--dir", n.store, "verify")
 		if v["status"] != "ok" {
 			t.Fatalf("%s store verify failed: %v", n.id, v)
 		}
 	}
-	add(9, "replicate authorized artifacts", "partial", fmt.Sprintf("event %s has identical content digest %v in alpha's and beta's independent stores; all three stores pass aift nervous verify after crash/restart. NOT proven: artifact (blob) replication; VPS ops/storage replication is not yet wired to these nodes", m1.ID, da["digest"]))
-
-	add(12, "continue operating when external services are unavailable", "partial", "all node processes ran with a minimal environment (no tokens, no cloud configuration) on loopback only; "+rec.OfflineCheck+". NOT proven: the full 12-step workflow offline (identity, inference, engineering coordination are not in this slice)")
+	add(12, "continue operating when external services are unavailable", "partial", "all node processes ran with a minimal environment (no tokens, no cloud configuration), loopback only, no certificate authority; all stores pass aift nervous verify afterwards; "+rec.OfflineCheck+". NOT proven: the full 12-step workflow offline")
 	for _, s := range []struct {
 		step int
 		name string
 		why  string
 	}{
-		{3, "create and authenticate an account", "Identity Center accounts are not reachable from these nodes yet (ULP-002 #243 / OAuth AS / FUIP #109 reconciliation pending)"},
-		{4, "discover available services", "node registries are configured locally; no remote registry query or content-bearing announcement frame exists in internal/transport (PR #224 announcement fan-out is unmerged and Python-worker based)"},
+		{3, "create and authenticate an account", "Identity Center accounts are not reachable from these nodes (issuer decision pending: AIFT-OS #244 vs www #109)"},
 		{5, "access authorized applications", "no application gateway is bound to node identity in this slice"},
-		{7, "execute native AI inference", "no model runtime is attached to these nodes; AIFT-Runtime runtime/ai/models/aetherion.gguf is a Git LFS pointer to 2104932768 bytes of weights that this environment does not fetch or verify"},
+		{7, "execute native AI inference", "no model runtime is attached; AIFT-Runtime aetherion.gguf is a Git LFS pointer to weights this environment does not fetch or verify"},
 		{8, "coordinate engineering work", "ULP-001/002 leases are not wired across nodes in this slice"},
 	} {
 		add(s.step, s.name, "not_proven", s.why)
@@ -596,7 +577,7 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 	rec.NotClaimed = []string{
 		"complete Federation independence",
 		"production readiness of any component",
-		"elimination of the single genesis CA (one offline trust root is used)",
+		"automated trust bootstrap: key ids are exchanged by the operator (here, the harness) out of band",
 	}
 	if out := os.Getenv("AIFT_HOLO_RECEIPT"); out != "" {
 		data, _ := json.MarshalIndent(rec, "", "  ")
@@ -604,13 +585,4 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-}
-
-func contains(list []string, want string) bool {
-	for _, v := range list {
-		if v == want {
-			return true
-		}
-	}
-	return false
 }

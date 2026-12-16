@@ -29,6 +29,8 @@ const (
 	ackOKFrame           = "ack_ok"
 	nackFrame            = "nack"
 	nackOKFrame          = "nack_ok"
+	fetchFrame           = "fetch"
+	fetchOKFrame         = "fetch_ok"
 	errorFrame           = "error"
 	byeFrame             = "bye"
 )
@@ -46,20 +48,26 @@ type Frame struct {
 	Delivery     *nervous.Delivery     `json:"delivery,omitempty"`
 	EventID      string                `json:"event_id,omitempty"`
 	Limit        int                   `json:"limit,omitempty"`
+	Digest       string                `json:"digest,omitempty"`
 	Error        string                `json:"error,omitempty"`
 	Seq          uint64                `json:"seq"`
 }
 
 // Config configures a nervous transport server. The server enforces mutual
-// TLS against CACert, requires the client certificate key to match the
-// enrolled node key, and checks the revocation file per connection.
+// TLS against CACert (or, with PinnedIdentities, accepts only a single
+// self-signed client certificate), requires the client certificate key to
+// match the enrolled node key, and checks the revocation file per connection.
 type Config struct {
-	Addr           string
-	StoreDir       string
-	CACert         *x509.Certificate
-	Server         tls.Certificate
-	RevocationPath string
-	MaxFrameBytes  int
+	Addr     string
+	StoreDir string
+	CACert   *x509.Certificate
+	// PinnedIdentities replaces CA chain verification with key pinning: the
+	// client presents its node-local self-signed certificate and is accepted
+	// only when its key id equals the key id registered for its node id.
+	PinnedIdentities bool
+	Server           tls.Certificate
+	RevocationPath   string
+	MaxFrameBytes    int
 	// Store optionally supplies an already-open store. When nil, Listen opens
 	// StoreDir and owns it; combined services share one store instead.
 	Store *nervous.Store
@@ -91,13 +99,27 @@ func Listen(cfg Config) (*Server, error) {
 	} else {
 		store = cfg.Store
 	}
-	pool := x509.NewCertPool()
-	pool.AddCert(cfg.CACert)
 	tlsConfig := &tls.Config{
 		Certificates: []tls.Certificate{cfg.Server},
-		ClientAuth:   tls.RequireAndVerifyClientCert,
-		ClientCAs:    pool,
 		MinVersion:   tls.VersionTLS13,
+	}
+	switch {
+	case cfg.PinnedIdentities:
+		tlsConfig.ClientAuth = tls.RequireAnyClientCert
+		tlsConfig.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
+			_, err := verifySelfSignedPeer(rawCerts, x509.ExtKeyUsageClientAuth, time.Now())
+			return err
+		}
+	case cfg.CACert != nil:
+		pool := x509.NewCertPool()
+		pool.AddCert(cfg.CACert)
+		tlsConfig.ClientAuth = tls.RequireAndVerifyClientCert
+		tlsConfig.ClientCAs = pool
+	default:
+		if ownsStore {
+			_ = store.Close()
+		}
+		return nil, fmt.Errorf("transport: server requires a CA certificate or pinned identities")
 	}
 	ln, err := tls.Listen("tcp", cfg.Addr, tlsConfig)
 	if err != nil {
@@ -248,6 +270,13 @@ func (s *Server) handle(raw net.Conn) {
 				continue
 			}
 			_ = writeFrame(tlsConn, Frame{Type: ackOKFrame, Seq: sess.seq})
+		case fetchFrame:
+			envelope, digest, err := s.store.FetchForSubscriber(nodeID, frame.EventID)
+			if err != nil {
+				_ = writeFrame(tlsConn, Frame{Type: errorFrame, Error: err.Error()})
+				continue
+			}
+			_ = writeFrame(tlsConn, Frame{Type: fetchOKFrame, Envelope: envelope, Digest: digest, Seq: sess.seq})
 		case nackFrame:
 			delivery, err := s.store.Nack(nodeID, frame.EventID, frame.Error, time.Now().UTC())
 			if err != nil {
@@ -271,6 +300,10 @@ type ClientConfig struct {
 	Certificate   tls.Certificate
 	ServerName    string
 	MaxFrameBytes int
+	// PinnedKeyID pins the server to an exact public key id. Without CACert
+	// the server must present a single self-signed certificate (pinned
+	// identities); with CACert the pin is checked in addition to the chain.
+	PinnedKeyID string
 }
 
 // Client is an authenticated session to a transport server.
@@ -289,13 +322,26 @@ func Dial(cfg ClientConfig, nodeID string) (*Client, error) {
 	if cfg.MaxFrameBytes == 0 {
 		cfg.MaxFrameBytes = defaultMaxFrameBytes
 	}
-	pool := x509.NewCertPool()
-	pool.AddCert(cfg.CACert)
 	tlsConfig := &tls.Config{
 		Certificates: []tls.Certificate{cfg.Certificate},
-		RootCAs:      pool,
 		ServerName:   cfg.ServerName,
 		MinVersion:   tls.VersionTLS13,
+	}
+	switch {
+	case cfg.CACert != nil:
+		pool := x509.NewCertPool()
+		pool.AddCert(cfg.CACert)
+		tlsConfig.RootCAs = pool
+		if cfg.PinnedKeyID != "" {
+			tlsConfig.VerifyPeerCertificate = pinnedServerVerifier(cfg.PinnedKeyID, false)
+		}
+	case cfg.PinnedKeyID != "":
+		// Chain verification is replaced, not skipped: the callback below
+		// requires a valid self-signed certificate whose key id equals the pin.
+		tlsConfig.InsecureSkipVerify = true
+		tlsConfig.VerifyPeerCertificate = pinnedServerVerifier(cfg.PinnedKeyID, true)
+	default:
+		return nil, ErrPinnedKeyRequired
 	}
 	conn, err := tls.Dial("tcp", cfg.Addr, tlsConfig)
 	if err != nil {
@@ -444,6 +490,32 @@ func (c *Client) Nack(eventID, reason string) (*nervous.Delivery, error) {
 		return nil, err
 	}
 	return resp.Delivery, nil
+}
+
+// Fetch returns the content of an event routed to the authenticated node.
+// The server releases content only to a subscriber the event was routed to;
+// the client recomputes the content digest and rejects any mismatch.
+func (c *Client) Fetch(eventID string) (*nervous.Envelope, string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return nil, "", io.EOF
+	}
+	c.seq++
+	if err := c.send(Frame{Type: fetchFrame, EventID: eventID, Seq: c.seq}); err != nil {
+		return nil, "", err
+	}
+	resp, err := c.reply(fetchOKFrame)
+	if err != nil {
+		return nil, "", err
+	}
+	if resp.Envelope == nil || resp.Envelope.ID != eventID {
+		return nil, "", fmt.Errorf("transport: fetch returned a different event")
+	}
+	if got := nervous.ContentDigest(*resp.Envelope); got != resp.Digest {
+		return nil, "", fmt.Errorf("transport: content digest mismatch for %s: computed %s, server %s", eventID, got, resp.Digest)
+	}
+	return resp.Envelope, resp.Digest, nil
 }
 
 func writeFrame(w io.Writer, frame Frame) error {

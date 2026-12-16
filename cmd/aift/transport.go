@@ -22,6 +22,15 @@ Usage:
   aift transport enroll --ca DIR --node ID --out DIR [--ttl DURATION]
   aift transport revoke --cert PATH --crl DIR
   aift transport serve --store DIR --ca DIR --cert PATH --key PATH --addr ADDR [--crl DIR]
+  aift transport keygen --node ID --out DIR [--ttl DURATION]
+  aift transport serve --trust pinned --store DIR --cert PATH --key PATH --addr ADDR [--crl DIR]
+  aift transport dial --addr ADDR --node ID --cert PATH --key PATH --peer-key-id HEX ACTION [flags]
+      ACTION: hello | publish --envelope FILE | subscribe [--topic T]... [--visibility V]...
+              | deliver | fetch --id ID | ack --id ID | receive [--limit N] [--ack]
+
+Pinned trust (no CA): each node runs "keygen" locally (its private key never
+leaves its directory), exchanges only the printed key_id, and peers register it
+with "aift nervous node register --key-id". Dialers pin the server key id.
 
 Enroll a node, register it with "aift nervous node register --key-id <fingerprint>",
 then serve. Clients dial with the same CA and their enrolled certificate.
@@ -99,8 +108,13 @@ func runTransport(args []string) error {
 			return err
 		}
 		return printJSON(map[string]string{"revoked_serial": fmt.Sprintf("%x", cert.SerialNumber), "revocation_file": path})
+	case "keygen":
+		return runTransportKeygen(args[1:])
+	case "dial":
+		return runTransportDial(args[1:])
 	case "serve":
 		fs := flag.NewFlagSet("transport serve", flag.ContinueOnError)
+		trust := fs.String("trust", "ca", "client trust mode: ca or pinned")
 		storeDir := fs.String("store", "", "nervous store directory")
 		caDir := fs.String("ca", "", "CA directory")
 		certPath := fs.String("cert", "", "server certificate PEM")
@@ -110,12 +124,8 @@ func runTransport(args []string) error {
 		if err := fs.Parse(args[1:]); err != nil {
 			return err
 		}
-		if *storeDir == "" || *caDir == "" || *certPath == "" || *keyPath == "" {
-			return fmt.Errorf("serve: --store, --ca, --cert and --key are required")
-		}
-		ca, err := transport.LoadCA(*caDir)
-		if err != nil {
-			return err
+		if *storeDir == "" || *certPath == "" || *keyPath == "" {
+			return fmt.Errorf("serve: --store, --cert and --key are required")
 		}
 		serverCert, err := tls.LoadX509KeyPair(*certPath, *keyPath)
 		if err != nil {
@@ -124,9 +134,26 @@ func runTransport(args []string) error {
 		cfg := transport.Config{
 			Addr:          *addr,
 			StoreDir:      *storeDir,
-			CACert:        ca.Cert,
 			Server:        serverCert,
 			MaxFrameBytes: 512 << 10,
+		}
+		switch *trust {
+		case "ca":
+			if *caDir == "" {
+				return fmt.Errorf("serve: --ca is required with --trust ca")
+			}
+			ca, err := transport.LoadCA(*caDir)
+			if err != nil {
+				return err
+			}
+			cfg.CACert = ca.Cert
+		case "pinned":
+			if *caDir != "" {
+				return fmt.Errorf("serve: --ca is not used with --trust pinned")
+			}
+			cfg.PinnedIdentities = true
+		default:
+			return fmt.Errorf("serve: unknown --trust %q", *trust)
 		}
 		if *crlDir != "" {
 			cfg.RevocationPath = filepath.Join(*crlDir, "revoked.json")
@@ -139,7 +166,7 @@ func runTransport(args []string) error {
 		defer stop()
 		errCh := make(chan error, 1)
 		go func() { errCh <- server.Serve() }()
-		printJSON(map[string]string{"status": "listening", "addr": server.Addr(), "store": *storeDir})
+		printJSON(map[string]string{"status": "listening", "addr": server.Addr(), "store": *storeDir, "trust": *trust})
 		select {
 		case err := <-errCh:
 			return err
