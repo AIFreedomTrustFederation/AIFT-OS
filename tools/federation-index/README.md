@@ -21,11 +21,27 @@ python3 tools/federation-index/reconcile.py \
   --registry registry/federation-registry.json \
   --out registry/federation-reconciliation.json \
   --report reports/federation-reconciliation.md \
-  --generated-at 2026-12-15T23:50:00Z
+  --generated-at 2026-12-15T23:50:00Z \
+  --ancestry /tmp/ancestry.json
 ```
 
+Fetch the ancestry map with:
+
+```bash
+python3 tools/federation-index/fetch_ancestry.py \
+  --census tools/federation-index/census.json \
+  --registry registry/federation-registry.json \
+  --out /tmp/ancestry.json
+```
+
+Without `--ancestry`, differing public revisions are reported as
+`ancestry-unverified`; they are never described as ahead or behind. The fetch
+fails closed on API errors.
+
 The generated JSON is deterministic except for `--generated-at`; the Markdown report
-is derived from it.
+is derived from it. JSON and Markdown are written through temp files, fsync, and
+rename; a failed replacement leaves the prior artifact intact and cleans its temp
+file.
 
 ## What it reports
 

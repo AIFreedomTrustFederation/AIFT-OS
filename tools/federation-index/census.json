@@ -2990,26 +2990,36 @@
       "visibility": "public"
     },
     {
+      "head": null,
+      "private_id": "private/redacted-1",
       "redacted": true,
       "repository": "private/redacted-1",
       "visibility": "private"
     },
     {
+      "head": null,
+      "private_id": "private/redacted-2",
       "redacted": true,
       "repository": "private/redacted-2",
       "visibility": "private"
     },
     {
+      "head": null,
+      "private_id": "private/redacted-3",
       "redacted": true,
       "repository": "private/redacted-3",
       "visibility": "private"
     },
     {
+      "head": null,
+      "private_id": "private/redacted-4",
       "redacted": true,
       "repository": "private/redacted-4",
       "visibility": "private"
     },
     {
+      "head": null,
+      "private_id": "private/redacted-5",
       "redacted": true,
       "repository": "private/redacted-5",
       "visibility": "private"

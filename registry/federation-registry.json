@@ -32,7 +32,7 @@
     "service_contracts": 21,
     "total_repositories": 24
   },
-  "generated_utc": "2026-12-15T23:58:00Z",
+  "generated_utc": "2026-12-16T00:19:14Z",
   "privacy": {
     "note": "This public registry contains 19 publication-eligible repository entries with details and 4 redacted private placeholders. Private repository names, heads, paths, dependencies, services and operational evidence are retained only in the authorized private evidence bundle.",
     "private_evidence": "authorized private evidence storage",
@@ -3151,17 +3151,26 @@
         ],
         "health": "unknown",
         "publication_eligibility": "documentation/workflows; no build target",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": null,
       "fork": false,
       "full_name": "AIFreedomTrustFederation/.github",
-      "head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+      "head": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
       "health": "unknown",
       "layer": null,
       "manifest": "valid",
       "manifest_path": ".aift/repo.json",
       "name": ".github",
+      "observed_revision": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
       "private": false,
       "publication_eligibility": "documentation/workflows; no build target",
       "recovery_checkpoint": {
@@ -3169,7 +3178,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+      "remote_head": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
+        "recorded": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
+        "recorded_role": "observed-snapshot"
+      },
       "role": null,
       "service_contracts": [
         {
@@ -3208,7 +3233,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -3217,12 +3250,13 @@
       },
       "fork": false,
       "full_name": "AIFreedomTrustFederation/AI-Freedom-Trust",
-      "head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+      "head": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
       "health": "unknown",
       "layer": "doctrine",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "AI-Freedom-Trust",
+      "observed_revision": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -3230,7 +3264,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+      "remote_head": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
+        "recorded": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "doctrine, trust research, alignment papers, and constitutional philosophy",
       "service_contracts": [
         {
@@ -3297,7 +3347,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -3306,12 +3364,13 @@
       },
       "fork": false,
       "full_name": "AIFreedomTrustFederation/AIFT-Forge",
-      "head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+      "head": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
       "health": "unknown",
       "layer": "forge",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "AIFT-Forge",
+      "observed_revision": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -3319,7 +3378,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+      "remote_head": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+        "recorded": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "technical coordination core, repo/build/package/agent orchestration",
       "service_contracts": [
         {
@@ -3363,7 +3438,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -3372,12 +3455,13 @@
       },
       "fork": false,
       "full_name": "AIFreedomTrustFederation/AIFT-Genesis",
-      "head": "78f36a238a454138821a847b80c14011d6cd110a",
+      "head": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
       "health": "unknown",
       "layer": "genesis",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "AIFT-Genesis",
+      "observed_revision": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -3385,7 +3469,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "78f36a238a454138821a847b80c14011d6cd110a",
+      "remote_head": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
+        "recorded": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "trust identity, constitution, civilization genome",
       "service_contracts": [
         {
@@ -3447,7 +3547,15 @@
         ],
         "health": "healthy",
         "publication_eligibility": "merged",
-        "status": "executed"
+        "status": "executed",
+        "structured_evidence": [
+          {
+            "reference": "squash merge at tree feada6f4",
+            "revision": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+            "role": "accepted-merged",
+            "source": "PR #201"
+          }
+        ]
       },
       "federation": null,
       "fork": false,
@@ -3458,6 +3566,7 @@
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "AIFT-OS",
+      "observed_revision": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
       "private": false,
       "publication_eligibility": "merged",
       "recovery_checkpoint": {
@@ -3465,7 +3574,29 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+      "remote_head": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "revisions": {
+        "accepted": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "squash merge at tree feada6f4",
+            "revision": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+            "role": "accepted-merged",
+            "source": "PR #201"
+          },
+          {
+            "reference": "current default-branch head",
+            "revision": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+        "recorded": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+        "recorded_role": "accepted-merged"
+      },
       "role": "federation control plane, runtime, registry, intelligence, dashboards, and orchestration",
       "service_contracts": [
         {
@@ -3506,7 +3637,15 @@
         ],
         "health": "blocked",
         "publication_eligibility": "registered; Termux host required",
-        "status": "blocked"
+        "status": "blocked",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "AIFT-OS",
@@ -3515,12 +3654,13 @@
       },
       "fork": false,
       "full_name": "AIFreedomTrustFederation/AIFT-Runtime",
-      "head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+      "head": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
       "health": "blocked",
       "layer": "runtime",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "AIFT-Runtime",
+      "observed_revision": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
       "private": false,
       "publication_eligibility": "registered; Termux host required",
       "recovery_checkpoint": {
@@ -3528,7 +3668,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+      "remote_head": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+        "recorded": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "local runtime intelligence, repository awareness, graph, health, governed synchronization, and execution services",
       "service_contracts": [],
       "standards": {
@@ -4552,7 +4708,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "05360c400ecf908f62a59707bc4701a11a037506",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -4561,12 +4725,13 @@
       },
       "fork": false,
       "full_name": "AIFreedomTrustFederation/Aether_Coin_biozonecurrency",
-      "head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+      "head": "05360c400ecf908f62a59707bc4701a11a037506",
       "health": "unknown",
       "layer": "economy",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "Aether_Coin_biozonecurrency",
+      "observed_revision": "05360c400ecf908f62a59707bc4701a11a037506",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -4574,7 +4739,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+      "remote_head": "05360c400ecf908f62a59707bc4701a11a037506",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "05360c400ecf908f62a59707bc4701a11a037506",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "05360c400ecf908f62a59707bc4701a11a037506",
+        "recorded": "05360c400ecf908f62a59707bc4701a11a037506",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "economic layer, DynastyLink, AetherCoin, and biozoecurrency systems",
       "service_contracts": [
         {
@@ -4618,7 +4799,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -4634,6 +4823,7 @@
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "AetherianGovernance",
+      "observed_revision": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -4642,6 +4832,22 @@
         "type": "git-mirror"
       },
       "remote_head": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+        "recorded": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "Aetherian governance, delegated authority, policy, consent, decision records, and constitutional governance interfaces",
       "service_contracts": [
         {
@@ -4697,7 +4903,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "405ee470a57c782b661790cc4e1f64065407fb12",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -4706,12 +4920,13 @@
       },
       "fork": false,
       "full_name": "AIFreedomTrustFederation/BookSmith-Federation-OS",
-      "head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+      "head": "405ee470a57c782b661790cc4e1f64065407fb12",
       "health": "unknown",
       "layer": "publishing",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "BookSmith-Federation-OS",
+      "observed_revision": "405ee470a57c782b661790cc4e1f64065407fb12",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -4719,7 +4934,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+      "remote_head": "405ee470a57c782b661790cc4e1f64065407fb12",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "405ee470a57c782b661790cc4e1f64065407fb12",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "405ee470a57c782b661790cc4e1f64065407fb12",
+        "recorded": "405ee470a57c782b661790cc4e1f64065407fb12",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "book operating system and publishing federation layer",
       "service_contracts": [
         {
@@ -4818,7 +5049,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "fork; upstream/variant review required",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "471f5824d5a0db947de9f7976e31626968431664",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -4827,12 +5066,13 @@
       },
       "fork": true,
       "full_name": "AIFreedomTrustFederation/OpenMontage",
-      "head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+      "head": "471f5824d5a0db947de9f7976e31626968431664",
       "health": "unknown",
       "layer": "applied-business",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "OpenMontage",
+      "observed_revision": "471f5824d5a0db947de9f7976e31626968431664",
       "private": false,
       "publication_eligibility": "fork; upstream/variant review required",
       "recovery_checkpoint": {
@@ -4840,7 +5080,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+      "remote_head": "471f5824d5a0db947de9f7976e31626968431664",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "471f5824d5a0db947de9f7976e31626968431664",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "471f5824d5a0db947de9f7976e31626968431664",
+        "recorded": "471f5824d5a0db947de9f7976e31626968431664",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "federated repository participating in the AIFT operating system",
       "service_contracts": [
         {
@@ -4884,7 +5140,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -4899,6 +5163,7 @@
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "TheMindofAll",
+      "observed_revision": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -4907,6 +5172,22 @@
         "type": "git-mirror"
       },
       "remote_head": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+        "recorded": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "consciousness, metaphysics, and unified theory layer",
       "service_contracts": [
         {
@@ -4954,7 +5235,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "e6771a663306829203965df0487a5bc5ffb6c93d",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -4963,12 +5252,13 @@
       },
       "fork": false,
       "full_name": "AIFreedomTrustFederation/VPS",
-      "head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+      "head": "e6771a663306829203965df0487a5bc5ffb6c93d",
       "health": "unknown",
       "layer": "infrastructure",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "VPS",
+      "observed_revision": "e6771a663306829203965df0487a5bc5ffb6c93d",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -4976,7 +5266,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+      "remote_head": "e6771a663306829203965df0487a5bc5ffb6c93d",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "e6771a663306829203965df0487a5bc5ffb6c93d",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "e6771a663306829203965df0487a5bc5ffb6c93d",
+        "recorded": "e6771a663306829203965df0487a5bc5ffb6c93d",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "infrastructure, nodes, deployment, relay, and server systems",
       "service_contracts": [
         {
@@ -5020,7 +5326,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -5036,6 +5350,7 @@
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "aifreedomtrustfederation.github.io",
+      "observed_revision": "039c7901c903bc1e39e4f494fa435bae1c47f833",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -5044,6 +5359,22 @@
         "type": "git-mirror"
       },
       "remote_head": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+        "recorded": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "root GitHub Pages landing map and public router for federation project surfaces",
       "service_contracts": [
         {
@@ -5495,7 +5826,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "ddb4b81a845cd8e87d557fce144878b923d99844",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -5504,12 +5843,13 @@
       },
       "fork": false,
       "full_name": "AIFreedomTrustFederation/biozone-harmony-boost",
-      "head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+      "head": "ddb4b81a845cd8e87d557fce144878b923d99844",
       "health": "unknown",
       "layer": "biozone",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "biozone-harmony-boost",
+      "observed_revision": "ddb4b81a845cd8e87d557fce144878b923d99844",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -5517,7 +5857,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+      "remote_head": "ddb4b81a845cd8e87d557fce144878b923d99844",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "ddb4b81a845cd8e87d557fce144878b923d99844",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "ddb4b81a845cd8e87d557fce144878b923d99844",
+        "recorded": "ddb4b81a845cd8e87d557fce144878b923d99844",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "biozone, wellness, harmony, and ecology systems",
       "service_contracts": [
         {
@@ -5638,7 +5994,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "3f95804a3db7594e10e1b5906ae5255db54480ae",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -5647,12 +6011,13 @@
       },
       "fork": false,
       "full_name": "AIFreedomTrustFederation/booksmith-ai",
-      "head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+      "head": "3f95804a3db7594e10e1b5906ae5255db54480ae",
       "health": "unknown",
       "layer": "publishing",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "booksmith-ai",
+      "observed_revision": "3f95804a3db7594e10e1b5906ae5255db54480ae",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -5660,7 +6025,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+      "remote_head": "3f95804a3db7594e10e1b5906ae5255db54480ae",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "3f95804a3db7594e10e1b5906ae5255db54480ae",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "3f95804a3db7594e10e1b5906ae5255db54480ae",
+        "recorded": "3f95804a3db7594e10e1b5906ae5255db54480ae",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "author-first writing, editing, publishing, and launch studio",
       "service_contracts": [
         {
@@ -5829,7 +6210,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -5838,12 +6227,13 @@
       },
       "fork": false,
       "full_name": "AIFreedomTrustFederation/capital-city-provisions",
-      "head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+      "head": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
       "health": "unknown",
       "layer": "applied-business",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "capital-city-provisions",
+      "observed_revision": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -5851,7 +6241,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+      "remote_head": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
+        "recorded": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "applied federation business model and real-world provisions system",
       "service_contracts": [
         {
@@ -5895,7 +6301,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "fork; upstream/variant review required",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -5910,6 +6324,7 @@
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "chktex",
+      "observed_revision": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
       "private": false,
       "publication_eligibility": "fork; upstream/variant review required",
       "recovery_checkpoint": {
@@ -5918,6 +6333,22 @@
         "type": "git-mirror"
       },
       "remote_head": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+        "recorded": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "federated repository participating in the AIFT operating system",
       "service_contracts": [
         {
@@ -5961,7 +6392,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "fork; upstream/variant review required",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -5976,6 +6415,7 @@
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "mobox",
+      "observed_revision": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
       "private": false,
       "publication_eligibility": "fork; upstream/variant review required",
       "recovery_checkpoint": {
@@ -5984,6 +6424,22 @@
         "type": "git-mirror"
       },
       "remote_head": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+        "recorded": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "upstream-derived Android Windows compatibility runtime",
       "service_contracts": [
         {
@@ -6028,7 +6484,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "8721f36fa78d313cafd97e87207f416309d0de87",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": {
         "controlPlane": "/data/data/com.termux/filesauthorized local path redacted",
@@ -6037,12 +6501,13 @@
       },
       "fork": false,
       "full_name": "AIFreedomTrustFederation/www.aifreedomtrust.com",
-      "head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+      "head": "8721f36fa78d313cafd97e87207f416309d0de87",
       "health": "unknown",
       "layer": "portal",
       "manifest": "valid",
       "manifest_path": "aift.repo.json",
       "name": "www.aifreedomtrust.com",
+      "observed_revision": "8721f36fa78d313cafd97e87207f416309d0de87",
       "private": false,
       "publication_eligibility": "registered; not published",
       "recovery_checkpoint": {
@@ -6050,7 +6515,23 @@
         "private_evidence": true,
         "type": "git-mirror"
       },
-      "remote_head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+      "remote_head": "8721f36fa78d313cafd97e87207f416309d0de87",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "8721f36fa78d313cafd97e87207f416309d0de87",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "8721f36fa78d313cafd97e87207f416309d0de87",
+        "recorded": "8721f36fa78d313cafd97e87207f416309d0de87",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "public portal and mission-facing federation surface",
       "service_contracts": [
         {
@@ -6094,12 +6575,16 @@
       "manifest": "redacted",
       "name": "private/redacted-1",
       "private": true,
+      "private_id": "private/redacted-1",
       "publication_eligibility": "private; not enumerated",
       "recovery_checkpoint": {
         "redacted": true,
         "type": "private-evidence"
       },
       "redacted": true,
+      "revisions": {
+        "redacted": true
+      },
       "role": "redacted",
       "service_contracts": []
     },
@@ -6121,12 +6606,16 @@
       "manifest": "redacted",
       "name": "private/redacted-2",
       "private": true,
+      "private_id": "private/redacted-2",
       "publication_eligibility": "private; not enumerated",
       "recovery_checkpoint": {
         "redacted": true,
         "type": "private-evidence"
       },
       "redacted": true,
+      "revisions": {
+        "redacted": true
+      },
       "role": "redacted",
       "service_contracts": []
     },
@@ -6148,12 +6637,16 @@
       "manifest": "redacted",
       "name": "private/redacted-3",
       "private": true,
+      "private_id": "private/redacted-3",
       "publication_eligibility": "private; not enumerated",
       "recovery_checkpoint": {
         "redacted": true,
         "type": "private-evidence"
       },
       "redacted": true,
+      "revisions": {
+        "redacted": true
+      },
       "role": "redacted",
       "service_contracts": []
     },
@@ -6175,12 +6668,16 @@
       "manifest": "redacted",
       "name": "private/redacted-4",
       "private": true,
+      "private_id": "private/redacted-4",
       "publication_eligibility": "private; not enumerated",
       "recovery_checkpoint": {
         "redacted": true,
         "type": "private-evidence"
       },
       "redacted": true,
+      "revisions": {
+        "redacted": true
+      },
       "role": "redacted",
       "service_contracts": []
     },
@@ -6202,7 +6699,15 @@
         ],
         "health": "unknown",
         "publication_eligibility": "registered; no manifest; not published",
-        "status": "classified"
+        "status": "classified",
+        "structured_evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ]
       },
       "federation": null,
       "fork": false,
@@ -6213,6 +6718,7 @@
       "manifest": "missing",
       "manifest_path": null,
       "name": "AIFT-Skills",
+      "observed_revision": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
       "private": false,
       "publication_eligibility": "documentation/README only; no manifest; not published",
       "recovery_checkpoint": {
@@ -6221,6 +6727,22 @@
         "type": "git-mirror"
       },
       "remote_head": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+      "revisions": {
+        "accepted": null,
+        "candidate": null,
+        "deployed": null,
+        "evidence": [
+          {
+            "reference": "current default-branch head",
+            "revision": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+            "role": "observed",
+            "source": "authenticated census"
+          }
+        ],
+        "observed": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+        "recorded": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+        "recorded_role": "observed-snapshot"
+      },
       "role": "federated skills repository participating in the AIFT operating system",
       "service_contracts": [],
       "standards": {
@@ -6233,13 +6755,9 @@
   ],
   "schema": "aift-federation-registry/2-public",
   "source": {
-    "aift_os_base": {
-      "commit": "7dfe51c0004e759221c54383df79606a77220ecd",
-      "merged_at": "2026-12-07T04:30:00Z",
-      "pr": 205,
-      "tree": "09a7e2438b2398474aef11969d4d0f565381f024"
-    },
-    "private_inventory": "Retained in authorized private evidence storage; not enumerated in this public file.",
-    "public_inventory": "Public GitHub repository metadata and AIFT-OS manifests."
+    "generated_utc": "2026-12-16T00:19:14Z",
+    "ledger": "AIFT-OS issue #242",
+    "owner": "AIFreedomTrustFederation",
+    "remediation": "HFS-09.1 defect repair; observed snapshots advanced, accepted AIFT-OS revision preserved"
   }
 }

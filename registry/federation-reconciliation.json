@@ -1,6 +1,7 @@
 {
   "entries": [
     {
+      "canonical_id": "c41ef9216f21e4557b69a7b2fe8a385bfafb130a4823590157c3225097292d52",
       "census": {
         "redacted": true
       },
@@ -15,6 +16,7 @@
       "visibility": "private"
     },
     {
+      "canonical_id": "514928a0cfff314ebdaf5e3c9fbdb1a28a58b946f83aa569588bc396f8c28947",
       "census": {
         "redacted": true
       },
@@ -29,6 +31,7 @@
       "visibility": "private"
     },
     {
+      "canonical_id": "01a6ad3a065071ba8fb5d578020007108b3f05e0e2e40d47a2761149cd1b5949",
       "census": {
         "redacted": true
       },
@@ -43,6 +46,7 @@
       "visibility": "private"
     },
     {
+      "canonical_id": "ab36a01cdb0885b3a0b5892ef6a1b27b54895a0b8951e891012f5f4e52411ab4",
       "census": {
         "redacted": true
       },
@@ -57,6 +61,7 @@
       "visibility": "private"
     },
     {
+      "canonical_id": "9b3e0ea76da9ff06b61c347104021f47838d652fdb9fc37136fa4d644c6b834c",
       "census": {
         "redacted": true
       },
@@ -71,6 +76,7 @@
       "visibility": "private"
     },
     {
+      "canonical_id": "bdcc6a2a85f645f62724fe8dafbf0581cb0c1d65f6a76cb2985a9172e31a473c",
       "census": {
         "archived": false,
         "branch_count": 9,
@@ -153,12 +159,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:github",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "399a5b6f888141bb847a1a622390529abccc9bc6",
+        "head": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -166,17 +172,19 @@
       "repository": ".github",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
-        "observed_ahead": true,
-        "recorded": "399a5b6f888141bb847a1a622390529abccc9bc6",
+        "observed_ahead": false,
+        "recorded": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "5539c6ffc447363689ad51faa75855814c1f78be7e9bf02004a738da022e93bb",
       "census": {
         "archived": false,
         "branch_count": 11,
@@ -281,12 +289,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:ai-freedom-trust",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+        "head": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -294,17 +302,19 @@
       "repository": "AI-Freedom-Trust",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
-        "observed_ahead": true,
-        "recorded": "dc2acf6b1bee2eb082bf63b592afaf65bded44bc",
+        "observed_ahead": false,
+        "recorded": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "01cb09e5f00cb36fc89aa2caee5e8e40edc1883668519a8af6f493223451e596",
       "census": {
         "archived": false,
         "branch_count": 19,
@@ -483,12 +493,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:aift-forge",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+        "head": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -496,17 +506,19 @@
       "repository": "AIFT-Forge",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
-        "observed_ahead": true,
-        "recorded": "08c6312c7f25d0d9532b06411b210b42df6a149f",
+        "observed_ahead": false,
+        "recorded": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "c9d03f1fd9db732e88d60647aa93a62fcb24d69b18b986e7bf5354d349abdbab",
       "census": {
         "archived": false,
         "branch_count": 7,
@@ -560,12 +572,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:aift-genesis",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "78f36a238a454138821a847b80c14011d6cd110a",
+        "head": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -573,17 +585,19 @@
       "repository": "AIFT-Genesis",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
-        "observed_ahead": true,
-        "recorded": "78f36a238a454138821a847b80c14011d6cd110a",
+        "observed_ahead": false,
+        "recorded": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "9d0036d892a7e536c7d2c56a7b52e18bf1f537705096d98ac6a3a9b53acd62b1",
       "census": {
         "archived": false,
         "branch_count": 68,
@@ -1188,6 +1202,12 @@
       "repository": "AIFT-OS",
       "revision": {
         "accepted": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+        "ancestry": {
+          "ahead_by": 22,
+          "behind_by": 0,
+          "status": "ahead",
+          "total_commits": 22
+        },
         "candidate": null,
         "deployed": null,
         "observed": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
@@ -1199,6 +1219,7 @@
       "visibility": "public"
     },
     {
+      "canonical_id": "49377166875b18444b0e3a1cf059e273c162de95eb42737b6c4d6d425fda6094",
       "census": {
         "archived": false,
         "branch_count": 23,
@@ -1365,12 +1386,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:aift-runtime",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+        "head": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -1378,17 +1399,19 @@
       "repository": "AIFT-Runtime",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
-        "observed_ahead": true,
-        "recorded": "bc42fa220db4a4dfce798dccea6b09f6ac2a1177",
+        "observed_ahead": false,
+        "recorded": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "f35372e23323251fc599ef8e70c09d8469252c23d1a52c95008894dc2beaebef",
       "census": {
         "archived": false,
         "branch_count": 3,
@@ -1439,6 +1462,7 @@
       "repository": "AIFT-Skills",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
@@ -1450,6 +1474,7 @@
       "visibility": "public"
     },
     {
+      "canonical_id": "75a7e90b17a1f091a23b9b2d7d6600b45ef3615324ca9a6340c46ecf518bef17",
       "census": {
         "archived": false,
         "branch_count": 35,
@@ -1797,12 +1822,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:aether_coin_biozonecurrency",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "f7076b842a7326ae5da381bcb10967eafde355f8",
+        "head": "05360c400ecf908f62a59707bc4701a11a037506",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -1810,17 +1835,19 @@
       "repository": "Aether_Coin_biozonecurrency",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "05360c400ecf908f62a59707bc4701a11a037506",
-        "observed_ahead": true,
-        "recorded": "f7076b842a7326ae5da381bcb10967eafde355f8",
+        "observed_ahead": false,
+        "recorded": "05360c400ecf908f62a59707bc4701a11a037506",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "2c9da14b7480a64115df0586d16d63b8407be4000b1196f536d86a6542814bf9",
       "census": {
         "archived": false,
         "branch_count": 9,
@@ -1888,6 +1915,7 @@
       "repository": "AetherianGovernance",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
@@ -1899,6 +1927,7 @@
       "visibility": "public"
     },
     {
+      "canonical_id": "ba6908a0595633bae2c4655a90faba38d141380b09e3b820343c5b7359ab8071",
       "census": {
         "archived": false,
         "branch_count": 20,
@@ -2095,12 +2124,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:booksmith-federation-os",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+        "head": "405ee470a57c782b661790cc4e1f64065407fb12",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -2108,17 +2137,19 @@
       "repository": "BookSmith-Federation-OS",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "405ee470a57c782b661790cc4e1f64065407fb12",
-        "observed_ahead": true,
-        "recorded": "86fd631d0f2b56b3e23e0d8d6d707203658e20c1",
+        "observed_ahead": false,
+        "recorded": "405ee470a57c782b661790cc4e1f64065407fb12",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "944634eccfd8ca786e31364d7627e39cac65967317c12f9b69427cd25aa22019",
       "census": {
         "archived": false,
         "branch_count": 9,
@@ -2180,12 +2211,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:openmontage",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+        "head": "471f5824d5a0db947de9f7976e31626968431664",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -2193,17 +2224,19 @@
       "repository": "OpenMontage",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "471f5824d5a0db947de9f7976e31626968431664",
-        "observed_ahead": true,
-        "recorded": "71c392c9b7c5ebf8f321b61c3a1b28a9f545929b",
+        "observed_ahead": false,
+        "recorded": "471f5824d5a0db947de9f7976e31626968431664",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "48261a02a27ed42c154915b0d768e235a1d93454e63296a8a7f1f62f806c2761",
       "census": {
         "archived": false,
         "branch_count": 9,
@@ -2271,6 +2304,7 @@
       "repository": "TheMindofAll",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
@@ -2282,6 +2316,7 @@
       "visibility": "public"
     },
     {
+      "canonical_id": "953e00f8eaa7c9d4f6941e141fbb70163a86bbb8106c416210e78662c84cce33",
       "census": {
         "archived": false,
         "branch_count": 45,
@@ -2634,12 +2669,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:vps",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+        "head": "e6771a663306829203965df0487a5bc5ffb6c93d",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -2647,17 +2682,19 @@
       "repository": "VPS",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "e6771a663306829203965df0487a5bc5ffb6c93d",
-        "observed_ahead": true,
-        "recorded": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+        "observed_ahead": false,
+        "recorded": "e6771a663306829203965df0487a5bc5ffb6c93d",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "9f3b847c1f8ce1bb382d4eb1d2453ac494af0cb985c0e72189ab03851a06575a",
       "census": {
         "archived": false,
         "branch_count": 3,
@@ -2701,6 +2738,7 @@
       "repository": "aifreedomtrustfederation.github.io",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "039c7901c903bc1e39e4f494fa435bae1c47f833",
@@ -2712,6 +2750,7 @@
       "visibility": "public"
     },
     {
+      "canonical_id": "897cf3d04fcfd7b161c9f2d091eecf27ca744477f622d637039e921b16061533",
       "census": {
         "archived": false,
         "branch_count": 18,
@@ -2893,12 +2932,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:biozone-harmony-boost",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+        "head": "ddb4b81a845cd8e87d557fce144878b923d99844",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -2906,17 +2945,19 @@
       "repository": "biozone-harmony-boost",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "ddb4b81a845cd8e87d557fce144878b923d99844",
-        "observed_ahead": true,
-        "recorded": "fc8f56067657171a1ac2b5d79c37d6318a5b0297",
+        "observed_ahead": false,
+        "recorded": "ddb4b81a845cd8e87d557fce144878b923d99844",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "a4fcc1295d3c7bc2cebbcf4a43ddd2621b2bc01992a3b20357dca506f2151a53",
       "census": {
         "archived": false,
         "branch_count": 21,
@@ -3103,12 +3144,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:booksmith-ai",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "8dd918a51917d886509e8ab5462bd50332842ab3",
+        "head": "3f95804a3db7594e10e1b5906ae5255db54480ae",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -3116,17 +3157,19 @@
       "repository": "booksmith-ai",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "3f95804a3db7594e10e1b5906ae5255db54480ae",
-        "observed_ahead": true,
-        "recorded": "8dd918a51917d886509e8ab5462bd50332842ab3",
+        "observed_ahead": false,
+        "recorded": "3f95804a3db7594e10e1b5906ae5255db54480ae",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "701f3c4858a57aa10fbd5e3d375360ac40002892a355cec0b3e94f3994c7962b",
       "census": {
         "archived": false,
         "branch_count": 24,
@@ -3353,12 +3396,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:capital-city-provisions",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+        "head": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -3366,17 +3409,19 @@
       "repository": "capital-city-provisions",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
-        "observed_ahead": true,
-        "recorded": "c1449a8151d9c4f0399cf5f7f0e2b5af0be3b32c",
+        "observed_ahead": false,
+        "recorded": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     },
     {
+      "canonical_id": "6b7ac873d616a130077349db7507240d016d928d03b336680b8098b193916928",
       "census": {
         "archived": false,
         "branch_count": 2,
@@ -3416,6 +3461,7 @@
       "repository": "chktex",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
@@ -3427,6 +3473,7 @@
       "visibility": "public"
     },
     {
+      "canonical_id": "d9365eea1036d2894c6621a5df242d40ffcd11ff68b441b145c06ce0d761dc1a",
       "census": {
         "archived": false,
         "branch_count": 2,
@@ -3466,6 +3513,7 @@
       "repository": "mobox",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
@@ -3477,6 +3525,7 @@
       "visibility": "public"
     },
     {
+      "canonical_id": "385e9280c7a29a0964a1269a2adc0d2d027782eede207acf5d50f1e042d1e3c8",
       "census": {
         "archived": false,
         "branch_count": 37,
@@ -3776,12 +3825,12 @@
           }
         ]
       },
-      "classification": "observed-snapshot-behind",
+      "classification": "existing-current",
       "id": "federation:repo:www.aifreedomtrust.com",
-      "nextAction": "Update the observed snapshot or retain it with an explicit authoritative-snapshot rationale; do not treat it as accepted or deployed.",
+      "nextAction": "No source/branch reconciliation action.",
       "registry": {
         "default_branch": "main",
-        "head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+        "head": "8721f36fa78d313cafd97e87207f416309d0de87",
         "head_role": "observed-snapshot",
         "manifest": "valid",
         "private": false
@@ -3789,43 +3838,49 @@
       "repository": "www.aifreedomtrust.com",
       "revision": {
         "accepted": null,
+        "ancestry": null,
         "candidate": null,
         "deployed": null,
         "observed": "8721f36fa78d313cafd97e87207f416309d0de87",
-        "observed_ahead": true,
-        "recorded": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+        "observed_ahead": false,
+        "recorded": "8721f36fa78d313cafd97e87207f416309d0de87",
         "recorded_role": "observed-snapshot"
       },
-      "status": "observed-ahead",
+      "status": "present-current",
       "visibility": "public"
     }
   ],
-  "generatedAt": "2026-12-15T23:59:00Z",
+  "generatedAt": "2026-12-16T00:25:00Z",
   "limitations": [
     "The census is access-scoped, not a complete source audit.",
     "A current source/branch match is not commissioning, deployment, or independent acceptance.",
-    "Private repository details are retained only in authorized private evidence storage.",
+    "Ancestry is claimed only for compare results with status ahead and behind_by zero; unverified pairs are not described as ahead or behind.",
+    "Private repository details are retained only in authorized private evidence storage; stable IDs are not public identities.",
     "Missing entries require an explicit manifest or exclusion decision; absence is not proof of nonexistence."
   ],
-  "schemaVersion": "aift.federation-reconciliation/1",
+  "schemaVersion": "aift.federation-reconciliation/2",
   "source": {
-    "censusSha256": "e6bf5f99ae54fae75f6c8539d688d73913efded1f6501b64dc970cbf857d27a7",
+    "censusSha256": "615a1022e954999103325dec44084fd48957209e5bd828668afb76b3902f5300",
     "ledger": "AIFT-OS issue #242",
-    "method": "authenticated metadata census compared with the committed public registry; private names/heads redacted",
-    "registrySha256": "636e3ea00b8b9dac38d3c915cedbca20b12a336f21d5e32024c4fbe90f6cd98d"
+    "method": "authenticated metadata census compared with the committed public registry; structured revision-bound evidence and ancestry compare results; private stable IDs matched without positional counting; free-text evidence never infers acceptance",
+    "registrySha256": "b9d088ce7b589eb8878068f77cc5bcc87aa11092ccf9963b53b978a6d039ca13"
   },
   "summary": {
     "census": 25,
     "private": 5,
     "private_matched": 4,
     "private_registry": 4,
+    "private_registry_unmatched": 0,
     "private_unmatched": 1,
     "public": 20,
+    "public_ancestry_unverified": 0,
     "public_branches": 374,
-    "public_current": 6,
+    "public_current": 19,
     "public_missing": 0,
-    "public_observed_ahead": 13,
+    "public_observed_ahead": 0,
     "public_observed_ahead_of_accepted": 1,
+    "public_observed_ahead_of_deployed": 0,
+    "public_observed_behind": 0,
     "public_pull_requests": 219,
     "public_registry": 20,
     "public_revision_drift": 0,
