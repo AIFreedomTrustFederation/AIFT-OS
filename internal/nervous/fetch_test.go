@@ -135,8 +135,10 @@ func TestFetchForSubscriberPrivateContentRequiresAddressee(t *testing.T) {
 	if _, err := s.Publish(org, now); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.FetchForSubscriber("node-c", "msg-org"); err != nil {
-		t.Fatalf("organization content to routed member: %v", err)
+	// H3: routing by the subscriber's own scope is not a grant; organization
+	// content without the owner's audience header is refused.
+	if _, _, err := s.FetchForSubscriber("node-c", "msg-org"); !errors.Is(err, ErrFetchNotAuthorized) {
+		t.Fatalf("ungranted organization content released to routed member: %v", err)
 	}
 	unaddressed := fetchEnvelope("msg-private-unaddressed", 3, "federation.message.direct")
 	unaddressed.Subject = ""
@@ -146,6 +148,45 @@ func TestFetchForSubscriberPrivateContentRequiresAddressee(t *testing.T) {
 	for _, id := range []string{"node-b", "node-c"} {
 		if _, _, err := s.FetchForSubscriber(id, "msg-private-unaddressed"); !errors.Is(err, ErrFetchNotAuthorized) {
 			t.Fatalf("%s fetched unaddressed private content: %v", id, err)
+		}
+	}
+}
+
+func TestFetchForSubscriberOrganizationRequiresOwnerGrant(t *testing.T) {
+	s := fetchTestStore(t)
+	now := time.Now().UTC()
+	for _, id := range []string{"node-b", "node-c"} {
+		if _, err := s.Subscribe(Subscription{ID: id, MaxPending: 8, MaxAttempts: 3}, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	granted := fetchEnvelope("org-granted", 1, "federation.message.direct")
+	granted.Subject = ""
+	granted.Visibility = VisibilityOrganization
+	granted.Headers = map[string]string{AudienceHeader: "node-c"}
+	all := fetchEnvelope("org-all", 2, "federation.message.direct")
+	all.Subject = ""
+	all.Visibility = VisibilityOrganization
+	all.Headers = map[string]string{AudienceHeader: "*"}
+	for _, e := range []Envelope{granted, all} {
+		if _, err := s.Publish(e, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := s.FetchForSubscriber("node-c", "org-granted"); err != nil {
+		t.Fatalf("granted member: %v", err)
+	}
+	if _, _, err := s.FetchForSubscriber("node-b", "org-granted"); !errors.Is(err, ErrFetchNotAuthorized) {
+		t.Fatalf("ungranted routed member read owner-scoped content: %v", err)
+	}
+	for _, id := range []string{"node-b", "node-c"} {
+		if _, _, err := s.FetchForSubscriber(id, "org-all"); err != nil {
+			t.Fatalf("%s denied content granted to all members: %v", id, err)
+		}
+	}
+	for header, want := range map[string]bool{"node-c": true, " node-a , node-c ": true, "node-cc": false, "": false, ",": false, "node-a,*": true} {
+		if got := audienceGrants(header, "node-c"); got != want {
+			t.Fatalf("audienceGrants(%q) = %v, want %v", header, got, want)
 		}
 	}
 }

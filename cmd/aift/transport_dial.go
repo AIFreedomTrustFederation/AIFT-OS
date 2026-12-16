@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"crypto"
 	"crypto/tls"
 	"encoding/json"
 	"flag"
@@ -100,11 +102,15 @@ func runTransportDial(args []string) error {
 		if err := json.Unmarshal(data, &envelope); err != nil {
 			return fmt.Errorf("publish: decode envelope: %w", err)
 		}
-		stored, err := client.Publish(&envelope)
+		stored, trust, err := client.PublishDetailed(&envelope)
 		if err != nil {
 			return err
 		}
-		return printJSON(map[string]any{"published": stored.ID, "source": stored.Source, "source_seq": stored.SourceSeq, "digest": nervous.ContentDigest(*stored)})
+		out := map[string]any{"published": stored.ID, "source": stored.Source, "source_seq": stored.SourceSeq, "digest": nervous.ContentDigest(*stored)}
+		if trust != nil {
+			out["trust"] = trust
+		}
+		return printJSON(out)
 	case "subscribe":
 		var topics, visibilities stringList
 		afs.Var(&topics, "topic", "topic pattern (repeatable)")
@@ -163,9 +169,16 @@ func runTransportDial(args []string) error {
 			return err
 		}
 		received := []map[string]any{}
+		refused := []map[string]any{}
 		for _, d := range deliveries {
 			envelope, digest, err := client.Fetch(d.EventID)
 			if err != nil {
+				// Routed but not released to this node (owner grant,
+				// addressee or evidence rules): report, do not ack.
+				if strings.Contains(err.Error(), "not authorized") {
+					refused = append(refused, map[string]any{"event_id": d.EventID, "error": err.Error()})
+					continue
+				}
 				return fmt.Errorf("receive %s: %w", d.EventID, err)
 			}
 			if *ack {
@@ -175,8 +188,59 @@ func runTransportDial(args []string) error {
 			}
 			received = append(received, map[string]any{"event_id": d.EventID, "digest": digest, "digest_verified": true, "acked": *ack, "envelope": envelope})
 		}
-		return printJSON(map[string]any{"node_id": *nodeID, "received": received})
+		return printJSON(map[string]any{"node_id": *nodeID, "received": received, "refused": refused})
 	default:
 		return fmt.Errorf("dial: unknown action %q", action)
 	}
+}
+
+// runTransportSign signs a trust statement with this node's own key. The
+// private key is read from the node's directory and never leaves it; only the
+// detached signature, public key and statement bytes are printed.
+func runTransportSign(args []string) error {
+	fs := flag.NewFlagSet("transport sign", flag.ContinueOnError)
+	nodeID := fs.String("node", "", "signing node id")
+	certPath := fs.String("cert", "", "node certificate PEM")
+	keyPath := fs.String("key", "", "node private key PEM")
+	kind := fs.String("kind", "", "announcement | introduction | rotation | revocation")
+	statementPath := fs.String("statement", "", "trust statement JSON file")
+	out := fs.String("out", "", "optional output file for the signed statement")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *nodeID == "" || *certPath == "" || *keyPath == "" || *kind == "" || *statementPath == "" {
+		return fmt.Errorf("sign: --node, --cert, --key, --kind and --statement are required")
+	}
+	pair, err := tls.LoadX509KeyPair(*certPath, *keyPath)
+	if err != nil {
+		return err
+	}
+	signer, ok := pair.PrivateKey.(crypto.Signer)
+	if !ok {
+		return fmt.Errorf("sign: private key cannot sign")
+	}
+	data, err := os.ReadFile(*statementPath)
+	if err != nil {
+		return err
+	}
+	var st nervous.TrustStatement
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&st); err != nil {
+		return fmt.Errorf("sign: decode statement: %w", err)
+	}
+	signed, err := nervous.SignStatement(*kind, *nodeID, signer, st)
+	if err != nil {
+		return err
+	}
+	if *out != "" {
+		encoded, err := json.MarshalIndent(signed, "", "  ")
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(*out, append(encoded, '\n'), 0o644); err != nil {
+			return err
+		}
+	}
+	return printJSON(signed)
 }

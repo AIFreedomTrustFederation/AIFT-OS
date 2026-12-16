@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"os"
 	"strconv"
@@ -22,6 +23,7 @@ Commands:
   node register   Enroll a node identity (--id --key-id --capability name=version[=contract])
   node revoke     Revoke a node identity
   node list       List registered nodes and status
+  trust-policy    Show or set signed-introduction admission (--introduction-threshold N)
   subscribe       Create a bounded subscriber (--id [--max-pending N] [--max-attempts N])
   publish         Append one validated event (--source --seq --topic --kind --contract)
   deliver         Return due deliveries for a subscriber (does not ack)
@@ -190,6 +192,8 @@ func runNervous(args []string) error {
 		return runNervousSummary(store, rest[1:])
 	case "status":
 		return runNervousStatus(store, dir)
+	case "trust-policy":
+		return runNervousTrustPolicy(store, rest[1:])
 	case "help", "--help", "-h":
 		fmt.Print(nervousUsage)
 		return nil
@@ -625,4 +629,21 @@ func runNervousStatus(store *nervous.Store, dir string) error {
 		return err
 	}
 	return printJSON(map[string]any{"store": dir, "summary": summary})
+}
+
+func runNervousTrustPolicy(store *nervous.Store, args []string) error {
+	fs := flag.NewFlagSet("nervous trust-policy", flag.ContinueOnError)
+	threshold := fs.Int("introduction-threshold", 0, "distinct introducer signatures required to admit a node (>=1)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *threshold < 0 {
+		return fmt.Errorf("trust-policy: --introduction-threshold must be >= 1")
+	}
+	if *threshold > 0 {
+		if err := store.SetTrustPolicy(nervous.TrustPolicy{IntroductionThreshold: *threshold}); err != nil {
+			return err
+		}
+	}
+	return printJSON(store.TrustPolicy())
 }

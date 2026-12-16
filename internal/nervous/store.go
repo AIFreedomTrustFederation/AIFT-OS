@@ -53,6 +53,7 @@ type Store struct {
 	pending             map[string]int
 	blocked             map[string]int
 	signalPolicy        SignalPolicy
+	trustPolicy         TrustPolicy
 	attestations        map[string]*Attestation
 	attestationsByEvent map[string][]string
 
@@ -106,6 +107,10 @@ func Open(dir string) (*Store, error) {
 		return nil, err
 	}
 	if err := s.loadSignalPolicy(); err != nil {
+		_ = s.Close()
+		return nil, err
+	}
+	if err := s.loadTrustPolicy(); err != nil {
 		_ = s.Close()
 		return nil, err
 	}

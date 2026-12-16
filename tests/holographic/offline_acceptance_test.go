@@ -1,13 +1,16 @@
 // Package holographic_test is the executable Holographic Federation offline
 // multi-node acceptance environment (ledger: docs/HOLOGRAPHIC-FEDERATION-LEDGER.md).
 //
-// H2 slice. Every node is a real "aift" process and every node-to-node
-// action goes through the "aift transport dial" command with that node's own
-// credential; the test harness only writes envelope files, starts and kills
+// H3 slice. Every node is a real "aift" process and every node-to-node
+// action goes through "aift transport dial" with that node's own credential;
+// the harness only writes statement and envelope files, starts and kills
 // processes, and checks outputs. There is no certificate authority: each node
-// generates its own key locally ("aift transport keygen"), and trust is the
-// exchange of public key ids, pinned in each node's nervous registry (server
-// side) and on every dial (client side).
+// generates its own key locally ("aift transport keygen"). Operators pin only
+// two trust roots (introducer capability); every other node is admitted by
+// 2-of-2 signed introductions, and announcements, rotations and revocations
+// are signed statements ("aift transport sign") that each receiving server
+// verifies against its own registry, so relays cannot alter them. All keys
+// are temporary test keys created in the run.
 //
 // Steps proven here: 1, 2, 4, 6, 9, 10, 11. Step 12 is partial: network
 // isolation is asserted only when AIFT_HOLO_REQUIRE_OFFLINE=1
@@ -26,7 +29,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
 	"runtime"
 	"sort"
 	"strings"
@@ -208,12 +210,15 @@ func (h *harness) registry(owner *node) map[string]map[string]any {
 	return byID
 }
 
-func (h *harness) start(n *node, withCRL bool) {
+func (h *harness) start(n *node) {
 	h.t.Helper()
-	args := []string{"transport", "serve", "--trust", "pinned", "--store", n.store, "--cert", n.certPath, "--key", n.keyPath, "--addr", "127.0.0.1:0"}
-	if withCRL {
-		args = append(args, "--crl", n.crlDir)
-	}
+	h.launch(n, []string{"transport", "serve", "--trust", "pinned", "--store", n.store, "--cert", n.certPath, "--key", n.keyPath, "--addr", "127.0.0.1:0"}, "addr")
+}
+
+// launch starts a long-running node process and waits for its JSON
+// listening line; addrKey names the transport address field.
+func (h *harness) launch(n *node, args []string, addrKey string) {
+	h.t.Helper()
 	cmd := exec.Command(h.bin, args...)
 	cmd.Env = h.env
 	stdout, err := cmd.StdoutPipe()
@@ -239,10 +244,10 @@ func (h *harness) start(n *node, withCRL bool) {
 	}()
 	select {
 	case r := <-ready:
-		if r["status"] != "listening" || r["addr"] == "" || r["trust"] != "pinned" {
+		if r["status"] != "listening" || r[addrKey] == "" || r["trust"] != "pinned" {
 			h.t.Fatalf("%s: unexpected serve output %v", n.id, r)
 		}
-		n.addr = r["addr"]
+		n.addr = r[addrKey]
 	case <-time.After(20 * time.Second):
 		_ = cmd.Process.Kill()
 		h.t.Fatalf("%s: serve did not report listening", n.id)
@@ -278,6 +283,13 @@ func (h *harness) crash(n *node) {
 // envelopeFile writes an envelope from -> target store and returns its path.
 func (h *harness) envelopeFile(from, target *node, id, topic, kind, contract, visibility, subject string, payload any) (string, map[string]any) {
 	h.t.Helper()
+	return h.envelopeFileH(from, target, id, topic, kind, contract, visibility, subject, nil, payload)
+}
+
+// envelopeFileH is envelopeFile with publisher-set headers (for example the
+// content owner's audience grant).
+func (h *harness) envelopeFileH(from, target *node, id, topic, kind, contract, visibility, subject string, headers map[string]string, payload any) (string, map[string]any) {
+	h.t.Helper()
 	from.seq[target.id]++
 	raw, err := json.Marshal(payload)
 	if err != nil {
@@ -290,6 +302,9 @@ func (h *harness) envelopeFile(from, target *node, id, topic, kind, contract, vi
 	}
 	if subject != "" {
 		env["subject"] = subject
+	}
+	if len(headers) > 0 {
+		env["headers"] = headers
 	}
 	h.files++
 	path := filepath.Join(h.root, fmt.Sprintf("envelope-%03d.json", h.files))
@@ -324,6 +339,109 @@ func payloadOf(t *testing.T, item map[string]any) map[string]any {
 	return p
 }
 
+func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+
+// trustStmt builds an unsigned trust statement valid for one hour.
+func trustStmt(id, subject, keyID string, extra map[string]any) map[string]any {
+	now := time.Now().UTC()
+	st := map[string]any{"id": id, "subject": subject, "key_id": keyID, "issued_at": stamp(now), "expires_at": stamp(now.Add(time.Hour))}
+	for k, v := range extra {
+		st[k] = v
+	}
+	return st
+}
+
+// capsOf converts a node's name=version=contract specs to statement form.
+func capsOf(n *node) []map[string]any {
+	out := []map[string]any{}
+	for _, c := range n.caps {
+		parts := strings.SplitN(c, "=", 3)
+		m := map[string]any{"name": parts[0], "version": parts[1]}
+		if len(parts) == 3 {
+			m["contract"] = parts[2]
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// sign has n sign a statement with its own key ("aift transport sign").
+func (h *harness) sign(n *node, kind string, st map[string]any) map[string]any {
+	h.t.Helper()
+	h.files++
+	path := filepath.Join(h.root, fmt.Sprintf("statement-%03d.json", h.files))
+	data, _ := json.Marshal(st)
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		h.t.Fatal(err)
+	}
+	out := h.mustRun("transport", "sign", "--node", n.id, "--cert", n.certPath, "--key", n.keyPath, "--kind", kind, "--statement", path)
+	if out["signer_key_id"] != n.keyID || out["kind"] != kind {
+		h.t.Fatalf("%s sign output %v", n.id, out)
+	}
+	return out
+}
+
+// tamper rewrites the signed statement bytes the way a malicious relay would.
+func tamper(t *testing.T, ss map[string]any, old, replacement string) map[string]any {
+	t.Helper()
+	raw, err := base64.StdEncoding.DecodeString(fmt.Sprint(ss["statement"]))
+	if err != nil || !strings.Contains(string(raw), old) {
+		t.Fatalf("tamper: %q not in statement (%v)", old, err)
+	}
+	c := map[string]any{}
+	for k, v := range ss {
+		c[k] = v
+	}
+	c["statement"] = base64.StdEncoding.EncodeToString([]byte(strings.Replace(string(raw), old, replacement, 1)))
+	return c
+}
+
+func (h *harness) publishTrust(from, to *node, id, kind string, statements ...any) (map[string]any, string, error) {
+	path, _ := h.envelopeFileH(from, to, id, "federation.trust."+kind, "trust."+kind, "aift.trust.statement", "organization", "", map[string]string{"audience": "*"}, map[string]any{"statements": statements})
+	parsed, out, err := h.dial(from, to, "publish", "--envelope", path)
+	if err != nil {
+		from.seq[to.id]-- // a refused publish consumes no source sequence
+	}
+	return parsed, out, err
+}
+
+func (h *harness) mustTrust(from, to *node, id, kind string, statements ...any) map[string]any {
+	h.t.Helper()
+	parsed, out, err := h.publishTrust(from, to, id, kind, statements...)
+	if err != nil {
+		h.t.Fatalf("%s -> %s trust %s: %v\n%s", from.id, to.id, id, err, out)
+	}
+	res, _ := parsed["trust"].(map[string]any)
+	if res == nil {
+		h.t.Fatalf("%s -> %s trust %s: no trust result: %s", from.id, to.id, id, out)
+	}
+	return res
+}
+
+func (h *harness) refuseTrust(what, want string, from, to *node, id, kind string, statements ...any) string {
+	h.t.Helper()
+	_, out, err := h.publishTrust(from, to, id, kind, statements...)
+	return expectRejected(h.t, what, out, err, want)
+}
+
+func byID(items []map[string]any, id string) map[string]any {
+	for _, it := range items {
+		if it["event_id"] == id {
+			return it
+		}
+	}
+	return nil
+}
+
+func statementsOf(t *testing.T, item map[string]any) []any {
+	t.Helper()
+	list, _ := payloadOf(t, item)["statements"].([]any)
+	if len(list) == 0 {
+		t.Fatalf("no statements in %v", item)
+	}
+	return list
+}
+
 func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX process signals required")
@@ -332,7 +450,7 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 	h := &harness{t: t, root: root, nodes: map[string]*node{}}
 	h.env = cleanEnv(root)
 	h.bin = buildAift(t, root)
-	rec := receipt{Schema: "aift.holographic.acceptance-slice.v2", GeneratedAt: time.Now().UTC().Format(time.RFC3339), GoVersion: runtime.Version(), Trust: "pinned node-local identities; no certificate authority"}
+	rec := receipt{Schema: "aift.holographic.acceptance-slice.v3", GeneratedAt: time.Now().UTC().Format(time.RFC3339), GoVersion: runtime.Version(), Trust: "node-local identities; two operator-pinned trust roots (temporary test keys); signed 2-of-2 introductions, rotations, revocations and announcements; no certificate authority"}
 	add := func(step int, name, status, evidence string) {
 		rec.Steps = append(rec.Steps, stepResult{Step: step, Name: name, Status: status, Evidence: evidence})
 		t.Logf("step %d %s: %s — %s", step, name, status, evidence)
@@ -351,100 +469,138 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 	}
 
 	// Step 1: independent initialisation with node-local keys.
-	alpha := h.initNode("node-alpha", "transport=1.0.0=aift.transport.v1", "nervous=1.0.0=aift.nervous.v1", "storage=1.0.0=aift.artifact.v1")
-	beta := h.initNode("node-beta", "transport=1.0.0=aift.transport.v1", "nervous=1.0.0=aift.nervous.v1", "compute=1.0.0=aift.compute.v1")
+	const introducer = "introducer=1.0.0=aift.trust.v1"
+	alpha := h.initNode("node-alpha", "transport=1.0.0=aift.transport.v1", "nervous=1.0.0=aift.nervous.v1", "storage=1.0.0=aift.artifact.v1", introducer)
+	beta := h.initNode("node-beta", "transport=1.0.0=aift.transport.v1", "nervous=1.0.0=aift.nervous.v1", "compute=1.0.0=aift.compute.v1", introducer)
 	gamma := h.initNode("node-gamma", "transport=1.0.0=aift.transport.v1", "nervous=1.0.0=aift.nervous.v1", "publishing=1.0.0=aift.publishing.v1")
-	all := []*node{alpha, beta, gamma}
+	delta := h.initNode("node-delta", "transport=1.0.0=aift.transport.v1", "nervous=1.0.0=aift.nervous.v1")
+	all := []*node{alpha, beta, gamma, delta}
+	keys := map[string]bool{}
 	for _, n := range all {
 		h.nodes[n.id] = n
+		rec.Nodes = append(rec.Nodes, n.id)
+		keys[n.keyID] = true
 	}
-	rec.Nodes = []string{alpha.id, beta.id, gamma.id}
-	if alpha.keyID == beta.keyID || beta.keyID == gamma.keyID || alpha.keyID == gamma.keyID {
+	if len(keys) != len(all) {
 		t.Fatal("nodes do not have distinct keys")
 	}
 	if matches, _ := filepath.Glob(filepath.Join(root, "*", "*", "ca.key")); len(matches) != 0 {
 		t.Fatalf("unexpected CA key material: %v", matches)
 	}
-	add(1, "initialize independently", "proven", "3 nodes each initialised an empty durable store (aift nervous status) and generated their own P-256 key locally (aift transport keygen, key file 0600 inside the node directory); no certificate authority and no shared private material exist")
+	add(1, "initialize independently", "proven", "4 nodes each initialised an empty durable store (aift nervous status) and generated their own P-256 key locally (aift transport keygen, key file 0600 inside the node directory); no certificate authority and no shared private material exist")
 
-	// Step 2: mutual trust = exchange public key ids and pin them.
+	// Step 2: trust by signed introduction. Each operator pins only the two
+	// trust roots (alpha, beta: introducer capability) and sets a 2-of-2
+	// admission policy. gamma and delta are then admitted everywhere by
+	// introductions both roots sign; no operator registers gamma or delta.
 	for _, owner := range all {
-		for _, peer := range all {
-			h.authorize(owner, peer)
+		h.authorize(owner, alpha)
+		h.authorize(owner, beta)
+		if owner != alpha && owner != beta {
+			h.authorize(owner, owner) // a node always knows itself
+		}
+		if pol := h.mustRun("nervous", "--dir", owner.store, "trust-policy", "--introduction-threshold", "2"); pol["introduction_threshold"] != float64(2) {
+			t.Fatalf("%s trust policy = %v", owner.id, pol)
 		}
 	}
-	registries := map[string]map[string]map[string]any{}
 	for _, n := range all {
-		registries[n.id] = h.registry(n)
-	}
-	for _, n := range all {
-		h.start(n, true)
+		h.start(n)
 	}
 	defer func() {
 		for _, n := range h.nodes {
 			h.stop(n)
 		}
 	}()
+	_, outPre, errPre := h.dial(gamma, alpha, "hello")
+	negPre := expectRejected(t, "gamma before introduction", outPre, errPre, "unknown or revoked node")
+
+	introOf := func(n *node) map[string]any {
+		return trustStmt("intro-"+n.id, n.id, n.keyID, map[string]any{"capabilities": capsOf(n)})
+	}
+	gIntro, dIntro := introOf(gamma), introOf(delta)
+	gA, gB := h.sign(alpha, "introduction", gIntro), h.sign(beta, "introduction", gIntro)
+	dA, dB := h.sign(alpha, "introduction", dIntro), h.sign(beta, "introduction", dIntro)
+	negSingle := h.refuseTrust("introduction signed by one of two roots", "local policy requires 2", alpha, alpha, "trust-intro-gamma-single", "introduction", gA)
+	admissions := 0
+	for _, target := range []*node{alpha, beta, delta} {
+		publisher := alpha
+		if target == beta {
+			publisher = beta
+		}
+		if res := h.mustTrust(publisher, target, "trust-intro-node-gamma", "introduction", gA, gB); res["outcome"] != "applied" || fmt.Sprint(res["signers"]) != "[node-alpha node-beta]" {
+			t.Fatalf("gamma introduction at %s: %v", target.id, res)
+		}
+		admissions++
+	}
+	for _, target := range []*node{alpha, beta, gamma} {
+		publisher := alpha
+		if target == beta {
+			publisher = beta
+		}
+		if res := h.mustTrust(publisher, target, "trust-intro-node-delta", "introduction", dA, dB); res["outcome"] != "applied" {
+			t.Fatalf("delta introduction at %s: %v", target.id, res)
+		}
+		admissions++
+	}
+	eveGen := h.mustRun("transport", "keygen", "--node", "node-eve", "--out", filepath.Join(root, "eve"), "--ttl", "1h")
+	eveKey, _ := eveGen["key_id"].(string)
+	eveIntro := trustStmt("intro-node-eve", "node-eve", eveKey, map[string]any{"capabilities": []map[string]any{{"name": "transport", "version": "1.0.0"}}})
+	negNonIntro := h.refuseTrust("introduction co-signed by a non-introducer", "is not an introducer", gamma, alpha, "trust-intro-eve-1", "introduction", h.sign(beta, "introduction", eveIntro), h.sign(gamma, "introduction", eveIntro))
+	escIntro := trustStmt("intro-node-eve-esc", "node-eve", eveKey, map[string]any{"capabilities": []map[string]any{{"name": "transport", "version": "1.0.0"}, {"name": "introducer", "version": "1.0.0"}}})
+	negEsc := h.refuseTrust("introduction granting the introducer capability", "cannot be granted by introduction", alpha, alpha, "trust-intro-eve-esc", "introduction", h.sign(alpha, "introduction", escIntro), h.sign(beta, "introduction", escIntro))
+	eA, eB := h.sign(alpha, "introduction", eveIntro), h.sign(beta, "introduction", eveIntro)
+	negTamper := h.refuseTrust("relay-altered introduction", "signature invalid", alpha, beta, "trust-intro-eve-tampered", "introduction", tamper(t, eA, "node-eve", "node-mal"), tamper(t, eB, "node-eve", "node-mal"))
 	pairs := 0
 	for _, from := range all {
 		for _, to := range all {
-			if from == to {
-				continue
+			if from != to {
+				h.mustDial(from, to, "hello")
+				pairs++
 			}
-			h.mustDial(from, to, "hello")
-			pairs++
 		}
 	}
-	delta := h.initNode("node-delta", "transport=1.0.0=aift.transport.v1")
-	_, outD, errD := h.dial(delta, alpha, "hello")
-	negA := expectRejected(t, "self-keyed but unregistered node-delta", outD, errD, "unknown or revoked node")
-	// A fresh key generated for beta's node id elsewhere (an impostor).
 	impGen := h.mustRun("transport", "keygen", "--node", "node-beta", "--out", filepath.Join(root, "impostor"), "--ttl", "1h")
-	imp := &node{id: "node-beta", certPath: impGen["certificate"].(string), keyPath: impGen["key"].(string)}
+	imp := &node{id: "node-beta", certPath: impGen["certificate"].(string), keyPath: impGen["key"].(string), keyID: impGen["key_id"].(string)}
 	_, outI, errI := h.dial(imp, alpha, "hello")
-	negB := expectRejected(t, "fresh key impersonating node-beta", outI, errI, "certificate key does not match enrolled node key")
+	negImp := expectRejected(t, "fresh key impersonating node-beta", outI, errI, "certificate key does not match enrolled node key")
 	_, outP, errP := h.dialPinned(beta, alpha.addr, gamma.keyID, "hello")
-	negC := expectRejected(t, "beta dialing alpha with gamma's pin", outP, errP, "does not match pinned key id")
-	add(2, "establish mutually authorized trust", "proven", fmt.Sprintf("%d/6 ordered TLS 1.3 sessions via aift transport dial, each side pinning the other's exchanged key id; rejected: unregistered self-keyed node (%q), impersonating key for a registered id (%q), wrong server pin (%q)", pairs, negA, negB, negC))
+	negPin := expectRejected(t, "beta dialing alpha with gamma's pin", outP, errP, "does not match pinned key id")
+	add(2, "establish mutually authorized trust", "proven", fmt.Sprintf("operators pinned only the 2 trust roots; gamma and delta were admitted by 2-of-2 signed introductions verified by each receiving server against its own registry (%d admissions); gamma and delta never exchanged keys yet completed %d/12 ordered pinned TLS 1.3 sessions; rejected: un-introduced node (%q), single-root introduction (%q), non-introducer co-signer (%q), introducer-capability escalation (%q), relay-altered introduction (%q), impersonating key (%q), wrong server pin (%q)", admissions, pairs, negPre, negSingle, negNonIntro, negEsc, negTamper, negImp, negPin))
 
-	// Subscriptions (scoped, least privilege).
+	// Subscriptions. Scope only routes; content owners grant reading.
 	h.mustDial(alpha, alpha, "subscribe", "--topic", "federation.message.*")
 	h.mustDial(beta, beta, "subscribe", "--topic", "federation.message.*")
-	h.mustDial(gamma, alpha, "subscribe", "--topic", "federation.node.*", "--visibility", "organization")
-	h.mustDial(beta, alpha, "subscribe", "--topic", "federation.artifact.*", "--visibility", "organization")
+	h.mustDial(gamma, alpha, "subscribe", "--topic", "federation.trust.*", "--visibility", "organization")
+	h.mustDial(beta, alpha, "subscribe", "--topic", "federation.artifact.*", "--topic", "federation.trust.*")
 
-	// Step 4: discover services. beta announces its registry record and live
-	// endpoint to alpha; gamma, whose only seed is alpha, discovers beta.
-	betaSelf := registries[beta.id][beta.id]
-	annPath, _ := h.envelopeFile(beta, alpha, "ann-node-beta-1", "federation.node.announced", "node.announced", "aift.federation.node-announcement.v1", "organization", beta.id, map[string]any{
-		"node_id": beta.id, "endpoint": beta.addr, "key_id": betaSelf["key_id"], "capabilities": betaSelf["capabilities"],
-	})
-	h.mustDial(beta, alpha, "publish", "--envelope", annPath)
-	gotAnn := received(t, h.mustDial(gamma, alpha, "receive", "--ack"))
-	if len(gotAnn) != 1 || gotAnn[0]["event_id"] != "ann-node-beta-1" {
-		t.Fatalf("gamma discovery = %v", gotAnn)
+	// Step 4: discovery by signed announcement, verified end to end.
+	ann := trustStmt("ann-node-beta-1", beta.id, beta.keyID, map[string]any{"endpoint": beta.addr, "capabilities": []map[string]any{{"name": "compute", "version": "1.0.0", "contract": "aift.compute.v1"}}})
+	annS := h.sign(beta, "announcement", ann)
+	if res := h.mustTrust(beta, alpha, "trust-ann-node-beta-1", "announcement", annS); res["outcome"] != "applied" || res["endpoint"] != beta.addr {
+		t.Fatalf("announcement at alpha: %v", res)
 	}
-	ann := payloadOf(t, gotAnn[0])
-	gammaView := registries[gamma.id][beta.id]
-	if ann["key_id"] != gammaView["key_id"] || !reflect.DeepEqual(ann["capabilities"], gammaView["capabilities"]) {
-		t.Fatalf("announcement does not match gamma's registry entry for beta: %v vs %v", ann, gammaView)
+	annItem := byID(received(t, h.mustDial(gamma, alpha, "receive", "--ack")), "trust-ann-node-beta-1")
+	if annItem == nil {
+		t.Fatal("gamma did not receive beta's announcement from alpha")
 	}
-	hasCompute := false
-	for _, c := range ann["capabilities"].([]any) {
-		if c.(map[string]any)["name"] == "compute" {
-			hasCompute = true
-		}
+	relayedAnn := statementsOf(t, annItem)
+	disc := h.mustTrust(gamma, gamma, "relay-ann-node-beta-1", "announcement", relayedAnn...)
+	endpoint, _ := disc["endpoint"].(string)
+	if disc["outcome"] != "applied" || disc["key_id"] != beta.keyID || endpoint != beta.addr || !strings.Contains(fmt.Sprint(disc["capabilities"]), "compute") {
+		t.Fatalf("gamma's verified discovery: %v", disc)
 	}
-	endpoint, _ := ann["endpoint"].(string)
-	if !hasCompute || endpoint == "" {
-		t.Fatalf("no compute service discovered: %v", ann)
-	}
-	if _, out, err := h.dialPinned(gamma, endpoint, fmt.Sprint(gammaView["key_id"]), "hello"); err != nil {
+	if _, out, err := h.dialPinned(gamma, endpoint, fmt.Sprint(disc["key_id"]), "hello"); err != nil {
 		t.Fatalf("gamma -> discovered beta endpoint: %v %s", err, out)
 	}
-	_, outNR, errNR := h.dial(beta, alpha, "fetch", "--id", "ann-node-beta-1")
-	expectRejected(t, "beta fetching an announcement not routed to it", outNR, errNR, "not authorized")
-	add(4, "discover available services", "proven", "gamma (seeded only with alpha) received beta's announcement relayed by alpha, fetched its content with a verified digest, matched the announced key id and capabilities against its own existing node-registry entry for beta, and opened a pinned session to the discovered endpoint offering compute=1.0.0; an announcement not routed to a node is refused to it")
+	negForge := h.refuseTrust("relay-altered announcement endpoint", "signature invalid", gamma, delta, "relay-ann-node-beta-forged", "announcement", tamper(t, relayedAnn[0].(map[string]any), beta.addr, "127.0.0.1:9"))
+	if res := h.mustTrust(gamma, delta, "relay-ann-node-beta-1", "announcement", relayedAnn...); res["outcome"] != "applied" {
+		t.Fatalf("unaltered relay to delta: %v", res)
+	}
+	stale := trustStmt("ann-node-beta-0", beta.id, beta.keyID, map[string]any{"endpoint": beta.addr, "issued_at": stamp(time.Now().Add(-time.Minute))})
+	negStale := h.refuseTrust("older announcement after a newer one", "stale or replayed", beta, alpha, "trust-ann-node-beta-0", "announcement", h.sign(beta, "announcement", stale))
+	fake := trustStmt("ann-node-beta-fake", beta.id, imp.keyID, map[string]any{"endpoint": "127.0.0.1:9"})
+	negFake := h.refuseTrust("announcement signed by an impostor key", "does not match its registered key", gamma, alpha, "trust-ann-node-beta-fake", "announcement", h.sign(imp, "announcement", fake))
+	add(4, "discover available services", "proven", fmt.Sprintf("beta signed its announcement (endpoint, key id, compute=1.0.0) with its own key; alpha relayed the bytes; gamma's own server verified the signature against gamma's registry, then gamma opened a pinned session to the discovered endpoint; rejected: relay-altered endpoint (%q), stale announcement (%q), impostor-signed announcement (%q)", negForge, negStale, negFake))
 
 	// Step 6: message exchange with content, integrity and audience binding.
 	m1Path, m1 := h.envelopeFile(alpha, beta, "msg-alpha-beta-1", "federation.message.direct", "message.direct", "aift.federation.message.v1", "private", beta.id, map[string]any{"from": alpha.id, "to": beta.id, "body": "One Living Genome. Many sovereign nodes."})
@@ -456,8 +612,6 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 	if gotB[0]["digest"] != pub["digest"] {
 		t.Fatalf("receiver digest %v != sender digest %v", gotB[0]["digest"], pub["digest"])
 	}
-	// Replay: the identical envelope is idempotent and creates no new delivery;
-	// the same id with different content is refused.
 	h.mustDial(alpha, beta, "publish", "--envelope", m1Path)
 	if again := received(t, h.mustDial(beta, beta, "receive", "--ack")); len(again) != 0 {
 		t.Fatalf("replayed envelope was delivered again: %v", again)
@@ -466,7 +620,6 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 	conflictPath, _ := h.envelopeFile(alpha, beta, "msg-alpha-beta-1", "federation.message.direct", "message.direct", "aift.federation.message.v1", "private", beta.id, map[string]any{"body": "tampered"})
 	_, outC, errC := h.dial(alpha, beta, "publish", "--envelope", conflictPath)
 	expectRejected(t, "same id with different content", outC, errC, "already exists with different content")
-	// Audience binding: gamma holds no subscription at beta.
 	_, outG, errG := h.dial(gamma, beta, "fetch", "--id", "msg-alpha-beta-1")
 	expectRejected(t, "gamma reading beta's message", outG, errG, "unknown subscriber")
 	r1Path, _ := h.envelopeFile(beta, alpha, "msg-beta-alpha-1", "federation.message.direct", "message.direct", "aift.federation.message.v1", "private", alpha.id, map[string]any{"from": beta.id, "to": alpha.id, "body": "ALO'ha"})
@@ -477,14 +630,14 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 	}
 	add(6, "exchange messages", "proven", "alpha->beta and beta->alpha messages were published and their content received by the addressed node via aift transport dial receive, with the receiver recomputing the content digest (equal to the sender's publish digest) before acknowledging; replay of the identical envelope produced no second delivery, a conflicting envelope with the same id was refused, and a non-recipient was refused the content")
 
-	// Step 9: authorized artifact replication with receiver-side digest checks.
+	// Step 9: artifact replication under the content owner's grant.
 	artifact, err := os.ReadFile(filepath.Join("..", "..", "docs", "HOLOGRAPHIC-FEDERATION-LEDGER.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	sum := sha256.Sum256(artifact)
 	artifactSHA := hex.EncodeToString(sum[:])
-	artPath, _ := h.envelopeFile(alpha, alpha, "artifact-ledger-1", "federation.artifact.replicated", "artifact.replicated", "aift.federation.artifact.v1", "organization", "", map[string]any{
+	artPath, _ := h.envelopeFileH(alpha, alpha, "artifact-ledger-1", "federation.artifact.replicated", "artifact.replicated", "aift.federation.artifact.v1", "organization", "", map[string]string{"audience": beta.id}, map[string]any{
 		"name": "HOLOGRAPHIC-FEDERATION-LEDGER.md", "media_type": "text/markdown", "size": len(artifact), "sha256": artifactSHA, "content_base64": base64.StdEncoding.EncodeToString(artifact),
 	})
 	h.mustDial(alpha, alpha, "publish", "--envelope", artPath)
@@ -492,11 +645,20 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 		"name": "private-note.txt", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "content_base64": base64.StdEncoding.EncodeToString([]byte("private to alpha")),
 	})
 	h.mustDial(alpha, alpha, "publish", "--envelope", privPath)
-	gotArt := received(t, h.mustDial(beta, alpha, "receive", "--ack"))
-	if len(gotArt) != 1 || gotArt[0]["event_id"] != "artifact-ledger-1" {
-		t.Fatalf("beta artifact replication = %v (private artifact must not be routed)", gotArt)
+	deltaOnlyPath, _ := h.envelopeFileH(alpha, alpha, "artifact-delta-only-1", "federation.artifact.replicated", "artifact.replicated", "aift.federation.artifact.v1", "organization", "", map[string]string{"audience": delta.id}, map[string]any{
+		"name": "delta-only.txt", "content_base64": base64.StdEncoding.EncodeToString([]byte("granted to delta only")),
+	})
+	h.mustDial(alpha, alpha, "publish", "--envelope", deltaOnlyPath)
+	recv := h.mustDial(beta, alpha, "receive", "--ack")
+	gotArt := received(t, recv)
+	artItem := byID(gotArt, "artifact-ledger-1")
+	if artItem == nil || byID(gotArt, "artifact-private-1") != nil || byID(gotArt, "artifact-delta-only-1") != nil {
+		t.Fatalf("beta artifact replication = %v", gotArt)
 	}
-	ap := payloadOf(t, gotArt[0])
+	if !strings.Contains(fmt.Sprint(recv["refused"]), "artifact-delta-only-1") {
+		t.Fatalf("owner-scoped artifact routed to beta was not reported refused: %v", recv["refused"])
+	}
+	ap := payloadOf(t, artItem)
 	content, err := base64.StdEncoding.DecodeString(fmt.Sprint(ap["content_base64"]))
 	if err != nil {
 		t.Fatal(err)
@@ -512,11 +674,13 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 	if err := os.WriteFile(replica, content, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	_, outOG, errOG := h.dial(beta, alpha, "fetch", "--id", "artifact-delta-only-1")
+	negGrant := expectRejected(t, "beta fetching an artifact its owner granted only to delta", outOG, errOG, "not granted")
 	_, outPA, errPA := h.dial(beta, alpha, "fetch", "--id", "artifact-private-1")
 	expectRejected(t, "beta fetching alpha's private artifact", outPA, errPA, "not authorized")
 	_, outGA, errGA := h.dial(gamma, alpha, "fetch", "--id", "artifact-ledger-1")
-	expectRejected(t, "gamma fetching an artifact it is not subscribed to", outGA, errGA, "not authorized")
-	add(9, "replicate authorized artifacts", "proven", fmt.Sprintf("beta pulled the organization-visibility artifact HOLOGRAPHIC-FEDERATION-LEDGER.md (%d bytes) from alpha; transport content digest verified by beta, then the artifact SHA-256 %s recomputed by beta over the decoded bytes before writing its replica; alpha's private artifact was never routed to beta and both it and the artifact were refused to nodes outside their audience", len(artifact), artifactSHA[:16]))
+	expectRejected(t, "gamma fetching an artifact not routed to it", outGA, errGA, "not authorized")
+	add(9, "replicate authorized artifacts", "proven", fmt.Sprintf("alpha published HOLOGRAPHIC-FEDERATION-LEDGER.md (%d bytes) with audience granted to beta; beta pulled it, the transport digest was verified, and beta recomputed the artifact SHA-256 %s before writing its replica; an organization artifact routed to beta by beta's own broad scope but granted by its owner only to delta was refused (%q); private and unrouted artifacts were refused", len(artifact), artifactSHA[:16], negGrant))
 
 	// Step 10: recovery after abrupt failure, with content surviving.
 	m2Path, _ := h.envelopeFile(alpha, beta, "msg-alpha-beta-2", "federation.message.direct", "message.direct", "aift.federation.message.v1", "private", beta.id, map[string]any{"body": "survives a crash"})
@@ -526,31 +690,73 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 		t.Fatal("dial to crashed beta succeeded")
 	}
 	h.mustDial(gamma, alpha, "hello")
-	h.start(beta, true)
+	h.start(beta)
 	gotR := received(t, h.mustDial(beta, beta, "receive", "--ack"))
 	if len(gotR) != 1 || payloadOf(t, gotR[0])["body"] != "survives a crash" {
 		t.Fatalf("beta inbox after crash = %v", gotR)
 	}
-	add(10, "recover after node failures", "proven", "beta was SIGKILLed holding an undelivered message; alpha<->gamma kept operating; beta restarted on the same store with the same node-local key and received the message content with a verified digest")
+	add(10, "recover after node failures", "proven", "beta was SIGKILLed holding an undelivered message; alpha<->gamma kept operating; beta restarted on the same store with the same node-local key and received the message content with a verified digest; introduced nodes and announcements survived in every registry")
 
-	// Step 11: revoke a compromised node at both layers.
-	for _, holder := range []*node{alpha, beta} {
-		h.mustRun("transport", "revoke", "--cert", gamma.certPath, "--crl", holder.crlDir)
+	// Step 11a: key rotation signed by the old key with an overlap window.
+	rotGen := h.mustRun("transport", "keygen", "--node", gamma.id, "--out", filepath.Join(gamma.dir, "cred-rotated"), "--ttl", "1h")
+	next := &node{id: gamma.id, certPath: rotGen["certificate"].(string), keyPath: rotGen["key"].(string), keyID: rotGen["key_id"].(string)}
+	overlap := time.Now().UTC().Add(12 * time.Second)
+	rot := trustStmt("rot-node-gamma-1", gamma.id, next.keyID, map[string]any{"previous_key_id": gamma.keyID, "overlap_until": stamp(overlap)})
+	rOld, rNew := h.sign(gamma, "rotation", rot), h.sign(next, "rotation", rot)
+	negRot := h.refuseTrust("rotation without the new key's signature", "old-key and new-key signatures", gamma, alpha, "trust-rot-gamma-old-only", "rotation", rOld)
+	for _, target := range []*node{alpha, beta, delta, gamma} {
+		if res := h.mustTrust(gamma, target, "trust-rot-node-gamma-1", "rotation", rOld, rNew); res["outcome"] != "applied" {
+			t.Fatalf("rotation at %s: %v", target.id, res)
+		}
 	}
-	_, outRA, errRA := h.dial(gamma, alpha, "hello")
-	crlA := expectRejected(t, "revoked gamma -> alpha", outRA, errRA, "node certificate revoked")
-	_, outRB, errRB := h.dial(gamma, beta, "hello")
-	expectRejected(t, "revoked gamma -> beta", outRB, errRB, "node certificate revoked")
-	h.mustDial(alpha, beta, "hello")
-	h.stop(alpha)
-	h.mustRun("nervous", "--dir", alpha.store, "node", "revoke", "--id", gamma.id)
-	h.start(alpha, false)
-	_, outReg, errReg := h.dial(gamma, alpha, "hello")
-	regA := expectRejected(t, "registry-revoked gamma -> alpha (no CRL)", outReg, errReg, "unknown or revoked node")
-	h.mustDial(beta, alpha, "hello")
-	h.mustDial(gamma, gamma, "hello")
-	add(11, "revoke compromised authority", "proven", fmt.Sprintf("gamma's certificate revoked live on alpha and beta (%q); gamma's registry entry revoked durably on alpha and still refused with no revocation list (%q); alpha<->beta unaffected and gamma keeps operating locally", crlA, regA))
+	oldGamma := *gamma
+	gamma.certPath, gamma.keyPath, gamma.keyID = next.certPath, next.keyPath, next.keyID
+	h.mustDial(gamma, alpha, "hello")
+	h.mustDial(&oldGamma, beta, "hello") // previous key inside the overlap
+	h.stop(gamma)
+	h.start(gamma) // serve on the rotated key; peers pin the new key id
+	h.mustDial(alpha, gamma, "hello")
+	time.Sleep(time.Until(overlap) + 500*time.Millisecond)
+	_, outOld, errOld := h.dial(&oldGamma, alpha, "hello")
+	negOld := expectRejected(t, "gamma's previous key after the overlap", outOld, errOld, "certificate key does not match enrolled node key")
+	h.mustDial(gamma, delta, "hello")
 
+	// Step 11b: revocation propagated between nodes with replay protection.
+	negRevPeer := h.refuseTrust("revocation signed by a non-introducer", "introducer or by the subject", gamma, alpha, "trust-rev-delta-by-gamma", "revocation", h.sign(gamma, "revocation", trustStmt("rev-node-delta-g", delta.id, delta.keyID, nil)))
+	revS := h.sign(alpha, "revocation", trustStmt("rev-node-delta-1", delta.id, delta.keyID, map[string]any{"reason": "compromised (acceptance test)"}))
+	if res := h.mustTrust(alpha, alpha, "trust-rev-node-delta-1", "revocation", revS); res["status"] != "revoked" {
+		t.Fatalf("revocation at alpha: %v", res)
+	}
+	for _, n := range []*node{beta, gamma} {
+		item := byID(received(t, h.mustDial(n, alpha, "receive", "--ack")), "trust-rev-node-delta-1")
+		if item == nil {
+			t.Fatalf("%s did not receive the revocation from alpha", n.id)
+		}
+		if res := h.mustTrust(n, n, "relay-rev-node-delta-1", "revocation", statementsOf(t, item)...); res["outcome"] != "applied" || res["status"] != "revoked" {
+			t.Fatalf("revocation relayed into %s: %v", n.id, res)
+		}
+	}
+	refusedAt := []string{}
+	for _, holder := range []*node{alpha, beta, gamma} {
+		_, out, err := h.dial(delta, holder, "hello")
+		expectRejected(t, "revoked delta -> "+holder.id, out, err, "unknown or revoked node")
+		refusedAt = append(refusedAt, holder.id)
+	}
+	if res := h.mustTrust(gamma, gamma, "relay-rev-node-delta-1-replay", "revocation", revS); res["outcome"] != "already_applied" {
+		t.Fatalf("revocation replay: %v", res)
+	}
+	negReintro := h.refuseTrust("replayed introduction of revoked delta", "already registered", alpha, beta, "trust-intro-node-delta-replay", "introduction", dA, dB)
+	h.mustDial(alpha, beta, "hello")
+	h.mustDial(beta, gamma, "hello")
+	h.mustDial(delta, delta, "hello")
+	add(11, "revoke compromised authority", "proven", fmt.Sprintf("rotation: gamma rotated to a new node-local key with a statement signed by both keys, applied on all 4 nodes; the previous key worked inside the overlap and was refused after it (%q); a rotation without the new key's signature was refused (%q). revocation: root alpha signed delta's revocation; beta and gamma received it from alpha and relayed it into their own servers, which verified it; delta was then refused at %v; replay was idempotent (already_applied), a replayed introduction of delta was refused (%q), a non-introducer revocation was refused (%q); delta keeps operating locally", negOld, negRot, refusedAt, negReintro, negRevPeer))
+
+	// Step 12: federation serve with pinned trust, then offline store checks.
+	h.stop(alpha)
+	h.launch(alpha, []string{"federation", "serve", "--trust", "pinned", "--store", alpha.store, "--cert", alpha.certPath, "--key", alpha.keyPath, "--addr", "127.0.0.1:0", "--observatory-addr", "127.0.0.1:0", "--public-only"}, "transport_addr")
+	h.mustDial(gamma, alpha, "hello")
+	_, outFD, errFD := h.dial(delta, alpha, "hello")
+	expectRejected(t, "revoked delta -> federation serve", outFD, errFD, "unknown or revoked node")
 	for _, n := range h.nodes {
 		h.stop(n)
 	}
@@ -560,7 +766,7 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 			t.Fatalf("%s store verify failed: %v", n.id, v)
 		}
 	}
-	add(12, "continue operating when external services are unavailable", "partial", "all node processes ran with a minimal environment (no tokens, no cloud configuration), loopback only, no certificate authority; all stores pass aift nervous verify afterwards; "+rec.OfflineCheck+". NOT proven: the full 12-step workflow offline")
+	add(12, "continue operating when external services are unavailable", "partial", "all node processes ran with a minimal environment (no tokens, no cloud configuration), loopback only, no certificate authority; aift federation serve --trust pinned accepted the rotated gamma and refused revoked delta; all 4 stores pass aift nervous verify afterwards; "+rec.OfflineCheck+". NOT proven: the full 12-step workflow offline")
 	for _, s := range []struct {
 		step int
 		name string
@@ -577,7 +783,8 @@ func TestHolographicOfflineAcceptanceSlice(t *testing.T) {
 	rec.NotClaimed = []string{
 		"complete Federation independence",
 		"production readiness of any component",
-		"automated trust bootstrap: key ids are exchanged by the operator (here, the harness) out of band",
+		"production trust roots: the two introducers use temporary test keys generated in this run; each operator pins the roots out of band",
+		"autonomous gossip: propagation is agent-driven (receive from a peer, then publish into the node's own server), not a background daemon",
 	}
 	if out := os.Getenv("AIFT_HOLO_RECEIPT"); out != "" {
 		data, _ := json.MarshalIndent(rec, "", "  ")

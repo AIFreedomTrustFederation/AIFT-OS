@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // ErrFetchNotAuthorized is returned when a subscriber asks for the content of
@@ -54,6 +55,12 @@ func (s *Store) FetchForSubscriber(subscriber, eventID string) (*Envelope, strin
 			return nil, "", fmt.Errorf("%w: %s content is addressed to another node", ErrFetchNotAuthorized, event.Visibility)
 		}
 	}
+	// Organization content is released only under the content owner's grant
+	// (the publisher-set audience header), never on the subscriber's own
+	// choice of scope.
+	if event.Visibility == VisibilityOrganization && event.Source != subscriber && !audienceGrants(event.Headers[AudienceHeader], subscriber) {
+		return nil, "", fmt.Errorf("%w: organization content is not granted to %s by its owner", ErrFetchNotAuthorized, subscriber)
+	}
 	out := *event
 	out.Subscribers = nil
 	if event.Payload != nil {
@@ -66,4 +73,17 @@ func (s *Store) FetchForSubscriber(subscriber, eventID string) (*Envelope, strin
 		}
 	}
 	return &out, eventContentDigest(event), nil
+}
+
+// audienceGrants reports whether a content owner's audience header grants
+// subscriber: "*" grants every registered member (the subscriber is already
+// an authenticated registered node), otherwise an exact comma-separated id.
+func audienceGrants(header, subscriber string) bool {
+	for _, part := range strings.Split(header, ",") {
+		part = strings.TrimSpace(part)
+		if part == "*" || (part != "" && part == subscriber) {
+			return true
+		}
+	}
+	return false
 }
