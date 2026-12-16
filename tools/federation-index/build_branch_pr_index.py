@@ -115,7 +115,7 @@ def build(census: dict[str, Any], generated_at: str) -> dict[str, Any]:
         for branch in sorted(branches_in_repo, key=lambda item: str(item["name"]).lower()):
             name = str(branch["name"])
             branches.append({
-                "id": branch_id(repo_uid, name, branch_ids),
+                "id": branch_id(repository, name, branch_ids),
                 "canonical_id": canonical_id(repository + "\0" + name + "\0" + str(branch["head"])),
                 "repository": repository,
                 "name": name,
@@ -130,7 +130,7 @@ def build(census: dict[str, Any], generated_at: str) -> dict[str, Any]:
             head_branch = str(pull.get("head", ""))
             head_head = branch_heads.get(head_branch)
             pull_requests.append({
-                "id": pull_request_id(repo_uid, number, pull_request_ids),
+                "id": pull_request_id(repository, number, pull_request_ids),
                 "canonical_id": canonical_id(repository + "\0pull-request\0" + str(number)),
                 "repository": repository,
                 "number": number,
