@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -86,7 +87,15 @@ func m0ULP002(sub string, args []string) error {
 		if kind == "" {
 			kind = strings.SplitN(id, ":", 2)[0]
 		}
-		p, err := s.EnrollPrincipal(id, kind, flags["--display-name"], pub, tokenHash, by)
+		var p *monolithic0de.Principal
+		if flags["--oauth-only"] == "true" {
+			if pub != "" || tokenHash != "" {
+				return errors.New("--oauth-only principals hold no direct credential")
+			}
+			p, err = s.EnrollOAuthPrincipal(id, kind, flags["--display-name"], by)
+		} else {
+			p, err = s.EnrollPrincipal(id, kind, flags["--display-name"], pub, tokenHash, by)
+		}
 		if err != nil {
 			return err
 		}
@@ -153,6 +162,79 @@ func m0ULP002(sub string, args []string) error {
 			return err
 		}
 		return out(map[string]any{"revokedDelegation": id, "revokedLeases": n})
+	case "oauth pending":
+		rs, err := s.PendingAuthorizations()
+		if err != nil {
+			return err
+		}
+		return out(map[string]any{"pending": rs})
+	case "oauth approve":
+		id, err := m0Need(flags, "request")
+		if err != nil {
+			return err
+		}
+		principal, err := m0Need(flags, "principal")
+		if err != nil {
+			return err
+		}
+		by, err := m0Need(flags, "by")
+		if err != nil {
+			return err
+		}
+		g, rc, err := s.ApproveAuthorization(id, principal, by)
+		if err != nil {
+			return err
+		}
+		return out(map[string]any{"grant": g, "receipt": rc})
+	case "oauth deny":
+		id, err := m0Need(flags, "request")
+		if err != nil {
+			return err
+		}
+		by, err := m0Need(flags, "by")
+		if err != nil {
+			return err
+		}
+		if err := s.DenyAuthorization(id, by); err != nil {
+			return err
+		}
+		return out(map[string]any{"denied": id})
+	case "oauth grants":
+		gs, err := s.OAuthGrants()
+		if err != nil {
+			return err
+		}
+		return out(map[string]any{"grants": gs})
+	case "oauth revoke-grant":
+		id, err := m0Need(flags, "id")
+		if err != nil {
+			return err
+		}
+		by, err := m0Need(flags, "by")
+		if err != nil {
+			return err
+		}
+		n, err := s.RevokeOAuthGrant(id, by, flags["--reason"])
+		if err != nil {
+			return err
+		}
+		return out(map[string]any{"revokedGrant": id, "revokedTokens": n})
+	case "oauth clients":
+		cs, err := s.OAuthClients()
+		if err != nil {
+			return err
+		}
+		return out(map[string]any{"clients": cs})
+	case "oauth client-add":
+		id, err := m0Need(flags, "client-id")
+		if err != nil {
+			return err
+		}
+		c, err := s.RegisterOAuthClient(id, flags["--name"], splitList(flags["--redirect-uri"]), "predefined", false)
+		if err != nil {
+			return err
+		}
+		return out(map[string]any{"client": c})
 	case "index ":
 		recs, err := s.LivingIndex("")
 		if err != nil {
@@ -184,8 +266,25 @@ func m0Serve(s *monolithic0de.Store, flags map[string]string) error {
 	if _, _, err := s.IssuerPublicKey(); err != nil {
 		return fmt.Errorf("%w: run 'aift monolithic0de issuer init' as the operator first", err)
 	}
-	h := monolithic0de.NewHTTPHandler(s, monolithic0de.HTTPOptions{Version: monolithic0deVersion, PublicBaseURL: flags["--public-base-url"],
-		OAuthAuthorizationServers: splitList(flags["--oauth-authorization-server"])})
+	opts := monolithic0de.HTTPOptions{Version: monolithic0deVersion, PublicBaseURL: strings.TrimRight(flags["--public-base-url"], "/"),
+		OAuthAuthorizationServers: splitList(flags["--oauth-authorization-server"]),
+		EnableOAuth:               flags["--oauth"] == "true", AllowLoopbackCIMD: flags["--oauth-allow-loopback-cimd"] == "true"}
+	if opts.EnableOAuth || opts.AllowLoopbackCIMD {
+		if opts.PublicBaseURL == "" {
+			return errors.New("--oauth requires --public-base-url (the issuer and resource URL)")
+		}
+		base, err := url.Parse(opts.PublicBaseURL)
+		if err != nil || base.Host == "" || base.RawQuery != "" || base.Fragment != "" || (base.Path != "" && base.Path != "/") {
+			return errors.New("--public-base-url must be an origin such as https://ulp.example.org")
+		}
+		if base.Scheme != "https" && !(base.Scheme == "http" && monolithic0de.IsLoopbackURL(base)) {
+			return errors.New("the OAuth issuer must be https (http only for a loopback issuer)")
+		}
+		if opts.AllowLoopbackCIMD && !monolithic0de.IsLoopbackURL(base) {
+			return errors.New("--oauth-allow-loopback-cimd is only permitted for a loopback issuer (local emulation)")
+		}
+	}
+	h := monolithic0de.NewHTTPHandler(s, opts)
 	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {

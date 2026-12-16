@@ -45,6 +45,9 @@ type harness struct {
 	cmd    *exec.Cmd
 	logs   *bytes.Buffer
 	secret []string // values that must never appear in any response
+	oauth  bool     // start the node with its native OAuth authorization server
+
+	lastErrOutput string
 }
 
 func repoRoot(t *testing.T) string {
@@ -56,7 +59,9 @@ var buildOnce sync.Once
 var builtBin string
 var buildErr error
 
-func newHarness(t *testing.T) *harness {
+func newHarness(t *testing.T) *harness { return newHarnessOpts(t, false) }
+
+func newHarnessOpts(t *testing.T, oauth bool) *harness {
 	t.Helper()
 	buildOnce.Do(func() {
 		out := filepath.Join(os.TempDir(), fmt.Sprintf("aift-ulp002-acc-%d", os.Getpid()))
@@ -70,7 +75,7 @@ func newHarness(t *testing.T) *harness {
 	if buildErr != nil {
 		t.Fatal(buildErr)
 	}
-	h := &harness{t: t, bin: builtBin, dir: filepath.Join(t.TempDir(), "store"), clock: filepath.Join(t.TempDir(), "clock")}
+	h := &harness{t: t, bin: builtBin, dir: filepath.Join(t.TempDir(), "store"), clock: filepath.Join(t.TempDir(), "clock"), oauth: oauth}
 	h.setClock(0)
 	h.cli("issuer", "init")
 	h.start()
@@ -106,6 +111,36 @@ func (h *harness) cli(args ...string) map[string]any {
 	return m
 }
 
+// cliErr runs a CLI command expected to fail and returns its error.
+func (h *harness) cliErr(args ...string) error {
+	cmd := exec.Command(h.bin, append([]string{"monolithic0de"}, args...)...)
+	cmd.Env = h.env()
+	var out strings.Builder
+	cmd.Stdout, cmd.Stderr = &out, &out
+	done := make(chan error, 1)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err := <-done:
+		if err != nil {
+			h.lastErrOutput = out.String()
+			h.t.Logf("expected refusal: %s", strings.TrimSpace(out.String()))
+		}
+		return err
+	case <-time.After(3 * time.Second):
+		_ = cmd.Process.Kill()
+		<-done
+		return nil // still running: it did not refuse
+	}
+}
+
+func pkceChallenge(v string) string {
+	sum := sha256.Sum256([]byte(v))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}
+
 func (h *harness) start() {
 	h.t.Helper()
 	if h.addr == "" {
@@ -117,7 +152,12 @@ func (h *harness) start() {
 		ln.Close()
 	}
 	h.logs = &bytes.Buffer{}
-	h.cmd = exec.Command(h.bin, "monolithic0de", "serve", "--addr", h.addr)
+	args := []string{"monolithic0de", "serve", "--addr", h.addr}
+	if h.oauth {
+		// Loopback issuer + loopback CIMD are accepted only for local emulation.
+		args = append(args, "--oauth", "--public-base-url", "http://"+h.addr, "--oauth-allow-loopback-cimd")
+	}
+	h.cmd = exec.Command(h.bin, args...)
 	h.cmd.Env = h.env()
 	h.cmd.Stderr = h.logs
 	if err := h.cmd.Start(); err != nil {
