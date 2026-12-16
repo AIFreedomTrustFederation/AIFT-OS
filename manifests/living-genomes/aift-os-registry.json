@@ -52,7 +52,7 @@
   ],
   "requires": [],
   "revision": {
-    "content_digest": "636e3ea00b8b9dac38d3c915cedbca20b12a336f21d5e32024c4fbe90f6cd98d",
+    "content_digest": "b9d088ce7b589eb8878068f77cc5bcc87aa11092ccf9963b53b978a6d039ca13",
     "observed": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
     "provenance": "AIFT-OS federation registry manifest projection",
     "status": "observed"
@@ -66,7 +66,7 @@
       "local": true,
       "path": "registry/federation-registry.json",
       "repository": "AIFT-OS",
-      "sha256": "636e3ea00b8b9dac38d3c915cedbca20b12a336f21d5e32024c4fbe90f6cd98d"
+      "sha256": "b9d088ce7b589eb8878068f77cc5bcc87aa11092ccf9963b53b978a6d039ca13"
     }
   ]
 }

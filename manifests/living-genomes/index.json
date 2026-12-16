@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-15T23:59:30Z",
+  "generated_at": "2026-12-16T00:21:19Z",
   "modules": [
     {
-      "content_digest": "636e3ea00b8b9dac38d3c915cedbca20b12a336f21d5e32024c4fbe90f6cd98d",
+      "content_digest": "b9d088ce7b589eb8878068f77cc5bcc87aa11092ccf9963b53b978a6d039ca13",
       "id": "federation:module:aift.os.registry",
       "kind": "repository-module",
       "name": "AIFT-OS Living Registry",
