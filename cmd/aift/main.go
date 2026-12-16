@@ -116,6 +116,7 @@ func commands() []Command {
 		{"help", "Show available commands.", "aift help", []string{"--help", "-h"}, "active", runHelp},
 		{"status", "Inspect the real local repository status.", "aift status", []string{"doctor"}, "active", runStatus},
 		{"monolithic0de", "Native coordination module (ULP-001 leases, recovery, audit).", "aift monolithic0de status", nil, "active", runMonolithic0de},
+		{"native-scheduler", "Native Federation scheduler: validate schedules, show role bindings, inspect an occurrence store (read-only).", "aift native-scheduler <validate|roles|status>", nil, "active", runNativeScheduler},
 		{"modules", "Native module lifecycle controller (ULP-001 authorized mutations).", "aift modules <list|inspect|diagnose|install|configure|initialize|start|stop|restart|backup|restore|recover|remove|upgrade>", nil, "active", runModules},
 		{"verify", "Run real local bootstrap verification checks.", "aift verify", []string{"check"}, "active", runVerify},
 		{"registry", "Print command registry as JSON.", "aift registry", []string{"commands"}, "active", runRegistry},
