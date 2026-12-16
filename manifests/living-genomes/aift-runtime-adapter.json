@@ -1,0 +1,73 @@
+{
+  "history": [
+    {
+      "at": null,
+      "revision": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+      "status": "observed"
+    }
+  ],
+  "identity": {
+    "aliases": [],
+    "migrations": [],
+    "stable_id": "federation:module:aift.runtime.adapter",
+    "superseded_by": [],
+    "supersedes": []
+  },
+  "lifecycle": {
+    "state": "observed",
+    "transitions": [
+      "observed -> candidate -> accepted -> deployed -> revoked -> superseded"
+    ]
+  },
+  "livingGenome": "federation.module-living-genome.v1",
+  "module": {
+    "id": "federation:module:aift.runtime.adapter",
+    "kind": "runtime",
+    "name": "AIFT-Runtime Repository Adapter",
+    "repository": {
+      "default_branch": "main",
+      "name": "AIFT-Runtime",
+      "observed_head": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-Runtime"
+    }
+  },
+  "permissions": {
+    "executionAuthorized": false,
+    "monetaryActivation": false,
+    "productionCertified": false
+  },
+  "provides": [
+    "federation:capability:aift.runtime.repo.manifest"
+  ],
+  "relationships": [
+    {
+      "description": "Runtime uses the AIFT-OS registry for repository and module metadata.",
+      "from": "federation:module:aift.runtime.adapter",
+      "id": "federation:relationship:aift-runtime-depends-on-os-registry",
+      "relation": "depends_on",
+      "status": "observed",
+      "to": "federation:module:aift.os.registry"
+    }
+  ],
+  "requires": [
+    "federation:module:aift.os.registry"
+  ],
+  "revision": {
+    "content_digest": "ae79a70db5f1fc610782204ecf39457f6ff5a158e947e82aac3092205819aa96",
+    "observed": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+    "provenance": "AIFT-Runtime repository manifest projection",
+    "status": "observed"
+  },
+  "schemaVersion": "1.0.0",
+  "sources": [
+    {
+      "adapter": "runtime-repo-manifest",
+      "commit": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+      "kind": "runtime-repo-manifest",
+      "local": false,
+      "path": "aift.repo.json",
+      "repository": "AIFT-Runtime",
+      "sha256": "ae79a70db5f1fc610782204ecf39457f6ff5a158e947e82aac3092205819aa96"
+    }
+  ]
+}

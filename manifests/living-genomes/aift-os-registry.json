@@ -1,0 +1,72 @@
+{
+  "history": [
+    {
+      "at": null,
+      "revision": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "status": "observed"
+    }
+  ],
+  "identity": {
+    "aliases": [],
+    "migrations": [],
+    "stable_id": "federation:module:aift.os.registry",
+    "superseded_by": [],
+    "supersedes": []
+  },
+  "lifecycle": {
+    "state": "observed",
+    "transitions": [
+      "observed -> candidate -> accepted -> deployed -> revoked -> superseded"
+    ]
+  },
+  "livingGenome": "federation.module-living-genome.v1",
+  "module": {
+    "id": "federation:module:aift.os.registry",
+    "kind": "repository-module",
+    "name": "AIFT-OS Living Registry",
+    "repository": {
+      "default_branch": "main",
+      "name": "AIFT-OS",
+      "observed_head": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS"
+    }
+  },
+  "permissions": {
+    "executionAuthorized": false,
+    "monetaryActivation": false,
+    "productionCertified": false
+  },
+  "provides": [
+    "federation:capability:aift.os.registry.index",
+    "federation:capability:aift.os.registry.reconcile"
+  ],
+  "relationships": [
+    {
+      "description": "The AIFT-OS registry exposes index and reconciliation capabilities to Runtime.",
+      "from": "federation:module:aift.os.registry",
+      "id": "federation:relationship:aift-os-provides-runtime",
+      "relation": "provides",
+      "status": "observed",
+      "to": "federation:module:aift.runtime.adapter"
+    }
+  ],
+  "requires": [],
+  "revision": {
+    "content_digest": "636e3ea00b8b9dac38d3c915cedbca20b12a336f21d5e32024c4fbe90f6cd98d",
+    "observed": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+    "provenance": "AIFT-OS federation registry manifest projection",
+    "status": "observed"
+  },
+  "schemaVersion": "1.0.0",
+  "sources": [
+    {
+      "adapter": "registry-entry-projection",
+      "commit": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "kind": "federation-registry",
+      "local": true,
+      "path": "registry/federation-registry.json",
+      "repository": "AIFT-OS",
+      "sha256": "636e3ea00b8b9dac38d3c915cedbca20b12a336f21d5e32024c4fbe90f6cd98d"
+    }
+  ]
+}

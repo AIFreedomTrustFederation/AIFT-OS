@@ -22,6 +22,11 @@ AIFT_FEDERATION_ARTIFACT_TEST=1 go test ./internal/federation -run TestWritesInt
 
 python3 -m unittest discover -s tools/federation-index -p 'test_*.py'
 
+python3 tools/living-genome/validate.py --check-index
+python3 -m unittest discover -s tools/living-genome -p 'test_*.py'
+python3 tools/federation-index/build_branch_pr_index.py --out registry/federation-branch-pr-index.json
+test -f registry/federation-branch-pr-index.json
+
 test -f registry/federation-snapshot.json
 test -f registry/workflows.json
 

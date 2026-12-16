@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aifreedomtrust.com/schemas/module-living-genome.v1.json",
+  "title": "Federation Module Living Genome",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "livingGenome",
+    "schemaVersion",
+    "module",
+    "identity",
+    "revision",
+    "provides",
+    "requires",
+    "relationships",
+    "permissions",
+    "lifecycle",
+    "history",
+    "sources"
+  ],
+  "properties": {
+    "livingGenome": {
+      "const": "federation.module-living-genome.v1"
+    },
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "repository"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^federation:module:[a-z0-9][a-z0-9._-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "repository-module",
+            "service",
+            "capability",
+            "library",
+            "cli",
+            "runtime",
+            "package",
+            "kernel",
+            "operator"
+          ]
+        },
+        "repository": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "url", "default_branch", "observed_head"],
+          "properties": {
+            "name": {"type": "string", "minLength": 1},
+            "url": {"type": "string", "minLength": 1},
+            "default_branch": {"type": "string", "minLength": 1},
+            "observed_head": {"type": "string", "pattern": "^[0-9a-f]{7,64}$"}
+          }
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stable_id", "aliases", "migrations", "supersedes", "superseded_by"],
+      "properties": {
+        "stable_id": {
+          "type": "string",
+          "pattern": "^federation:module:[a-z0-9][a-z0-9._-]*$"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "migrations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "reason"],
+            "properties": {
+              "from": {"type": "string", "minLength": 1},
+              "to": {"type": "string", "minLength": 1},
+              "reason": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "supersedes": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "superseded_by": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        }
+      }
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observed", "content_digest", "status", "provenance"],
+      "properties": {
+        "observed": {"type": "string", "pattern": "^[0-9a-f]{7,64}$"},
+        "content_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "status": {
+          "enum": ["observed", "candidate", "accepted", "deployed", "revoked", "superseded", "unverified"]
+        },
+        "provenance": {"type": "string", "minLength": 1}
+      }
+    },
+    "provides": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^federation:capability:[a-z0-9][a-z0-9._-]*$"
+      },
+      "uniqueItems": true
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^federation:module:[a-z0-9][a-z0-9._-]*$"
+      },
+      "uniqueItems": true
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "from", "to", "relation", "status"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^federation:relationship:[a-z0-9][a-z0-9._-]*$"},
+          "from": {"type": "string", "minLength": 1},
+          "to": {"type": "string", "minLength": 1},
+          "relation": {
+            "enum": [
+              "depends_on",
+              "provides",
+              "contains",
+              "implements",
+              "revoked_by",
+              "supersedes",
+              "aliases",
+              "migrates_from"
+            ]
+          },
+          "status": {
+            "enum": ["observed", "candidate", "accepted", "deployed", "revoked", "superseded", "unverified"]
+          },
+          "description": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executionAuthorized", "productionCertified", "monetaryActivation"],
+      "properties": {
+        "executionAuthorized": {"type": "boolean"},
+        "productionCertified": {"type": "boolean"},
+        "monetaryActivation": {"type": "boolean"}
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "transitions"],
+      "properties": {
+        "state": {
+          "enum": ["observed", "candidate", "accepted", "deployed", "revoked", "superseded", "unverified"]
+        },
+        "transitions": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["revision", "status"],
+        "properties": {
+          "revision": {"type": "string", "pattern": "^[0-9a-f]{7,64}$"},
+          "status": {
+            "enum": ["observed", "candidate", "accepted", "deployed", "revoked", "superseded", "unverified"]
+          },
+          "at": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "path", "sha256", "adapter"],
+        "properties": {
+          "kind": {"type": "string", "minLength": 1},
+          "path": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "adapter": {"type": "string", "minLength": 1},
+          "local": {"type": "boolean"},
+          "repository": {"type": "string", "minLength": 1},
+          "commit": {"type": "string", "pattern": "^[0-9a-f]{7,64}$"}
+        }
+      }
+    }
+  }
+}

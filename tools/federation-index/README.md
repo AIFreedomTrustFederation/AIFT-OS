@@ -10,8 +10,8 @@ generator, not a registry writer, deployment system, or authority.
   Public entries carry exact default branch, head SHA, branch count, and open PR count.
   Private entries are represented only by redacted placeholders; actual private names,
   heads, branch names, and dependencies remain in authorized private evidence storage.
-- `registry/federation-registry.json` — the committed public registry (19 public and
-  4 redacted private entries).
+- `registry/federation-registry.json` — the committed public registry (20 public and
+  4 redacted private entries; 24 total).
 
 ## Usage
 
@@ -35,6 +35,33 @@ is derived from it.
   private registry placeholders.
 - Stable repository IDs of the form `federation:repo:<safe-name>`.
 - Counts, source hashes, limitations, and a next action per entry.
+
+## Branch/PR index
+
+`build_branch_pr_index.py` extends the census into a deterministic public index
+of 374 branch pointers and 219 pull requests. PR head branches are resolved to
+their census heads when present. Merge, review, and check states are recorded as
+`not-in-census`; the tool does not invent evidence. Private repositories are
+excluded. The generated artifact is `registry/federation-branch-pr-index.json`.
+
+```bash
+python3 tools/federation-index/build_branch_pr_index.py \
+  --census tools/federation-index/census.json \
+  --out registry/federation-branch-pr-index.json
+```
+
+## Living Genomes
+
+`manifests/living-genomes/` contains four module-level projections and
+`manifests/identity-conventions.json`. Validate with:
+
+```bash
+python3 tools/living-genome/validate.py --check-index
+```
+
+The schema is `schemas/ModuleLivingGenome.schema.json`; the guide is
+`docs/LIVING-GENOME.md`. This is a discovery projection, not a replacement for
+existing manifests or a claim of acceptance.
 
 ## Non-claims
 

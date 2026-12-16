@@ -1,0 +1,73 @@
+{
+  "history": [
+    {
+      "at": null,
+      "revision": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+      "status": "observed"
+    }
+  ],
+  "identity": {
+    "aliases": [],
+    "migrations": [],
+    "stable_id": "federation:module:aift.forge.living-genome",
+    "superseded_by": [],
+    "supersedes": []
+  },
+  "lifecycle": {
+    "state": "observed",
+    "transitions": [
+      "observed -> candidate -> accepted -> deployed -> revoked -> superseded"
+    ]
+  },
+  "livingGenome": "federation.module-living-genome.v1",
+  "module": {
+    "id": "federation:module:aift.forge.living-genome",
+    "kind": "package",
+    "name": "AIFT-Forge Living Genome Package",
+    "repository": {
+      "default_branch": "main",
+      "name": "AIFT-Forge",
+      "observed_head": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-Forge"
+    }
+  },
+  "permissions": {
+    "executionAuthorized": false,
+    "monetaryActivation": false,
+    "productionCertified": false
+  },
+  "provides": [
+    "federation:capability:aift.forge.package.verify"
+  ],
+  "relationships": [
+    {
+      "description": "The Forge package consumes the Genesis Living Genome source material.",
+      "from": "federation:module:aift.forge.living-genome",
+      "id": "federation:relationship:aift-forge-depends-on-genesis",
+      "relation": "depends_on",
+      "status": "observed",
+      "to": "federation:module:aift.genesis.living-genome"
+    }
+  ],
+  "requires": [
+    "federation:module:aift.genesis.living-genome"
+  ],
+  "revision": {
+    "content_digest": "d7a4ec5fbfbd510844cfe1157c622720a07170cb4b862a2a3629c24707337c04",
+    "observed": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+    "provenance": "AIFT-Forge Living Genome package metadata projection",
+    "status": "observed"
+  },
+  "schemaVersion": "1.0.0",
+  "sources": [
+    {
+      "adapter": "forge-package-metadata",
+      "commit": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+      "kind": "forge-package-metadata",
+      "local": false,
+      "path": "packages/living-genome/dist/aift-living-genome-0.1.0.package.json",
+      "repository": "AIFT-Forge",
+      "sha256": "d7a4ec5fbfbd510844cfe1157c622720a07170cb4b862a2a3629c24707337c04"
+    }
+  ]
+}

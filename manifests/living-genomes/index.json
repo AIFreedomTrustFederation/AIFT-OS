@@ -1,0 +1,85 @@
+{
+  "generated_at": "2026-12-15T23:59:30Z",
+  "modules": [
+    {
+      "content_digest": "636e3ea00b8b9dac38d3c915cedbca20b12a336f21d5e32024c4fbe90f6cd98d",
+      "id": "federation:module:aift.os.registry",
+      "kind": "repository-module",
+      "name": "AIFT-OS Living Registry",
+      "observed": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "sources": [
+        "registry/federation-registry.json"
+      ],
+      "status": "observed"
+    },
+    {
+      "content_digest": "d7a4ec5fbfbd510844cfe1157c622720a07170cb4b862a2a3629c24707337c04",
+      "id": "federation:module:aift.forge.living-genome",
+      "kind": "package",
+      "name": "AIFT-Forge Living Genome Package",
+      "observed": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+      "sources": [
+        "packages/living-genome/dist/aift-living-genome-0.1.0.package.json"
+      ],
+      "status": "observed"
+    },
+    {
+      "content_digest": "ae79a70db5f1fc610782204ecf39457f6ff5a158e947e82aac3092205819aa96",
+      "id": "federation:module:aift.runtime.adapter",
+      "kind": "runtime",
+      "name": "AIFT-Runtime Repository Adapter",
+      "observed": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+      "sources": [
+        "aift.repo.json"
+      ],
+      "status": "observed"
+    },
+    {
+      "content_digest": "6629961f138e5b2c3e3dbcb6675cd1a336473c9e7304951e566b101f0020b7f7",
+      "id": "federation:module:aift.genesis.living-genome",
+      "kind": "repository-module",
+      "name": "AIFT-Genesis Living Genome",
+      "observed": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
+      "sources": [
+        "manifests/living-genome.manifest.json"
+      ],
+      "status": "observed"
+    }
+  ],
+  "non_claims": [
+    "No module is certified, deployed, commissioned, or production-activated by this index."
+  ],
+  "relationships": [
+    {
+      "description": "The AIFT-OS registry exposes index and reconciliation capabilities to Runtime.",
+      "from": "federation:module:aift.os.registry",
+      "id": "federation:relationship:aift-os-provides-runtime",
+      "relation": "provides",
+      "status": "observed",
+      "to": "federation:module:aift.runtime.adapter"
+    },
+    {
+      "description": "The Forge package consumes the Genesis Living Genome source material.",
+      "from": "federation:module:aift.forge.living-genome",
+      "id": "federation:relationship:aift-forge-depends-on-genesis",
+      "relation": "depends_on",
+      "status": "observed",
+      "to": "federation:module:aift.genesis.living-genome"
+    },
+    {
+      "description": "Runtime uses the AIFT-OS registry for repository and module metadata.",
+      "from": "federation:module:aift.runtime.adapter",
+      "id": "federation:relationship:aift-runtime-depends-on-os-registry",
+      "relation": "depends_on",
+      "status": "observed",
+      "to": "federation:module:aift.os.registry"
+    }
+  ],
+  "schema": "aift.federation-living-genomes/1",
+  "source_census": "tools/federation-index/census.json",
+  "summary": {
+    "modules": 4,
+    "private_metadata": false,
+    "relationships": 3
+  }
+}

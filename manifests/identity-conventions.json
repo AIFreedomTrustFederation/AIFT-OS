@@ -1,0 +1,32 @@
+{
+  "schema": "aift.federation-identity-conventions/1",
+  "status": "proposed-until-reconciled",
+  "existing": [
+    "federation:repo:<id>"
+  ],
+  "conventions": [
+    {"kind": "module", "prefix": "federation:module:", "example": "federation:module:aift.os.registry"},
+    {"kind": "capability", "prefix": "federation:capability:", "example": "federation:capability:aift.os.registry.reconcile"},
+    {"kind": "service", "prefix": "federation:service:", "example": "federation:service:aift-OS-registry"},
+    {"kind": "intelligence", "prefix": "federation:intelligence:", "example": "federation:intelligence:aetherion"},
+    {"kind": "model", "prefix": "federation:model:", "example": "federation:model:local-embedding"},
+    {"kind": "source-code symbol", "prefix": "federation:symbol:", "example": "federation:symbol:aift-os:reconcile"},
+    {"kind": "interface", "prefix": "federation:interface:", "example": "federation:interface:registry-read"},
+    {"kind": "dependency", "prefix": "federation:dependency:", "example": "federation:dependency:aift-genesis"},
+    {"kind": "document", "prefix": "federation:document:", "example": "federation:document:living-genome-spec"},
+    {"kind": "artifact", "prefix": "federation:artifact:", "example": "federation:artifact:aift-living-genome-0.1.0"},
+    {"kind": "deployment", "prefix": "federation:deployment:", "example": "federation:deployment:vps-sovereign-node"},
+    {"kind": "verification receipt", "prefix": "federation:receipt:", "example": "federation:receipt:hfs09-2-living-genome-smoke"},
+    {"kind": "Living Seed", "prefix": "federation:living-seed:", "example": "federation:living-seed:termux-001"},
+    {"kind": "sovereign node", "prefix": "federation:node:", "example": "federation:node:vps-001"},
+    {"kind": "branch", "prefix": "federation:branch:", "example": "federation:branch:aift-os:main"},
+    {"kind": "pull request", "prefix": "federation:pull-request:", "example": "federation:pull-request:aift-os:227"}
+  ],
+  "rules": [
+    "Stable IDs are independent of mutable names, paths, branch names, and PR titles.",
+    "Every revision binds an exact source revision and a content digest.",
+    "Evidence states are explicit: observed, candidate, accepted, deployed, revoked, superseded, or unverified.",
+    "Private repository names, revisions, branches, PR metadata, credentials, balances, and protected relationships are excluded from public projections.",
+    "Aliases, migrations, and supersession records remain discoverable; retired IDs are not reused."
+  ]
+}
