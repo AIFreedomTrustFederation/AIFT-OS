@@ -65,6 +65,14 @@ type State struct {
 	Audit        []AuditEntry        `json:"audit"`
 	Seq          int64               `json:"seq"`
 	Chain        string              `json:"chain"`
+
+	// ULP-002 standing-delegation state. These maps are optional so that
+	// ULP-001 stores written before ULP-002 remain readable unchanged.
+	Principals  map[string]*Principal  `json:"principals,omitempty"`
+	Delegations map[string]*Delegation `json:"delegations,omitempty"`
+	Evidence    map[string]*Evidence   `json:"evidence,omitempty"`
+	Acceptances map[string]*Acceptance `json:"acceptances,omitempty"`
+	Nonces      map[string]time.Time   `json:"nonces,omitempty"`
 }
 
 type Lease struct {
@@ -85,6 +93,13 @@ type Lease struct {
 	Reason        string        `json:"reason,omitempty"`
 	ParentLeaseID string        `json:"parentLeaseId,omitempty"`
 	ParentFencing int64         `json:"parentFencing,omitempty"`
+
+	// ULP-002 fields (empty for ULP-001 leases).
+	DelegationID string    `json:"delegationId,omitempty"`
+	Operations   []string  `json:"operations,omitempty"`
+	Depth        int       `json:"depth,omitempty"`
+	Executing    bool      `json:"executing,omitempty"`
+	RenewedAt    time.Time `json:"renewedAt,omitempty"`
 }
 
 type Request struct {
@@ -123,6 +138,9 @@ type AcquireRequest struct {
 	TTL           time.Duration `json:"ttl,omitempty"`
 	MaxRenewals   int           `json:"maxRenewals,omitempty"`
 	MaxLifetime   time.Duration `json:"maxLifetime,omitempty"`
+
+	// v2 is set only by the authenticated ULP-002 path (AcquireAuthenticated).
+	v2 *acquireV2Hook
 }
 
 type RenewRequest struct {
@@ -131,6 +149,9 @@ type RenewRequest struct {
 	Holder    string
 	Fencing   int64
 	TTL       time.Duration
+
+	// v2 is set only by the authenticated ULP-002 path.
+	v2 func(st *State, l *Lease, now time.Time) error
 }
 
 type ReleaseRequest struct {
@@ -138,6 +159,8 @@ type ReleaseRequest struct {
 	LeaseID   string
 	Holder    string
 	Fencing   int64
+
+	v2 func(st *State, l *Lease, now time.Time) error
 }
 
 type MutationRequest struct {
@@ -146,6 +169,10 @@ type MutationRequest struct {
 	Fencing  int64  `json:"fencing"`
 	Scope    string `json:"scope"`
 	Revision string `json:"revision"`
+
+	// v2 is an additional ULP-002 check evaluated under the store lock after
+	// every ULP-001 check passed; a non-empty reason denies.
+	v2 func(st *State, l *Lease, now time.Time) string
 }
 
 type MutationDecision struct {
@@ -300,6 +327,14 @@ func (s *Store) lock() error {
 			return err
 		}
 		if info, err := os.Stat(s.lockPath); err == nil && time.Since(info.ModTime()) > 30*time.Second {
+			_ = os.Remove(s.lockPath)
+			continue
+		}
+		if s.lockHolderDead() {
+			// The holder was hard-killed mid-mutation (interruption/restart).
+			// State writes are atomic (temp+rename), so the on-disk state is
+			// the last committed one; take the lock over immediately instead
+			// of failing closed for 30s.
 			_ = os.Remove(s.lockPath)
 			continue
 		}
@@ -488,6 +523,12 @@ func (s *Store) Acquire(req AcquireRequest) (*Lease, string, error) {
 					if !ok {
 						return ErrCorrupt
 					}
+					if (req.v2 != nil) != (lease.DelegationID != "") || (req.v2 != nil && !req.v2.sameOps(lease)) {
+						return ErrConflict
+					}
+					if req.v2 != nil {
+						req.v2.post(st, lease)
+					}
 					out = lease
 					result = "duplicate"
 					return nil
@@ -498,6 +539,15 @@ func (s *Store) Acquire(req AcquireRequest) (*Lease, string, error) {
 		var parent *Lease
 		parentFencing := int64(0)
 		effectiveTTL := ttl
+		if req.v2 == nil && req.ParentLeaseID == "" {
+			// A ULP-001 (unauthenticated holder string) lease may never be
+			// issued over, under or beside an active ULP-002 lease scope.
+			for _, l := range st.Leases {
+				if l.DelegationID != "" && l.State == "active" && now.Before(l.ExpiresAt) && ScopesOverlap(l.Scope, req.Scope) {
+					return fmt.Errorf("%w: ULP-002 lease %s fencing %d", ErrScopeBusy, l.ID, l.Fencing)
+				}
+			}
+		}
 		if req.ParentLeaseID != "" {
 			var remaining time.Duration
 			var perr error
@@ -506,16 +556,24 @@ func (s *Store) Acquire(req AcquireRequest) (*Lease, string, error) {
 				return perr
 			}
 			parentFencing = parent.Fencing
+			if parent.DelegationID != "" && req.v2 == nil {
+				return fmt.Errorf("%w: children of ULP-002 leases require authenticated acquisition", ErrInvalidRequest)
+			}
 			if remaining < effectiveTTL {
 				effectiveTTL = remaining
 			}
-			if effectiveTTL > DefaultWorkerAttemptLease {
+			if req.v2 == nil && effectiveTTL > DefaultWorkerAttemptLease {
 				effectiveTTL = DefaultWorkerAttemptLease
 			}
 		}
 		for _, l := range st.Leases {
 			if l.Scope == req.Scope && l.State == "active" && now.Before(l.ExpiresAt) {
 				return fmt.Errorf("%w: lease %s fencing %d", ErrScopeBusy, l.ID, l.Fencing)
+			}
+		}
+		if req.v2 != nil {
+			if err := req.v2.pre(st, now, parent); err != nil {
+				return err
 			}
 		}
 		fencing := st.ScopeFencing[req.Scope] + 1
@@ -538,6 +596,10 @@ func (s *Store) Acquire(req AcquireRequest) (*Lease, string, error) {
 			UpdatedAt:     ts,
 			ParentLeaseID: req.ParentLeaseID,
 			ParentFencing: parentFencing,
+			RenewedAt:     ts,
+		}
+		if req.v2 != nil {
+			req.v2.decorate(lease, parent)
 		}
 		st.Leases[lease.ID] = lease
 		if req.RequestID != "" {
@@ -547,7 +609,13 @@ func (s *Store) Acquire(req AcquireRequest) (*Lease, string, error) {
 		if parent != nil {
 			detail = fmt.Sprintf("parent=%s fencing=%d", req.ParentLeaseID, parent.Fencing)
 		}
+		if req.v2 != nil {
+			detail = strings.TrimSpace(detail + " " + req.v2.detail(lease))
+		}
 		s.auditLocked(st, ts, "acquire", lease, "granted", detail)
+		if req.v2 != nil {
+			req.v2.post(st, lease)
+		}
 		out = lease
 		result = "acquired"
 		return nil
@@ -615,6 +683,14 @@ func (s *Store) Renew(req RenewRequest) (*Lease, error) {
 		if st.ScopeFencing[l.Scope] != l.Fencing {
 			return fmt.Errorf("%w: scope %s", ErrStaleFencing, l.Scope)
 		}
+		if l.DelegationID != "" && req.v2 == nil {
+			return fmt.Errorf("%w: ULP-002 leases renew only through the authenticated interface", ErrInvalidRequest)
+		}
+		if req.v2 != nil {
+			if err := req.v2(st, l, now); err != nil {
+				return err
+			}
+		}
 		if l.ParentLeaseID != "" {
 			var remaining time.Duration
 			var perr error
@@ -625,7 +701,7 @@ func (s *Store) Renew(req RenewRequest) (*Lease, error) {
 			if remaining < ttl {
 				ttl = remaining
 			}
-			if ttl > DefaultWorkerAttemptLease {
+			if req.v2 == nil && ttl > DefaultWorkerAttemptLease {
 				ttl = DefaultWorkerAttemptLease
 			}
 		}
@@ -638,6 +714,7 @@ func (s *Store) Renew(req RenewRequest) (*Lease, error) {
 		l.Renewals++
 		l.ExpiresAt = now.Add(ttl)
 		l.UpdatedAt = now
+		l.RenewedAt = now
 		if req.RequestID != "" {
 			st.Requests[req.RequestID] = &Request{Action: "renew", LeaseID: l.ID, Holder: l.Holder, Scope: l.Scope, Revision: l.Revision, At: now}
 		}
@@ -696,6 +773,14 @@ func (s *Store) Release(req ReleaseRequest) (*Lease, error) {
 		}
 		if l.Fencing != req.Fencing {
 			return fmt.Errorf("%w: lease %d", ErrStaleFencing, l.Fencing)
+		}
+		if l.DelegationID != "" && req.v2 == nil {
+			return fmt.Errorf("%w: ULP-002 leases release only through the authenticated interface", ErrInvalidRequest)
+		}
+		if req.v2 != nil {
+			if err := req.v2(st, l, now); err != nil {
+				return err
+			}
 		}
 		if l.ParentLeaseID != "" {
 			if _, _, err := s.parentForLocked(st, l.ParentLeaseID, l.Holder, l.Scope, l.Revision, l.ParentFencing, now); err != nil {
@@ -776,6 +861,15 @@ func (s *Store) CheckMutation(req MutationRequest) (MutationDecision, error) {
 				out = MutationDecision{Lease: l, Reason: parentReason(err)}
 				return nil
 			}
+		}
+		if req.v2 != nil {
+			if reason := req.v2(st, l, now); reason != "" {
+				out = MutationDecision{Lease: l, Reason: reason}
+				return nil
+			}
+		} else if l.DelegationID != "" {
+			out = MutationDecision{Lease: l, Reason: "ulp002_authentication_required"}
+			return nil
 		}
 		out = MutationDecision{Allowed: true, Lease: l}
 		return nil
