@@ -1,0 +1,470 @@
+{
+  "schema": "aift-acceptance-baseline/1",
+  "generatedUtc": "2026-12-16T02:23:45Z",
+  "producer": "Claude (remediation R-01); not independent verification",
+  "classification": [
+    "verified",
+    "partial",
+    "failed",
+    "unverified"
+  ],
+  "definitions": {
+    "verified": "Every executable acceptance gate passed at the exact head, and the gate exercises every provided capability.",
+    "partial": "Every gate passed, but at least one provided capability has no executable test in the gate.",
+    "failed": "At least one required acceptance gate failed at the exact head.",
+    "unverified": "No executed evidence at an exact head."
+  },
+  "method": "Each module's manifest lifecycle.install, then every acceptance gate, run with bash -c from the checkout at the recorded head on a Linux container (node 22, python 3.13, go). Checkout cleanliness checked afterwards.",
+  "federationGraph": "tools/federation-modules/validate_modules.py --workspace passed for all 22 accessible manifests at the recorded heads: unique module IDs, every native dependency and required capability resolved.",
+  "modules": [
+    {
+      "name": ".github",
+      "module": "federation:module:aift.org-config",
+      "head": "8427191e565c5a464d8ebefe28795640aa5086ed",
+      "base": "9d3e8d1842a94e39339090ff6b841b3a0c4410bf",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "verify",
+          "command": "python3 -B -m unittest discover -s tests -p test_prime_directive.py && python3 -B scripts/check_prime_directive.py",
+          "result": "pass",
+          "seconds": 0
+        }
+      ],
+      "covers": "Prime Directive tests and checker.",
+      "gaps": [],
+      "checkoutCleanAfter": true,
+      "pullRequest": 24
+    },
+    {
+      "name": "Aether_Coin_biozonecurrency",
+      "module": "federation:module:aift.economy",
+      "head": "67d87c2a6651ddd4b7e21d58e7e9e31a4efeebf5",
+      "base": "05360c400ecf908f62a59707bc4701a11a037506",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "install",
+          "command": "npm ci",
+          "result": "pass",
+          "seconds": 29
+        },
+        {
+          "id": "verify",
+          "command": "npm run lint && npm test && npm run build",
+          "result": "pass",
+          "seconds": 8
+        }
+      ],
+      "covers": "Lint, protocol/security/structure test suite and wallet build.",
+      "gaps": [
+        "Production deployment is a separate gated workflow and was not run. Monetary activation remains off."
+      ],
+      "checkoutCleanAfter": true,
+      "pullRequest": 62
+    },
+    {
+      "name": "AetherianGovernance",
+      "module": "federation:module:aift.governance",
+      "head": "15ff89d6cc390c0255e590aaba85bb4d0a8b93c1",
+      "base": "1ff415c07db4a50775668fbc8f1d4128ea5d14a4",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "verify",
+          "command": ".aift/commands/verify.sh",
+          "result": "pass",
+          "seconds": 0
+        }
+      ],
+      "covers": "Validates federation manifests, capabilities, services, events and tracked shell scripts.",
+      "gaps": [],
+      "checkoutCleanAfter": true,
+      "pullRequest": 7
+    },
+    {
+      "name": "AI-Freedom-Trust",
+      "module": "federation:module:aift.doctrine",
+      "head": "8a008037b1026d80b72a7788f46e9863840805cd",
+      "base": "d9bc7b58a2588c2ddfd975aaf9ed38b1d752d2a9",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "install",
+          "command": "python3 -m pip install -r requirements-dev.txt",
+          "result": "pass",
+          "seconds": 1
+        },
+        {
+          "id": "verify",
+          "command": "python3 -B scripts/validate_doctrine.py && python3 -B scripts/generate_flight_paper_projection.py --check && python3 -B -m unittest discover -s tests -v",
+          "result": "pass",
+          "seconds": 1
+        }
+      ],
+      "covers": "Doctrine validator, Flight Paper projection check and unit tests cover both provided capabilities.",
+      "gaps": [],
+      "checkoutCleanAfter": true,
+      "pullRequest": 29
+    },
+    {
+      "name": "aifreedomtrustfederation.github.io",
+      "module": "federation:module:aift.pages-router",
+      "head": "af72925d57b1694fb2f821897ce73bd5824a398d",
+      "base": "039c7901c903bc1e39e4f494fa435bae1c47f833",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "verify",
+          "command": ".aift/commands/verify.sh",
+          "result": "pass",
+          "seconds": 0
+        }
+      ],
+      "covers": "Federation manifests and paired public project routes.",
+      "gaps": [],
+      "checkoutCleanAfter": true,
+      "pullRequest": 8
+    },
+    {
+      "name": "AIFT-Forge",
+      "module": "federation:module:aift.forge",
+      "head": "3334f5f2fd4e0e47e3cda5fc22a741d71a20f997",
+      "base": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "install",
+          "command": "npm ci --ignore-scripts",
+          "result": "pass",
+          "seconds": 1
+        },
+        {
+          "id": "verify",
+          "command": "npm run qa:local",
+          "result": "pass",
+          "seconds": 9
+        }
+      ],
+      "covers": "Lint, strict typecheck, Vitest and Node tests, and the new build gate (module compile, JSON parse, Living Genome reproducibility).",
+      "gaps": [
+        "The separate pnpm desktop/Android workspace is outside the root profile."
+      ],
+      "checkoutCleanAfter": true,
+      "pullRequest": 65
+    },
+    {
+      "name": "AIFT-Genesis",
+      "module": "federation:module:aift.genesis",
+      "head": "2c057ce76e2a152ac355383a32c5f2e4ffd3e177",
+      "base": "0f293706a9d1f813f78edf1071eb75f605f9bab7",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "verify",
+          "command": "python3 -B -m unittest discover -s tests -v && python3 -B tools/validation/validate_tree.py && python3 -B tools/validation/validate_atlas.py && python3 -B tools/validation/validate_living_genome.py && python3 -B tools/generate_living_genome.py --check && python3 -B tools/tree/render_tree.py --check && test -z \"$(git status --porcelain)\"",
+          "result": "pass",
+          "seconds": 4
+        }
+      ],
+      "covers": "Unit tests plus tree, atlas and Living Genome validators and regeneration checks.",
+      "gaps": [],
+      "checkoutCleanAfter": true,
+      "pullRequest": 21
+    },
+    {
+      "name": "AIFT-OS",
+      "module": "federation:module:aift.os",
+      "head": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "base": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "verify",
+          "command": "make verify",
+          "result": "pass",
+          "seconds": 22
+        }
+      ],
+      "covers": "make verify on the current main head: formatting, shell checks, Go tests, Python contract tests, isolated builds, artifact policy, smoke, coverage and architecture invariants.",
+      "gaps": [
+        "A file cannot name the commit that contains it: the candidate head carrying this baseline is verified in its pull request and recorded in the engineering ledger."
+      ],
+      "checkoutCleanAfter": true,
+      "pullRequest": null
+    },
+    {
+      "name": "AIFT-Runtime",
+      "module": "federation:module:aift.runtime",
+      "head": "59451e59c50ec64cd5f6b774760694bf8de3c3e4",
+      "base": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "test",
+          "command": "bash qa-local.sh",
+          "result": "pass",
+          "seconds": 93
+        }
+      ],
+      "covers": "qa-local.sh: 343 unit tests (repo manifest, workspace verify, Living Genome adapter) plus shell, Python, JSON and model-pointer validation.",
+      "gaps": [
+        "Aetherion inference and device provisioning (bootstrap.sh) need a device and model; not exercised."
+      ],
+      "checkoutCleanAfter": true,
+      "pullRequest": 46
+    },
+    {
+      "name": "biozone-harmony-boost",
+      "module": "federation:module:aift.biozone",
+      "head": "f9e956c3e6c02495d47a121ed9814f0ee2c4b7e8",
+      "base": "ddb4b81a845cd8e87d557fce144878b923d99844",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "install",
+          "command": "npm ci",
+          "result": "pass",
+          "seconds": 7
+        },
+        {
+          "id": "verify",
+          "command": "npm run lint && npm run typecheck && npm test && npm run build",
+          "result": "pass",
+          "seconds": 11
+        }
+      ],
+      "covers": "Lint, typecheck, tests and build.",
+      "gaps": [
+        "1 high advisory (zod) needs a major upgrade."
+      ],
+      "checkoutCleanAfter": true,
+      "pullRequest": 37
+    },
+    {
+      "name": "booksmith-ai",
+      "module": "federation:module:aift.booksmith.studio",
+      "head": "d1ed18ec3a7459bdc1d3a2d1c040ce942b7d0119",
+      "base": "3f95804a3db7594e10e1b5906ae5255db54480ae",
+      "status": "partial",
+      "gates": [
+        {
+          "id": "install",
+          "command": "npm ci",
+          "result": "pass",
+          "seconds": 10
+        },
+        {
+          "id": "verify",
+          "command": "npm run lint && npm run build && npm run validate:library",
+          "result": "pass",
+          "seconds": 8
+        }
+      ],
+      "covers": "Lint, build and validate:library (17 registered books, all configured).",
+      "gaps": [
+        "federation:capability:aift.booksmith.publishing-packet runs only in a separate production workflow, not in this gate."
+      ],
+      "checkoutCleanAfter": true,
+      "pullRequest": 46
+    },
+    {
+      "name": "BookSmith-Federation-OS",
+      "module": "federation:module:aift.booksmith.federation-os",
+      "head": "ac500224cd2f3bbab2b4171c69b27282ad242c53",
+      "base": "405ee470a57c782b661790cc4e1f64065407fb12",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "install",
+          "command": "corepack pnpm install --frozen-lockfile",
+          "result": "pass",
+          "seconds": 0
+        },
+        {
+          "id": "verify",
+          "command": "corepack pnpm run lint && corepack pnpm run typecheck && corepack pnpm -r --if-present test && corepack pnpm run build && node scripts/smoke-web-home.mjs",
+          "result": "pass",
+          "seconds": 18
+        }
+      ],
+      "covers": "Lint, typecheck, build and an HTTP smoke test of the web home page.",
+      "gaps": [],
+      "checkoutCleanAfter": true,
+      "pullRequest": 30
+    },
+    {
+      "name": "capital-city-provisions",
+      "module": "federation:module:aift.capital-city",
+      "head": "d2d5f9625cc809c08378d3859329768f8fade226",
+      "base": "12dc1835cf25dba50cb039cd0fbd7f2fbc9c0755",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "install",
+          "command": "npm ci",
+          "result": "pass",
+          "seconds": 12
+        },
+        {
+          "id": "verify",
+          "command": "npm run verify",
+          "result": "pass",
+          "seconds": 22
+        }
+      ],
+      "covers": "Access, sync and preflight tests, typecheck, lint, license audit and build.",
+      "gaps": [
+        "1 high advisory (nodemailer) needs a major upgrade."
+      ],
+      "checkoutCleanAfter": true,
+      "pullRequest": 34
+    },
+    {
+      "name": "chktex",
+      "module": "federation:module:aift.chktex",
+      "head": "543ec8db92c40751c875bcc79f1ba952907d63a8",
+      "base": "ddc266672baf701dbb183ef0cf0911c8eef6d591",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "verify",
+          "command": "python3 -B -m unittest discover -s tests && sh tests/acceptance.sh",
+          "result": "pass",
+          "seconds": 5
+        }
+      ],
+      "covers": "Bootstrap contract tests plus end-to-end autogen, configure, make and make check.",
+      "gaps": [],
+      "checkoutCleanAfter": true,
+      "pullRequest": 3
+    },
+    {
+      "name": "mobox",
+      "module": "federation:module:aift.mobox",
+      "head": "442d596daaf2e4ecb0e7512b223f495f7097cef4",
+      "base": "e7efaa053d2e5ee0353fcb6b4a6c71909511eaae",
+      "status": "partial",
+      "gates": [
+        {
+          "id": "verify",
+          "command": "bash -n install && sh -n .aift/commands/status.sh && python3 -B federation/scripts/validate-index.py",
+          "result": "pass",
+          "seconds": 0
+        }
+      ],
+      "covers": "Installer syntax and federation index validation.",
+      "gaps": [
+        "The Windows compatibility runtime itself needs an Android device; not exercised."
+      ],
+      "checkoutCleanAfter": true,
+      "pullRequest": 4
+    },
+    {
+      "name": "OpenMontage",
+      "module": "federation:module:aift.openmontage",
+      "head": "e185032fd9cdcb1b3d0c8d7f2aec3e0adf43fc0a",
+      "base": "471f5824d5a0db947de9f7976e31626968431664",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "install",
+          "command": "python3 -m pip install --require-hashes -r requirements-dev.lock",
+          "result": "pass",
+          "seconds": 1
+        },
+        {
+          "id": "verify",
+          "command": "make test-contracts",
+          "result": "pass",
+          "seconds": 13
+        }
+      ],
+      "covers": "Hash-locked dev install and the contract test suite (make test-contracts).",
+      "gaps": [
+        "Optional media generation providers are network-bound and not exercised."
+      ],
+      "checkoutCleanAfter": true,
+      "pullRequest": 18
+    },
+    {
+      "name": "TheMindofAll",
+      "module": "federation:module:aift.mind",
+      "head": "128889561f62a8311e5c61f8ce8073dd6bb3dca5",
+      "base": "227eb9fb68de266304ce8f0c29cf5c655adc98f6",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "verify",
+          "command": "python3 scripts/validate_manifest.py",
+          "result": "pass",
+          "seconds": 0
+        }
+      ],
+      "covers": "Model manifest validation.",
+      "gaps": [],
+      "checkoutCleanAfter": true,
+      "pullRequest": 14
+    },
+    {
+      "name": "VPS",
+      "module": "federation:module:aift.vps",
+      "head": "e22140e6baa0304134d1639f0c21184e20d6dcf0",
+      "base": "e6771a663306829203965df0487a5bc5ffb6c93d",
+      "status": "partial",
+      "gates": [
+        {
+          "id": "install",
+          "command": "npm --prefix apps/aift-dashboard ci --workspaces=false",
+          "result": "pass",
+          "seconds": 9
+        },
+        {
+          "id": "verify",
+          "command": "npm test && npm --prefix apps/aift-dashboard run build",
+          "result": "pass",
+          "seconds": 36
+        }
+      ],
+      "covers": "Structure, sources, installer registry, dashboard router/auth/lock, mail, network and desktop tests, plus a clean-install dashboard build.",
+      "gaps": [
+        "federation:capability:aift.vps.node-agent has no executable test in the gate."
+      ],
+      "checkoutCleanAfter": true,
+      "pullRequest": 80
+    },
+    {
+      "name": "www.aifreedomtrust.com",
+      "module": "federation:module:aift.portal",
+      "head": "6d84ae874811a71e89856f4917c0b092cf26b637",
+      "base": "8721f36fa78d313cafd97e87207f416309d0de87",
+      "status": "verified",
+      "gates": [
+        {
+          "id": "verify",
+          "command": "python3 -m unittest discover -s tests && python3 scripts/validate_static_site.py && python3 scripts/generate_sitemap.py --check && python3 scripts/check_published_site.py",
+          "result": "pass",
+          "seconds": 12
+        }
+      ],
+      "covers": "161 unit tests, static-site validator, sitemap check and published-site check.",
+      "gaps": [],
+      "checkoutCleanAfter": true,
+      "pullRequest": 124
+    }
+  ],
+  "private": {
+    "verified": 1,
+    "partial": 2,
+    "failed": 0,
+    "unverified": 1
+  },
+  "privateNote": "3 private repositories are counted by class without names or revisions; a 4th private repository listed by the registry was not available to this session and is counted as unverified.",
+  "summary": {
+    "verified": 17,
+    "partial": 5,
+    "failed": 0,
+    "unverified": 1,
+    "total": 23
+  }
+}

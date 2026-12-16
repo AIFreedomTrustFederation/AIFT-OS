@@ -1,6 +1,6 @@
 {
   "repo": "AIFT-OS",
-  "path": "/data/data/com.termux/files/home/AIFT/AIFT-OS",
+  "path": "${AIFT_WORKSPACE}/AIFT-OS",
   "capabilities": [
     {
       "name": "status",

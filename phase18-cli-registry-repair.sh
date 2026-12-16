@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 echo "Phase 18: repair duplicate help commands and add CLI registry foundation"
