@@ -1,0 +1,560 @@
+{
+  "contract": "aift.native-federation-scheduler.plan.v1",
+  "version": 1,
+  "status": "proposed",
+  "runtimeImplemented": false,
+  "productionAuthorized": false,
+  "canonicalRepository": "AIFreedomTrustFederation/AIFT-OS",
+  "observedMain": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+  "principle": "One shared scheduler engine, five scopes and five initial profiles; existing authoritative stores, identity, transport, queue and gateway are reused.",
+  "documents": {
+    "plain": "README.md",
+    "technical": "TECHNICAL-SPECIFICATION.md",
+    "directive": "ENGINEERING-DIRECTIVE.md",
+    "schema": "task-manifest.schema.json",
+    "examples": "task-profiles.example.json"
+  },
+  "governingLedgers": [
+    "https://github.com/AIFreedomTrustFederation/www.aifreedomtrust.com/issues/82",
+    "https://github.com/AIFreedomTrustFederation/www.aifreedomtrust.com/issues/98"
+  ],
+  "evidence": [
+    {
+      "id": "scheduler-discovery",
+      "repo": "AIFT-OS",
+      "ref": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "path": "internal/scheduler/scheduler.go",
+      "status": "source_observed",
+      "purpose": "Repository/capability classification; reports, not execution.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/blob/4091519872a7f7a63def8ebe98d1ff50b5f1b48e/internal/scheduler/scheduler.go"
+    },
+    {
+      "id": "scheduler-plan",
+      "repo": "AIFT-OS",
+      "ref": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "path": "docs/SCHEDULER.md",
+      "status": "source_observed",
+      "purpose": "Readiness/dependency planning only.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/blob/4091519872a7f7a63def8ebe98d1ff50b5f1b48e/docs/SCHEDULER.md"
+    },
+    {
+      "id": "automation-queue",
+      "repo": "AIFT-OS",
+      "ref": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "path": "federation_automation/core.py",
+      "status": "source_observed",
+      "purpose": "SQLite WAL queue, claims, retries, deduplication and recovery; local ownership only.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/blob/4091519872a7f7a63def8ebe98d1ff50b5f1b48e/federation_automation/core.py"
+    },
+    {
+      "id": "periodic-audit",
+      "repo": "AIFT-OS",
+      "ref": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "path": "federation_automation/service.py",
+      "status": "source_observed",
+      "purpose": "Periodic GitHub installation audit admission; not general scheduling.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/blob/4091519872a7f7a63def8ebe98d1ff50b5f1b48e/federation_automation/service.py"
+    },
+    {
+      "id": "remote-worker",
+      "repo": "AIFT-OS",
+      "ref": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "path": "docs/remote-worker.md",
+      "status": "source_observed",
+      "purpose": "Authenticated bounded remote read/verification jobs; production enrollment not inferred.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/blob/4091519872a7f7a63def8ebe98d1ff50b5f1b48e/docs/remote-worker.md"
+    },
+    {
+      "id": "local-inference",
+      "repo": "AIFT-OS",
+      "ref": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+      "path": "docs/federation-automation-worker.md",
+      "status": "source_observed",
+      "purpose": "Supervised local Aetherion inference provider, external providers opt-in.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/blob/4091519872a7f7a63def8ebe98d1ff50b5f1b48e/docs/federation-automation-worker.md"
+    },
+    {
+      "id": "v62-transaction",
+      "repo": "AIFT-OS",
+      "ref": "18454a124e970ebb76a1fb8c7d79dcf121bb27da",
+      "pr": 241,
+      "status": "merged_to_integration_branch",
+      "target": "feat/living-federation-v58",
+      "purpose": "Transaction grants and evidence; not default branch integration.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/241"
+    },
+    {
+      "id": "v64-nervous",
+      "repo": "AIFT-OS",
+      "ref": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+      "path": "docs/V64-NERVOUS-EVENT-INTEGRATION.md",
+      "status": "integration_branch_source_observed",
+      "purpose": "Durable lifecycle events/outbox and per-grant exclusions; ambiguity and producer binding gaps documented.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/blob/4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a/docs/V64-NERVOUS-EVENT-INTEGRATION.md"
+    },
+    {
+      "id": "ulp002",
+      "repo": "AIFT-OS",
+      "ref": "24e750c1150ffa0da6bec81d91662bb219ed801c",
+      "pr": 243,
+      "status": "open_candidate",
+      "purpose": "Standing delegation and authenticated operation-bound leases. Reconcile with ULP-001, not a second issuer.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/243"
+    },
+    {
+      "id": "fuip-agent",
+      "repo": "AIFT-OS",
+      "ref": "84ce1df92df73c1b26e868f1dd9bbcb2c0d2add1",
+      "pr": 244,
+      "status": "open_candidate",
+      "purpose": "Draft agent-principal OAuth lane; reconcile canonical FUIP issuer and no independent issuer.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/244"
+    },
+    {
+      "id": "holographic-reconciliation",
+      "repo": "AIFT-OS",
+      "ref": "d8ab360a3db3b44d2aad9ceca37f0d13c99a2ee7",
+      "pr": 245,
+      "status": "open_candidate",
+      "purpose": "Existing H0 inventory and offline multi-node harness; coordinate with H2/H3 and reuse.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/245"
+    },
+    {
+      "id": "module-manifest",
+      "repo": "AIFT-OS",
+      "ref": "8d73be9e76f34ccc4b05376df1188a96e591b5f2",
+      "pr": 248,
+      "status": "open_candidate",
+      "purpose": "Existing module manifest/validator proposal. Extend it compatibly; no second module authority.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/248"
+    },
+    {
+      "id": "sovereign-worker",
+      "repo": "VPS",
+      "ref": "1626cb37fe7c1ce8e871e7073e056337108cb399",
+      "pr": 75,
+      "status": "merged_to_main_pr",
+      "purpose": "Ephemeral executor and main-only release broker; no live commissioning inferred.",
+      "url": "https://github.com/AIFreedomTrustFederation/VPS/pull/75"
+    },
+    {
+      "id": "artifact-gateway",
+      "repo": "c-848263",
+      "ref": "ba10f828457887f219ac5d2642bb72cce7d2fc99",
+      "pr": 41,
+      "status": "open_candidate",
+      "purpose": "Universal Artifact Gateway and transaction interface; no production claim.",
+      "url": "https://github.com/AIFreedomTrustFederation/c-848263/pull/41"
+    },
+    {
+      "id": "living-genome-runtime",
+      "repo": "AIFT-Runtime",
+      "ref": "8b319ea68edc5c33088f9969e4e841fbe5ce072e",
+      "pr": 45,
+      "path": "runtime/living_genome.py",
+      "status": "source_observed",
+      "purpose": "Read-only digest-verified Living Genome adapter; does not authorize execution.",
+      "url": "https://github.com/AIFreedomTrustFederation/AIFT-Runtime/pull/45"
+    }
+  ],
+  "scopes": [
+    "node",
+    "module",
+    "federation",
+    "cognitive",
+    "continuity"
+  ],
+  "authorities": {
+    "identity": "canonical FIAM/FUIP after reconciliation",
+    "resourceMutation": "Monolithic0de ULP authoritative fencing and transaction grant",
+    "leaseSecondsMax": 600,
+    "workerLiveness": "operational heartbeat separate from authorization",
+    "partitionPolicy": "deny protected mutations without current authoritative scope decision; never infer authority from a local schedule",
+    "queue": "existing federation_automation adapter pending reconciliation",
+    "nervous": "existing event/outbox interface pending verified atomicity and identity binding",
+    "acceptance": "independent enrolled verifier plus applicable source/physical/production gates"
+  },
+  "occurrence": {
+    "identityFields": [
+      "scheduleId",
+      "scheduleRevision",
+      "triggerKind",
+      "triggerIdentity"
+    ],
+    "attemptIdentityFields": [
+      "occurrenceId",
+      "attempt",
+      "fence"
+    ],
+    "delivery": "at_least_once_with_idempotent_reconciliation",
+    "terminalStates": [
+      "accepted",
+      "failed",
+      "blocked",
+      "cancelled",
+      "dead_letter"
+    ],
+    "ambiguousState": "quarantined",
+    "revisionMigration": "explicit approval; no implicit replay or rebind"
+  },
+  "profileIds": [
+    "alia.observatory",
+    "monolithic0de.acceptance",
+    "living-genome.reconcile",
+    "booksmith.memory.reconcile",
+    "aetherion.research"
+  ],
+  "increments": [
+    {
+      "id": "S0",
+      "title": "Reconcile exact heads and dependencies",
+      "dependsOn": [],
+      "acceptanceIds": [
+        "A01"
+      ],
+      "ownerRepositories": [
+        "AIFreedomTrustFederation/AIFT-OS"
+      ],
+      "deliverable": "Reconcile main/feature refs, H0/H2/H3, ULP, FUIP, module manifests and existing work; no duplicate PR, queue, issuer or registry.",
+      "status": "proposed"
+    },
+    {
+      "id": "S1",
+      "title": "Versioned schedule contract and registry",
+      "dependsOn": [
+        "S0"
+      ],
+      "acceptanceIds": [
+        "A02",
+        "A03"
+      ],
+      "ownerRepositories": [
+        "AIFreedomTrustFederation/AIFT-OS"
+      ],
+      "deliverable": "Validate proposed manifests, scope, owned module, registered handler, version, triggers, dependencies, limits and acceptance policies; disabled until approved.",
+      "status": "proposed"
+    },
+    {
+      "id": "S2",
+      "title": "Durable occurrence materialization",
+      "dependsOn": [
+        "S1"
+      ],
+      "acceptanceIds": [
+        "A04",
+        "A05",
+        "A06"
+      ],
+      "ownerRepositories": [
+        "AIFreedomTrustFederation/AIFT-OS"
+      ],
+      "deliverable": "Implement time/calendar/events/manual triggers with injectable clock, deterministic IDs, persisted cursor, bounded catch-up and atomic admission.",
+      "status": "proposed"
+    },
+    {
+      "id": "S3",
+      "title": "Queue and executor integration",
+      "dependsOn": [
+        "S2"
+      ],
+      "acceptanceIds": [
+        "A07",
+        "A08"
+      ],
+      "ownerRepositories": [
+        "AIFreedomTrustFederation/AIFT-OS"
+      ],
+      "deliverable": "Reuse the existing durable worker/queue via adapter; isolate execution, enforce limits, no arbitrary shell or duplicate admission.",
+      "status": "proposed"
+    },
+    {
+      "id": "S4",
+      "title": "Identity and mutation authority",
+      "dependsOn": [
+        "S3"
+      ],
+      "acceptanceIds": [
+        "A09",
+        "A10",
+        "A11"
+      ],
+      "ownerRepositories": [
+        "AIFreedomTrustFederation/AIFT-OS"
+      ],
+      "deliverable": "Reconcile FIAM/FUIP and Monolithic0de ULP leases/fencing, transaction grants and execution heartbeats; deny protected writes without valid current authority.",
+      "status": "proposed"
+    },
+    {
+      "id": "S5",
+      "title": "Nervous System and recovery",
+      "dependsOn": [
+        "S4"
+      ],
+      "acceptanceIds": [
+        "A12",
+        "A13",
+        "A14"
+      ],
+      "ownerRepositories": [
+        "AIFreedomTrustFederation/AIFT-OS"
+      ],
+      "deliverable": "Durable intent, outcome, outbox and readback; ambiguous external result quarantine and verified recovery.",
+      "status": "proposed"
+    },
+    {
+      "id": "S6",
+      "title": "Multi-node scheduling and authority",
+      "dependsOn": [
+        "S5"
+      ],
+      "acceptanceIds": [
+        "A15",
+        "A16",
+        "A17"
+      ],
+      "ownerRepositories": [
+        "AIFreedomTrustFederation/AIFT-OS",
+        "AIFreedomTrustFederation/VPS",
+        "AIFreedomTrustFederation/AIFT-Runtime"
+      ],
+      "deliverable": "Use existing authenticated transport and workers, signed capabilities and partition-safe resource authority; no double mutation or split-brain.",
+      "status": "proposed"
+    },
+    {
+      "id": "S7",
+      "title": "Native Aetherion inference and engineering",
+      "dependsOn": [
+        "S5"
+      ],
+      "acceptanceIds": [
+        "A18",
+        "A19"
+      ],
+      "ownerRepositories": [
+        "AIFreedomTrustFederation/AIFT-Runtime",
+        "AIFreedomTrustFederation/AIFT-OS"
+      ],
+      "deliverable": "Reuse local inference provider, bounded trusted handler execution, sandboxed tests and exact provenance; no automatic external fallback.",
+      "status": "proposed"
+    },
+    {
+      "id": "S8",
+      "title": "Independent acceptance and artifact gateway",
+      "dependsOn": [
+        "S6",
+        "S7"
+      ],
+      "acceptanceIds": [
+        "A20",
+        "A21"
+      ],
+      "ownerRepositories": [
+        "AIFreedomTrustFederation/AIFT-OS",
+        "AIFreedomTrustFederation/c-848263"
+      ],
+      "deliverable": "Exact-head independent acceptance and operation-bound signed receipts; integrate verified artifacts using approved gateway; separate merge and deploy.",
+      "status": "proposed"
+    },
+    {
+      "id": "S9",
+      "title": "Operator and ALIA observability",
+      "dependsOn": [
+        "S5"
+      ],
+      "acceptanceIds": [
+        "A22"
+      ],
+      "ownerRepositories": [
+        "AIFreedomTrustFederation/c-848263",
+        "AIFreedomTrustFederation/AIFT-OS",
+        "AIFreedomTrustFederation/www.aifreedomtrust.com"
+      ],
+      "deliverable": "Show authorized schedule status, scope, queue, claims, worker health, receipts and actionable operations; separate private/public visibility.",
+      "status": "proposed"
+    },
+    {
+      "id": "S10",
+      "title": "Commissioning, migration and continuity",
+      "dependsOn": [
+        "S8",
+        "S9"
+      ],
+      "acceptanceIds": [
+        "A23",
+        "A24",
+        "A25"
+      ],
+      "ownerRepositories": [
+        "AIFreedomTrustFederation/AIFT-OS",
+        "AIFreedomTrustFederation/VPS",
+        "AIFreedomTrustFederation/AIFT-Runtime"
+      ],
+      "deliverable": "Verify one node, then three independent nodes and physical hosts, migration in shadow mode, reversible cutover and no paid/third-party dependencies for native workloads.",
+      "status": "proposed"
+    }
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "A01",
+      "title": "Reconciliation",
+      "requiredEvidence": "Exact current refs/merge targets, governing instructions, reusable components and active claims recorded. No unreviewed duplication.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A02",
+      "title": "Manifest admission",
+      "requiredEvidence": "Schema, unknown fields, malformed IDs, unregistered handlers, unauthorized scopes, missing capabilities, cycles and incompatible versions reject without effects.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A03",
+      "title": "Disabled configuration",
+      "requiredEvidence": "Examples disabled; creating or importing a manifest cannot start a service, authorize mutation, change permissions or schedule production.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A04",
+      "title": "Clock and calendar",
+      "requiredEvidence": "Fake-clock interval/calendar tests cover UTC, IANA zones, DST gap/fold, clock rollback, forward jump and restart; documented missed-run policy.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A05",
+      "title": "Occurrence identity",
+      "requiredEvidence": "Repeated ticks, duplicate events, retries, restart and concurrent materializers admit at most one logical occurrence for same stable schedule revision and trigger.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A06",
+      "title": "Dependency/event admission",
+      "requiredEvidence": "Authenticated event IDs, dependency exact accepted revisions and dead-letter/backpressure; event replay does not create a second occurrence.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A07",
+      "title": "Durable dispatch",
+      "requiredEvidence": "Queue restart, process kill, expired worker claim, bounded retries/backoff, dead letter, pause/resume and corrupted state fail closed.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A08",
+      "title": "Execution boundaries",
+      "requiredEvidence": "Registered handler only, explicit argv, safe isolated workspace/network policies, CPU/memory/disk/output/deadline limits, no credential disclosure or arbitrary untrusted command execution.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A09",
+      "title": "Authorization",
+      "requiredEvidence": "Authenticated principals and standing revocable delegations via canonical FIAM/FUIP; wrong audience, expired/revoked grant, scope/operation/target mismatch denied.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A10",
+      "title": "Lease/fencing",
+      "requiredEvidence": "Mutation authorization maximum 600 s, check authoritative grant at every protected mutation boundary, stale fencing and revoked/expired parents denied; worker heartbeat cannot extend authority.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A11",
+      "title": "Concurrent mutation",
+      "requiredEvidence": "At most one current mutation authority per conflicting resource scope, unauthorized or wrong exact head causes no writes; cross-process and resource conflict tests.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A12",
+      "title": "Durable evidence",
+      "requiredEvidence": "Intent, queue transition and local result/outbox committed atomically where possible; signed operation-bound receipts and exact-body readback; missing verification never earns completion.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A13",
+      "title": "Ambiguous external operation",
+      "requiredEvidence": "Crash before effect, after effect before acknowledgement, during receipt publication: reconcile externally using idempotency key and exact state; quarantine uncertainty, never blindly repeat.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A14",
+      "title": "Continuity",
+      "requiredEvidence": "SIGKILL and store reopen, restore verified backup, corruption/tamper deny, durable pending work survives, recover without inventing terminal success.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A15",
+      "title": "Node identity and admission",
+      "requiredEvidence": "Three independently enrolled nodes with signed capability inventory, audience-bound transport, revocation and resource-aware scheduling; no same-key simulation of independent verifier.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A16",
+      "title": "Network partition",
+      "requiredEvidence": "Conflicting resource scopes cannot acquire two mutation authorities; loss of quorum/authoritative resource owner stops protected mutation; local permitted read-only work continues.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A17",
+      "title": "Reassignment and fencing",
+      "requiredEvidence": "Dead worker, reconnect and late receipt cannot overwrite newer fenced attempt; deduplicated event/receipt and independent recovery observed.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A18",
+      "title": "Native inference",
+      "requiredEvidence": "Pinned model/runtime, local configured provider, bounded input/output, no secrets, no unsolicited external fallback; unavailable model reports not tested/blocked.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A19",
+      "title": "Engineering quality",
+      "requiredEvidence": "Untrusted plan cannot grant permission; run real scoped tests on isolated exact revision, validate patch and dependency/license provenance, require independent reviewer; no automatic production.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A20",
+      "title": "Exact-head acceptance",
+      "requiredEvidence": "Independent enrolled verifier (different principal) retrieves artifact/source, recomputes hashes, reviews relevant tests, records scope, evidence, limitations and verdict; stale head invalidates acceptance.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A21",
+      "title": "Release gates",
+      "requiredEvidence": "Protected main checks, review and release gates preserved; merge/source acceptance not production authorization; tampered bundle, stale revision and denied release rejected.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A22",
+      "title": "Operator visibility",
+      "requiredEvidence": "Authorized real UI/API/CLI operations, status unknowns and audit linkage, read-only public redaction, pause/retry/enable commands enforce governance; no simulated health as real.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A23",
+      "title": "External independence",
+      "requiredEvidence": "Offline/native workload harness with blocked external network: scheduler, queue, authority, local inference when installed, evidence and recovery operate without GitHub/Cloudflare/paid APIs.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A24",
+      "title": "Physical acceptance",
+      "requiredEvidence": "Separate authorized Termux and VPS/other host runs test reboot/crash, connectivity, resource ceilings, signed receipt and rollback; report missing hardware as not tested.",
+      "status": "not_tested"
+    },
+    {
+      "id": "A25",
+      "title": "Migration and rollback",
+      "requiredEvidence": "Shadow schedules produce no protected side effects; reconcile duplicates; explicit founder cutover consent per profile, preserve prior recovery path, demonstrate rollback and no premature external task disabling.",
+      "status": "not_tested"
+    }
+  ],
+  "commissioning": {
+    "mode": "disabled_then_local_acceptance_then_three_node_shadow_then_physical_then_explicit_cutover",
+    "externalProviderFallback": false,
+    "productionChangesRequireSeparateAuthorization": true,
+    "originalExternalTasksRemainUntilVerifiedCutover": true
+  },
+  "nonClaims": [
+    "This plan is documentation only.",
+    "No native scheduler implementation, command, profile activation, test suite run, live enrollment, distributed quorum, production cutover or release is certified by this document.",
+    "Observed references are a dated inventory, not immutable decisions; refresh exact refs and lease state before implementation."
+  ],
+  "observationDate": "2026-12-15"
+}

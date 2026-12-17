@@ -1,0 +1,246 @@
+[
+  {
+    "id": "alia.observatory",
+    "label": "ALIA",
+    "schema": "aift.schedule.v1",
+    "revision": 1,
+    "enabled": false,
+    "ownerModule": "alia",
+    "scope": "federation",
+    "risk": "read_only",
+    "handler": "aift.observatory.check",
+    "trigger": {
+      "type": "interval",
+      "seconds": 3600
+    },
+    "capabilities": [
+      "network.health.read"
+    ],
+    "dependsOn": [],
+    "execution": {
+      "provider": "native",
+      "timeoutSeconds": 300,
+      "leaseSecondsMax": 600,
+      "maxConcurrent": 1,
+      "resources": {
+        "cpuMillis": 1000,
+        "memoryMiB": 512,
+        "diskMiB": 1024,
+        "outputKiB": 128,
+        "networkPolicy": "allowlisted"
+      }
+    },
+    "recovery": {
+      "missedRuns": "coalesce",
+      "maxCatchUp": 1,
+      "maxAttempts": 3
+    },
+    "receiptRequired": true,
+    "acceptanceIds": [
+      "A04",
+      "A05",
+      "A07",
+      "A08",
+      "A12",
+      "A22"
+    ]
+  },
+  {
+    "id": "monolithic0de.acceptance",
+    "label": "Hermes",
+    "schema": "aift.schedule.v1",
+    "revision": 1,
+    "enabled": false,
+    "ownerModule": "monolithic0de",
+    "scope": "module",
+    "risk": "read_only",
+    "handler": "aift.acceptance.verify",
+    "trigger": {
+      "type": "interval",
+      "seconds": 14400
+    },
+    "capabilities": [
+      "source.read",
+      "acceptance.tests.run"
+    ],
+    "dependsOn": [],
+    "execution": {
+      "provider": "native",
+      "timeoutSeconds": 600,
+      "leaseSecondsMax": 600,
+      "maxConcurrent": 1,
+      "resources": {
+        "cpuMillis": 1000,
+        "memoryMiB": 512,
+        "diskMiB": 1024,
+        "outputKiB": 128,
+        "networkPolicy": "deny_by_default"
+      }
+    },
+    "recovery": {
+      "missedRuns": "coalesce",
+      "maxCatchUp": 1,
+      "maxAttempts": 3
+    },
+    "receiptRequired": true,
+    "acceptanceIds": [
+      "A08",
+      "A20",
+      "A21"
+    ]
+  },
+  {
+    "id": "living-genome.reconcile",
+    "label": "Mysterion",
+    "schema": "aift.schedule.v1",
+    "revision": 1,
+    "enabled": false,
+    "ownerModule": "living-genome",
+    "scope": "federation",
+    "risk": "read_only",
+    "handler": "aift.genome.reconcile",
+    "trigger": {
+      "type": "interval",
+      "seconds": 21600
+    },
+    "capabilities": [
+      "module.registry.read",
+      "source.read"
+    ],
+    "dependsOn": [],
+    "execution": {
+      "provider": "native",
+      "timeoutSeconds": 600,
+      "leaseSecondsMax": 600,
+      "maxConcurrent": 1,
+      "resources": {
+        "cpuMillis": 1000,
+        "memoryMiB": 512,
+        "diskMiB": 1024,
+        "outputKiB": 128,
+        "networkPolicy": "deny_by_default"
+      }
+    },
+    "recovery": {
+      "missedRuns": "coalesce",
+      "maxCatchUp": 1,
+      "maxAttempts": 3
+    },
+    "receiptRequired": true,
+    "acceptanceIds": [
+      "A01",
+      "A02",
+      "A06"
+    ]
+  },
+  {
+    "id": "booksmith.memory.reconcile",
+    "label": "Booksmith",
+    "schema": "aift.schedule.v1",
+    "revision": 1,
+    "enabled": false,
+    "ownerModule": "booksmith",
+    "scope": "module",
+    "risk": "read_only",
+    "handler": "aift.memory.reconcile",
+    "trigger": {
+      "type": "calendar",
+      "timezone": "America/Los_Angeles",
+      "localTime": "08:00",
+      "daysOfWeek": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "gapPolicy": "skip",
+      "foldPolicy": "first"
+    },
+    "capabilities": [
+      "documentation.read",
+      "source.read"
+    ],
+    "dependsOn": [],
+    "execution": {
+      "provider": "native",
+      "timeoutSeconds": 600,
+      "leaseSecondsMax": 600,
+      "maxConcurrent": 1,
+      "resources": {
+        "cpuMillis": 1000,
+        "memoryMiB": 512,
+        "diskMiB": 1024,
+        "outputKiB": 128,
+        "networkPolicy": "deny_by_default"
+      }
+    },
+    "recovery": {
+      "missedRuns": "coalesce",
+      "maxCatchUp": 1,
+      "maxAttempts": 3
+    },
+    "receiptRequired": true,
+    "acceptanceIds": [
+      "A12",
+      "A20"
+    ]
+  },
+  {
+    "id": "aetherion.research",
+    "label": "Aetherion",
+    "schema": "aift.schedule.v1",
+    "revision": 1,
+    "enabled": false,
+    "ownerModule": "aetherion",
+    "scope": "cognitive",
+    "risk": "read_only",
+    "handler": "aift.research.evaluate",
+    "trigger": {
+      "type": "calendar",
+      "timezone": "America/Los_Angeles",
+      "localTime": "09:00",
+      "daysOfWeek": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "gapPolicy": "skip",
+      "foldPolicy": "first"
+    },
+    "capabilities": [
+      "inference.native",
+      "knowledge.read"
+    ],
+    "dependsOn": [],
+    "execution": {
+      "provider": "native",
+      "timeoutSeconds": 600,
+      "leaseSecondsMax": 600,
+      "maxConcurrent": 1,
+      "resources": {
+        "cpuMillis": 1000,
+        "memoryMiB": 512,
+        "diskMiB": 1024,
+        "outputKiB": 128,
+        "networkPolicy": "deny_by_default"
+      }
+    },
+    "recovery": {
+      "missedRuns": "coalesce",
+      "maxCatchUp": 1,
+      "maxAttempts": 3
+    },
+    "receiptRequired": true,
+    "acceptanceIds": [
+      "A18",
+      "A19"
+    ]
+  }
+]
