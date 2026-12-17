@@ -175,23 +175,39 @@
     {
       "name": "AIFT-OS",
       "module": "federation:module:aift.os",
-      "head": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
-      "base": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
-      "status": "verified",
+      "head": "11c7d0ceadbf6f487c98fd5928b6e3627e5a395c",
+      "base": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+      "status": "partial",
       "gates": [
         {
           "id": "verify",
-          "command": "make verify",
+          "command": "go test ./...",
           "result": "pass",
-          "seconds": 22
+          "seconds": 0
+        },
+        {
+          "id": "temporal-witness",
+          "command": "go test ./internal/monolithic0de -run TestTemporalWitness",
+          "result": "pass",
+          "seconds": 0
+        },
+        {
+          "id": "process-crash-recovery",
+          "command": "go test ./internal/monolithic0de -run TestRealProcessTerminationRecovery",
+          "result": "pass",
+          "seconds": 0
         }
       ],
-      "covers": "make verify on the current main head: formatting, shell checks, Go tests, Python contract tests, isolated builds, artifact policy, smoke, coverage and architecture invariants.",
+      "covers": "go test ./..., the temporal witness rollback/missing/state-ahead tests, and real SIGKILL recovery at prepare/external-write/commit boundaries with signed receipt verification.",
       "gaps": [
-        "A file cannot name the commit that contains it: the candidate head carrying this baseline is verified in its pull request and recorded in the engineering ledger."
+        "Candidate, not independently accepted, deployed or commissioned; PR #252 is draft.",
+        "Distributed quorum/replicated witness and partition-aware fencing across independent nodes are not implemented.",
+        "Real process termination covers three external-conditional boundaries, not every native/atomic durable boundary.",
+        "VPS broker/worker integration, FUIP/FIAM identity matrix, node commissioning and production acceptance remain outstanding.",
+        "Monetary eligibility remains disabled."
       ],
       "checkoutCleanAfter": true,
-      "pullRequest": null
+      "pullRequest": 252
     },
     {
       "name": "AIFT-Runtime",
@@ -461,8 +477,8 @@
   },
   "privateNote": "3 private repositories are counted by class without names or revisions; a 4th private repository listed by the registry was not available to this session and is counted as unverified.",
   "summary": {
-    "verified": 17,
-    "partial": 5,
+    "verified": 16,
+    "partial": 6,
     "failed": 0,
     "unverified": 1,
     "total": 23
