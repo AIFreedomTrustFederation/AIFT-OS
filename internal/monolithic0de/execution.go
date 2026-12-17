@@ -303,6 +303,7 @@ func (s *Store) executeExternalConditional(principal string, req ExecuteRequest)
 	}); err != nil {
 		return ExecutionResult{}, err
 	}
+	crashPoint("after_prepare")
 	// Phase 2: revalidate under the store lock, perform the resource
 	// conditional write and commit the receipt in one critical section. The
 	// lock prevents a revocation from interleaving between validation and the
@@ -334,6 +335,7 @@ func (s *Store) executeExternalConditional(principal string, req ExecuteRequest)
 			s.auditLocked(st, now, "execute_abort", nil, "aborted", err.Error())
 			return nil
 		}
+		crashPoint("after_resource_write")
 		r.Revision = t.NewRevision
 		r.Value = append(json.RawMessage(nil), t.Params...)
 		r.UpdatedAt = now
@@ -352,6 +354,7 @@ func (s *Store) executeExternalConditional(principal string, req ExecuteRequest)
 	}); err != nil {
 		return ExecutionResult{}, err
 	}
+	crashPoint("after_commit")
 	tx, err := s.GetTransaction(req.IdempotencyKey)
 	if err != nil {
 		return ExecutionResult{}, err
@@ -395,6 +398,7 @@ func (s *Store) GetResource(id string) (*Resource, error) {
 // call after a crash or an unknown outcome.
 func (s *Store) ReconcileTransaction(idempotencyKey string) (*Transaction, error) {
 	err := s.mutate(func(st *State) error {
+		now := s.now()
 		tx := st.Transactions[idempotencyKey]
 		if tx == nil || tx.State != "prepared" {
 			return nil
@@ -421,6 +425,29 @@ func (s *Store) ReconcileTransaction(idempotencyKey string) (*Transaction, error
 			r.Revision = tx.NewRevision
 			r.Value = append(json.RawMessage(nil), tx.Params...)
 			r.UpdatedLease = tx.LeaseID
+			// A reconciled external commit must still receive a signed receipt;
+			// recovery must not leave a committed resource without one.
+			is, err := s.loadIssuer()
+			if err != nil {
+				tx.State = "unknown"
+				tx.Detail = "receipt issuance failed: " + err.Error()
+				return nil
+			}
+			l := st.Leases[tx.LeaseID]
+			if l == nil {
+				tx.State = "unknown"
+				tx.Detail = "lease missing during receipt issuance"
+				return nil
+			}
+			rc := leaseReceipt("execution", l, st)
+			rc.Operation = tx.Operation
+			rc.ResourceID = tx.ResourceID
+			rc.ResourceRevision = tx.NewRevision
+			rc.Epoch = st.Epoch
+			signed := is.sign(rc)
+			tx.Receipt = &signed
+			s.auditLocked(st, now, "execute_reconciled", l, "committed",
+				fmt.Sprintf("resource=%s new_revision=%d reconciled", tx.ResourceID, tx.NewRevision))
 		case current.Revision == tx.ExpectedRevision:
 			tx.State = "aborted"
 			tx.Detail = "external resource unchanged"

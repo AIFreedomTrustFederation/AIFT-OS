@@ -80,6 +80,7 @@ type State struct {
 	Transactions     map[string]*Transaction `json:"transactions,omitempty"`
 	MaxSeenAt        time.Time               `json:"maxSeenAt,omitempty"`
 	Epoch            int64                   `json:"epoch,omitempty"`
+	MutationSeq      int64                   `json:"mutationSeq,omitempty"`
 	Restricted       bool                    `json:"restricted,omitempty"`
 	RestrictedReason string                  `json:"restrictedReason,omitempty"`
 }
@@ -215,15 +216,31 @@ type RecoveryReport struct {
 }
 
 type Store struct {
-	mu         sync.Mutex
-	dir        string
-	now        func() time.Time
-	lockPath   string
-	statePath  string
-	anchorPath string
+	mu             sync.Mutex
+	dir            string
+	now            func() time.Time
+	lockPath       string
+	statePath      string
+	anchorPath     string
+	witnessPath    string
+	requireWitness bool
+	initializing   bool
 }
 
 func Open(dir string, now func() time.Time) (*Store, error) {
+	return OpenWithOptions(dir, now, OpenOptions{WitnessPath: filepath.Join(dir, "temporal-witness.json"), RequireWitness: true})
+}
+
+// OpenOptions controls witness provisioning. RequireWitness defaults to true
+// for production: an existing state without a witness must not be silently
+// treated as authoritative. AdoptMissingWitness is an explicit migration path.
+type OpenOptions struct {
+	WitnessPath         string
+	RequireWitness      bool
+	AdoptMissingWitness bool
+}
+
+func OpenWithOptions(dir string, now func() time.Time, opts OpenOptions) (*Store, error) {
 	if now == nil {
 		now = time.Now
 	}
@@ -239,13 +256,43 @@ func Open(dir string, now func() time.Time) (*Store, error) {
 			return nil, fmt.Errorf("%w: cannot restrict directory permissions", ErrCorrupt)
 		}
 	}
-	s := &Store{dir: dir, now: now, lockPath: filepath.Join(dir, "lock"), statePath: filepath.Join(dir, "state.json"), anchorPath: filepath.Join(dir, "temporal.json")}
+	if opts.WitnessPath == "" {
+		opts.WitnessPath = filepath.Join(dir, "temporal-witness.json")
+	}
+	if opts.RequireWitness {
+		opts.RequireWitness = true
+	}
+	s := &Store{
+		dir:            dir,
+		now:            now,
+		lockPath:       filepath.Join(dir, "lock"),
+		statePath:      filepath.Join(dir, "state.json"),
+		anchorPath:     filepath.Join(dir, "temporal.json"),
+		witnessPath:    opts.WitnessPath,
+		requireWitness: opts.RequireWitness,
+	}
 	if _, err := os.Stat(s.statePath); errors.Is(err, os.ErrNotExist) {
+		s.initializing = true
 		if err := s.mutate(func(st *State) error { return nil }); err != nil {
 			return nil, err
 		}
+		s.initializing = false
+		return s, nil
 	} else if err != nil {
 		return nil, err
+	}
+	if _, err := os.Stat(s.witnessPath); err != nil {
+		if errors.Is(err, os.ErrNotExist) && opts.AdoptMissingWitness {
+			st, err := s.readState()
+			if err != nil {
+				return nil, err
+			}
+			if err := s.writeWitness(st); err != nil {
+				return nil, err
+			}
+		} else {
+			return nil, fmt.Errorf("%w: witness %s missing; restore it or use OpenWithOptions with AdoptMissingWitness", ErrWitnessUnavailable, s.witnessPath)
+		}
 	}
 	if _, err := s.readState(); err != nil {
 		return nil, err
@@ -372,24 +419,39 @@ func (s *Store) mutate(fn func(*State) error) error {
 		return err
 	}
 	ensureV2(st)
+	st.MutationSeq++
 	if err := s.alignTemporalLocked(st); err != nil {
 		// Persist the restricted/rolled-back terminal state and anchor before
 		// returning, so a restart cannot silently trust the older clock again.
-		_ = s.writeState(st)
-		_ = s.writeAnchor(st)
+		if err := s.writeState(st); err != nil {
+			return err
+		}
+		if err := s.writeAnchor(st); err != nil {
+			return err
+		}
+		// Do not overwrite a witness that is ahead: it is the rollback evidence.
+		_ = s.writeWitnessIfNotAhead(st)
 		return err
 	}
 	if err := fn(st); err != nil {
 		// Persist terminal transitions even on denial (for example expiry) so a
 		// later restart cannot undo them or trust a stale clock.
-		_ = s.writeState(st)
-		_ = s.writeAnchor(st)
+		if err := s.writeState(st); err != nil {
+			return err
+		}
+		if err := s.writeAnchor(st); err != nil {
+			return err
+		}
+		_ = s.writeWitnessIfNotAhead(st)
 		return err
 	}
 	if err := s.writeState(st); err != nil {
 		return err
 	}
-	return s.writeAnchor(st)
+	if err := s.writeAnchor(st); err != nil {
+		return err
+	}
+	return s.writeWitness(st)
 }
 
 // mutateRaw performs a state transition without the temporal alignment gate.
@@ -407,15 +469,24 @@ func (s *Store) mutateRaw(fn func(*State) error) error {
 		return err
 	}
 	ensureV2(st)
+	st.MutationSeq++
 	if err := fn(st); err != nil {
-		_ = s.writeState(st)
-		_ = s.writeAnchor(st)
+		if err := s.writeState(st); err != nil {
+			return err
+		}
+		if err := s.writeAnchor(st); err != nil {
+			return err
+		}
+		_ = s.writeWitnessIfNotAhead(st)
 		return err
 	}
 	if err := s.writeState(st); err != nil {
 		return err
 	}
-	return s.writeAnchor(st)
+	if err := s.writeAnchor(st); err != nil {
+		return err
+	}
+	return s.writeWitness(st)
 }
 
 func newID() string {
