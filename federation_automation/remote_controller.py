@@ -27,8 +27,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .core import JOB_KINDS, READ, App, Blocked, Queue, repo_ok
-from . import evidence
-from .evidence import TrustedKeys, operation_binding, verify_statement
+from . import capabilities, evidence
+from . import ulp_gate
+from .evidence import TrustedKeys, credit_errors, operation_binding, verify_statement
 from .receipts import Ledger, seal, verify as verify_receipt
 from .remote_protocol import RemoteError, parse_enrollment, verify_signature
 from .source_verify import verify as verify_source
@@ -93,7 +94,19 @@ class RemoteController:
               CREATE TABLE IF NOT EXISTS workers(
                 worker_id TEXT PRIMARY KEY, key_id TEXT NOT NULL,
                 enrolled_at REAL NOT NULL, last_seen REAL NOT NULL,
-                status TEXT NOT NULL);
+                status TEXT NOT NULL,
+                capabilities_json TEXT NOT NULL DEFAULT '[]',
+                capabilities_observed_at REAL,
+                revoked_at REAL,
+                trust_status TEXT NOT NULL DEFAULT 'trusted');
+              CREATE TABLE IF NOT EXISTS verifier_attestations(
+                receipt_digest TEXT NOT NULL,
+                execution_id TEXT NOT NULL,
+                verifier_key_id TEXT NOT NULL,
+                statement TEXT NOT NULL,
+                signature TEXT NOT NULL,
+                created_at REAL NOT NULL,
+                PRIMARY KEY(receipt_digest, verifier_key_id));
               CREATE TABLE IF NOT EXISTS worker_nonces(
                 worker_id TEXT NOT NULL, nonce TEXT NOT NULL, expires REAL NOT NULL,
                 PRIMARY KEY(worker_id, nonce));
@@ -106,6 +119,17 @@ class RemoteController:
                 job_id TEXT PRIMARY KEY, attempts INTEGER NOT NULL,
                 first_claimed REAL NOT NULL, last_claimed REAL NOT NULL);
             """)
+            cols = {row[1] for row in self.queue.db.execute("PRAGMA table_info(remote_leases)").fetchall()}
+            for name, ddl in (("ulps_parent", "TEXT"), ("ulps_fencing", "INTEGER")):
+                if name not in cols:
+                    self.queue.db.execute(f"ALTER TABLE remote_leases ADD COLUMN {name} {ddl}")
+            worker_cols = {row[1] for row in self.queue.db.execute("PRAGMA table_info(workers)").fetchall()}
+            for name, ddl in (("capabilities_json", "TEXT NOT NULL DEFAULT '[]'"),
+                             ("capabilities_observed_at", "REAL"),
+                             ("revoked_at", "REAL"),
+                             ("trust_status", "TEXT NOT NULL DEFAULT 'trusted'")):
+                if name not in worker_cols:
+                    self.queue.db.execute(f"ALTER TABLE workers ADD COLUMN {name} {ddl}")
 
     def _worker_key(self, worker_id):
         if not isinstance(worker_id, str) or not HOST_RE.fullmatch(worker_id):
@@ -213,10 +237,102 @@ class RemoteController:
                 body.get("repository") == receipt.get("repository") and
                 body.get("source_sha") == receipt.get("source_sha"))
 
+    def _check_ulp_parent(self, worker_id, job_id, attempt, lease_nonce):
+        lease = self.queue.db.execute(
+            "SELECT worker_id,attempt,nonce,expires,ulps_parent,ulps_fencing "
+            "FROM remote_leases WHERE job_id=?", (job_id,)).fetchone()
+        if lease is None or lease["worker_id"] != worker_id or \
+                lease["attempt"] != attempt or lease["nonce"] != lease_nonce or \
+                lease["expires"] < self.clock():
+            return False
+        if not lease["ulps_parent"]:
+            return False
+        try:
+            client = ulp_gate.get_client()
+            parent = client.inspect(lease["ulps_parent"])
+            result = client.check(parent["id"], worker_id, parent["fencing"],
+                                  parent["scope"], parent["revision"])
+            return isinstance(result, dict) and result.get("allowed") is True
+        except Exception:
+            return False
+
+    def _verify_fixture_completion(self, worker_id, job, attempt, lease_nonce, payload, now):
+        receipt = payload.get("receipt")
+        bundle = payload.get("evidence")
+        result = payload.get("result")
+        attestation = payload.get("verifier_attestation")
+        if not isinstance(receipt, dict) or not isinstance(bundle, dict) or \
+                not isinstance(result, dict) or not isinstance(attestation, dict):
+            raise RemoteError(400, "invalid_fixture_completion", "invalid completion body")
+        if receipt.get("claims_completion") is True:
+            raise RemoteError(409, "credit_claim_forbidden", "worker receipts cannot claim credit")
+        try:
+            digest = seal(receipt)["digest"]
+        except Exception:
+            raise RemoteError(400, "invalid_receipt", "receipt is not sealed") from None
+        if receipt.get("worker") != worker_id:
+            raise RemoteError(409, "worker_mismatch", "receipt worker mismatch")
+        expected = f"{job['id']}:attempt-{attempt}"[-200:].lstrip(":/.@+-")
+        if receipt.get("execution_id") != expected:
+            raise RemoteError(409, "execution_mismatch", "receipt execution mismatch")
+        try:
+            source = json.loads(job["payload"])
+        except ValueError:
+            raise RemoteError(409, "invalid_job_payload", "job payload is not JSON") from None
+        if receipt.get("repository") != source.get("repo"):
+            raise RemoteError(409, "repository_mismatch", "receipt repository mismatch")
+        if receipt.get("source_sha") != source.get("head"):
+            raise RemoteError(409, "source_mismatch", "receipt source mismatch")
+        if receipt.get("operation", {}).get("kind") not in ("repo_modification", "test"):
+            raise RemoteError(409, "operation_mismatch", "receipt operation mismatch")
+        if receipt.get("result_sha") != result.get("result_sha") or \
+                receipt.get("result_sha") == source.get("head"):
+            raise RemoteError(409, "result_mismatch", "receipt/result SHA mismatch")
+        if receipt.get("changed_files") != result.get("changed_files") or \
+                receipt.get("tests") != result.get("tests") or \
+                receipt.get("artifacts") != result.get("artifacts"):
+            raise RemoteError(409, "result_mismatch", "receipt/result details mismatch")
+        verifier = result.get("verifier") if isinstance(result.get("verifier"), dict) else {}
+        statement = attestation.get("statement")
+        if not isinstance(statement, dict):
+            raise RemoteError(400, "invalid_verifier_attestation", "invalid attestation")
+        if verifier.get("key_id") != statement.get("verifier_key_id"):
+            raise RemoteError(409, "verifier_key_mismatch", "result/attestation verifier key mismatch")
+        if self.trusted.host_of(statement.get("verifier_key_id")) != verifier.get("host_id"):
+            raise RemoteError(409, "verifier_host_mismatch", "result/attestation verifier host mismatch")
+        verdict = verify_receipt(receipt, None, self.ledger, now=now, record=False)
+        # A PENDING offline verdict means the receipt is internally consistent
+        # but its external artifacts are not independently checked by the
+        # receipt-only verifier.  The independent verifier attestation is
+        # checked immediately below and binds those exact artifacts; accept the
+        # pending state only when that independent attestation passes.
+        pending_offline = (verdict["verdict"] == "PENDING" and
+                          not verdict.get("errors") and
+                          all("offline" in item for item in verdict.get("pending", [])))
+        if verdict["verdict"] not in ("ACCEPTED", "PENDING") or verdict.get("credit"):
+            raise RemoteError(409, "receipt_rejected",
+                              "receipt failed verification: " + json.dumps(verdict)[:1000])
+        if verdict["verdict"] == "PENDING" and not pending_offline:
+            raise RemoteError(409, "receipt_pending",
+                              "receipt has unresolved non-offline pending evidence")
+        errors = credit_errors(receipt, payload.get("evidence"), self.trusted, attestation=attestation)
+        if errors:
+            raise RemoteError(409, "fixture_verification_failed",
+                             "independent verifier rejection: " + "; ".join(errors)[:300])
+        if not self._check_ulp_parent(worker_id, job["id"], attempt, lease_nonce):
+            raise RemoteError(409, "lease_invalid", "ULP-001 parent lease is not current")
+        control = self._control_admission(worker_id, job["id"], attempt, lease_nonce)
+        if not control.get("ok"):
+            raise RemoteError(409, "capability_denied", control.get("reason", "control denied"))
+        return digest, bundle.get("statement"), bundle.get("signature")
+
     def _verify_completion(self, worker_id, job, attempt, lease_nonce, payload, now):
         receipt = payload.get("receipt")
         bundle = payload.get("evidence")
         result = payload.get("result")
+        if job["kind"] == "fixture_task":
+            return self._verify_fixture_completion(worker_id, job, attempt, lease_nonce,
+                                                 payload, now)
         if not isinstance(receipt, dict) or not isinstance(bundle, dict):
             raise RemoteError(400, "invalid_completion", "invalid completion body")
         if not isinstance(result, dict):
@@ -246,7 +362,8 @@ class RemoteController:
             raise RemoteError(400, "invalid_classification", "invalid receipt classification")
         verdict = verify_receipt(receipt, None, self.ledger, now=now, record=False)
         if verdict["verdict"] != "ACCEPTED" or verdict["credit"]:
-            raise RemoteError(409, "receipt_rejected", "receipt failed verification")
+            raise RemoteError(409, "receipt_rejected",
+                              "receipt failed verification: " + json.dumps(verdict)[:1000])
         statement = bundle.get("statement")
         signature = bundle.get("signature")
         if not isinstance(statement, dict) or not isinstance(signature, str):
@@ -284,21 +401,141 @@ class RemoteController:
         if not isinstance(payload.get("public_key"), str) or \
                 payload["public_key"].strip() != public_pem.decode().strip():
             raise RemoteError(403, "key_mismatch", "enrolled key does not match request")
+        row = self.queue.db.execute(
+            "SELECT status,capabilities_json,capabilities_observed_at,revoked_at "
+            "FROM workers WHERE worker_id=?", (worker_id,)).fetchone()
+        if row is not None and row["status"] != "active":
+            # A revoked worker must not be reactivated by restarting it or
+            # resubmitting /v1/enroll. Reinstatement requires an explicit
+            # operator action outside this endpoint.
+            raise RemoteError(403, "worker_revoked",
+                              "worker is revoked; reenrollment is not permitted")
         self._authenticate(worker_id, "POST", "/v1/enroll", raw, headers,
                           require_row=False)
         now = self.clock()
+        capabilities_json = row["capabilities_json"] if row else "[]"
+        capabilities_observed = row["capabilities_observed_at"] if row else None
+        declared = payload.get("capabilities")
+        if declared is not None:
+            try:
+                capabilities.validate_declaration(declared)
+            except capabilities.CapabilityError as error:
+                raise RemoteError(400, "invalid_capabilities", str(error)) from None
+            if declared["key_id"] != self._key_id(public_pem):
+                raise RemoteError(403, "capability_key_mismatch",
+                                  "capability key_id does not match the worker key")
+            capabilities_json = json.dumps(declared, sort_keys=True)
+            observed = payload.get("capabilities_observed_at")
+            if observed is not None:
+                if isinstance(observed, (int, float)) and not isinstance(observed, bool):
+                    capabilities_observed = float(observed)
+                else:
+                    parsed = capabilities._stamp(observed)
+                    if parsed is None:
+                        raise RemoteError(400, "invalid_capabilities_observed_at",
+                                         "capabilities_observed_at must be a timestamp")
+                    capabilities_observed = parsed
         with self.queue.db:
             self.queue.db.execute(
-                "INSERT INTO workers(worker_id,key_id,enrolled_at,last_seen,status)"
-                " VALUES(?,?,?,?, 'active')"
+                "INSERT INTO workers("
+                "worker_id,key_id,enrolled_at,last_seen,status,"
+                "capabilities_json,capabilities_observed_at)"
+                " VALUES(?,?,?,?, 'active',?,?)"
                 " ON CONFLICT(worker_id) DO UPDATE SET key_id=excluded.key_id,"
                 " enrolled_at=workers.enrolled_at,last_seen=excluded.last_seen,"
-                " status='active'",
-                (worker_id, self._key_id(public_pem), now, now))
+                " status='active',capabilities_json=excluded.capabilities_json,"
+                " capabilities_observed_at=excluded.capabilities_observed_at",
+                (worker_id, self._key_id(public_pem), now, now,
+                 capabilities_json, capabilities_observed))
         return 200, {"status": "enrolled", "worker_id": worker_id,
                     "key_id": self._key_id(public_pem), "controller_id": self.controller_id,
                     "lease_seconds": self.lease_seconds, "max_attempts": self.max_attempts,
                     "job_kinds": list(self.job_kinds), "repos": list(self.repos)}
+
+    def _worker_row(self, worker_id):
+        return self.queue.db.execute(
+            "SELECT * FROM workers WHERE worker_id=?", (worker_id,)).fetchone()
+
+    def _job_dict(self, job):
+        return {"id": job["id"], "kind": job["kind"], "payload": job["payload"],
+                "attempts": job["attempts"]}
+
+    def _admit_job(self, worker_id, job, now=None):
+        """Controller-side admission: identity, freshness, requirements and isolation."""
+        row = self._worker_row(worker_id)
+        if row is None or row["status"] != "active":
+            raise capabilities.CapabilityError("worker is not active")
+        if row["revoked_at"] is not None:
+            raise capabilities.CapabilityError("worker is revoked")
+        if job["kind"] != "fixture_task":
+            # Existing source_verify/inference jobs do not carry node
+            # requirements; they remain admitted by the existing protocol.
+            return True
+        try:
+            source = json.loads(job["payload"])
+            requirements = source.get("requirements")
+        except (ValueError, AttributeError):
+            raise capabilities.CapabilityError("invalid fixture job payload") from None
+        if not isinstance(requirements, dict):
+            raise capabilities.CapabilityError("fixture job is missing requirements")
+        if not row["capabilities_json"]:
+            raise capabilities.CapabilityError("worker has no capability declaration")
+        try:
+            declaration = json.loads(row["capabilities_json"])
+        except ValueError:
+            raise capabilities.CapabilityError("invalid stored capability declaration") from None
+        capabilities.admit(declaration, requirements, now=now, trusted=self.trusted,
+                          worker_key_id=row["key_id"])
+        return True
+
+    def _eligible_for_worker(self, worker_id):
+        def eligible(job_row):
+            try:
+                self._admit_job(worker_id, self._job_dict(job_row), self.clock())
+                return True
+            except capabilities.CapabilityError:
+                return False
+        return eligible
+
+    def _control_admission(self, worker_id, job_id, attempt, lease_nonce):
+        now = self.clock()
+        lease = self.queue.db.execute(
+            "SELECT worker_id,attempt,nonce,expires,ulps_parent,ulps_fencing "
+            "FROM remote_leases WHERE job_id=?", (job_id,)).fetchone()
+        if lease is None:
+            return {"ok": False, "reason": "lease_missing"}
+        if (lease["worker_id"] != worker_id or lease["attempt"] != attempt or
+                lease["nonce"] != lease_nonce or lease["expires"] < now):
+            return {"ok": False, "reason": "lease_invalid"}
+        job = self.queue.db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+        if job is None:
+            return {"ok": False, "reason": "job_missing"}
+        try:
+            self._admit_job(worker_id, self._job_dict(job), now)
+        except capabilities.CapabilityError as error:
+            row = self._worker_row(worker_id)
+            return {"ok": False, "reason": str(error), "worker_id": worker_id,
+                    "job_id": job_id, "status": row["status"] if row else None,
+                    "revoked_at": row["revoked_at"] if row else None,
+                    "capabilities_observed_at": row["capabilities_observed_at"] if row else None}
+        row = self._worker_row(worker_id)
+        return {"ok": True, "worker_id": worker_id, "job_id": job_id,
+                "status": row["status"], "revoked_at": row["revoked_at"],
+                "capabilities_observed_at": row["capabilities_observed_at"]}
+
+    @_locked
+    def control(self, payload, raw, headers):
+        if not isinstance(payload, dict):
+            raise RemoteError(400, "invalid_control", "request body must be an object")
+        worker_id = payload.get("worker_id")
+        job_id = payload.get("job_id")
+        attempt = payload.get("attempt")
+        lease_nonce = payload.get("lease_nonce")
+        if not all(isinstance(value, str) for value in (worker_id, job_id, lease_nonce)) or \
+                not isinstance(attempt, int) or isinstance(attempt, bool):
+            raise RemoteError(400, "invalid_control", "invalid control body")
+        self._authenticate(worker_id, "POST", "/v1/control", raw, headers)
+        return 200, self._control_admission(worker_id, job_id, attempt, lease_nonce)
 
     @_locked
     def claim(self, payload, raw, headers):
@@ -311,11 +548,14 @@ class RemoteController:
         now = self.clock()
         if self.queue.paused():
             raise RemoteError(409, "queue_paused", "queue is paused")
+        if self._worker_row(worker_id) is None:
+            raise RemoteError(403, "worker_not_enrolled", "worker is not enrolled")
         self._sweep_dead_letter(now)
+        eligible = self._eligible_for_worker(worker_id)
         for _ in range(20):
             lease_nonce = secrets.token_hex(32)
             job = self.queue.claim_for(worker_id, self.job_kinds, self.repos,
-                                       self.lease_seconds, lease_nonce)
+                                       self.lease_seconds, lease_nonce, eligible=eligible)
             if job is None:
                 return 200, {"status": "idle", "controller_id": self.controller_id,
                              "worker_id": worker_id}
@@ -336,6 +576,22 @@ class RemoteController:
                         (now, "claim_token_error", job["id"], "controller_token_failure"))
                 raise RemoteError(503, "controller_credential_unavailable",
                                  "cannot mint scoped token")
+            try:
+                # Scope the parent to this lease/claim so a reclaimed job gets a
+                # fresh parent instead of colliding with the previous holder's.
+                parent_scope = f"job:{job['id']}:{lease_nonce[:16]}"
+                parent = ulp_gate.acquire_parent(ulp_gate.get_client(), worker_id,
+                                                {"id": job["id"], "payload": source},
+                                                scope=parent_scope)
+                with self.queue.db:
+                    self.queue.db.execute(
+                        "UPDATE remote_leases SET ulps_parent=?, ulps_fencing=? WHERE job_id=?",
+                        (parent["id"], parent["fencing"], job["id"]))
+            except Exception as exc:
+                print(f"remote_controller_ulps_claim_failed: {exc}", flush=True)
+                self.queue.release_claim(job["id"], worker_id, lease_nonce, delay=30)
+                raise RemoteError(503, "engineering_lease_unavailable",
+                                 "ULP-001 parent lease unavailable")
             return 200, {
                 "status": "claimed",
                 "controller_id": self.controller_id,
@@ -345,6 +601,7 @@ class RemoteController:
                         "lease_expires": job["lease"]},
                 "lease_seconds": self.lease_seconds,
                 "lease_nonce": lease_nonce,
+                "ulps_parent": parent,
                 "prev_digest": self.ledger.head(worker_id),
                 "github": {"token": token, "api": "https://api.github.com"},
                 "max_attempts": self.max_attempts,
@@ -365,12 +622,27 @@ class RemoteController:
         self._authenticate(worker_id, "POST", "/v1/renew", raw, headers)
         now = self.clock()
         lease = self.queue.db.execute(
-            "SELECT worker_id,attempt,nonce,expires FROM remote_leases WHERE job_id=?",
+            "SELECT worker_id,attempt,nonce,expires,ulps_parent,ulps_fencing FROM remote_leases WHERE job_id=?",
             (job_id,)).fetchone()
         if (lease is None or lease["worker_id"] != worker_id or
                 lease["attempt"] != attempt or lease["nonce"] != lease_nonce or
                 lease["expires"] < now):
             raise RemoteError(409, "lease_invalid", "lease is not current")
+        job = self.queue.db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+        if job is None:
+            raise RemoteError(404, "job_not_found", "job does not exist")
+        try:
+            self._admit_job(worker_id, self._job_dict(job), now)
+        except capabilities.CapabilityError as error:
+            raise RemoteError(409, "capability_denied", str(error)) from None
+        if not lease["ulps_parent"]:
+            raise RemoteError(409, "lease_invalid", "engineering lease is not recorded")
+        try:
+            ulp_gate.renew_parent(ulp_gate.get_client(),
+                                  {"id": lease["ulps_parent"], "fencing": lease["ulps_fencing"]},
+                                  lease["worker_id"], ttl=600)
+        except Exception:
+            raise RemoteError(409, "lease_invalid", "engineering lease renewal failed")
         if not self.queue.renew({"id": job_id, "attempts": attempt - 1}, self.lease_seconds):
             raise RemoteError(409, "lease_invalid", "queue lease is not current")
         with self.queue.db:
@@ -404,24 +676,53 @@ class RemoteController:
         if job is None:
             raise RemoteError(404, "job_not_found", "job does not exist")
         lease = self.queue.db.execute(
-            "SELECT worker_id,attempt,nonce,expires FROM remote_leases WHERE job_id=?",
+            "SELECT worker_id,attempt,nonce,expires,ulps_parent,ulps_fencing FROM remote_leases WHERE job_id=?",
             (job_id,)).fetchone()
         if lease is None:
             raise RemoteError(409, "lease_missing", "lease is not current")
         if (lease["worker_id"] != worker_id or lease["attempt"] != attempt or
                 lease["nonce"] != lease_nonce or lease["expires"] < now):
             raise RemoteError(409, "lease_invalid", "lease is not current")
+        try:
+            self._admit_job(worker_id, self._job_dict(job), now)
+        except capabilities.CapabilityError as error:
+            raise RemoteError(409, "capability_denied", str(error)) from None
         digest, statement, signature = self._verify_completion(
             worker_id, job, attempt, lease_nonce, payload, now)
 
         def persist(connection, state):
             tx_ledger = Ledger(None, clock=lambda: now, connection=connection)
             verdict = verify_receipt(receipt, None, tx_ledger, now=now, record=False)
-            if verdict["verdict"] != "ACCEPTED" or verdict["credit"]:
-                raise Blocked("receipt not accepted")
+            if job["kind"] == "fixture_task":
+                attestation = payload.get("verifier_attestation")
+                errors = credit_errors(receipt, payload.get("evidence"), self.trusted, attestation=attestation)
+                if errors:
+                    raise Blocked("independent verifier rejection: " + "; ".join(errors)[:300])
+                pending_offline = (verdict["verdict"] == "PENDING" and
+                                  not verdict.get("errors") and
+                                  all("offline" in item for item in verdict.get("pending", [])))
+                if verdict["verdict"] not in ("ACCEPTED", "PENDING") or verdict.get("credit"):
+                    raise Blocked("receipt not accepted")
+                if verdict["verdict"] == "PENDING" and not pending_offline:
+                    raise Blocked("receipt has unresolved pending verification")
+            else:
+                if verdict["verdict"] != "ACCEPTED" or verdict["credit"]:
+                    raise Blocked("receipt not accepted")
             tx_ledger.record_in_transaction(receipt, verdict)
             from . import evidence
             evidence.record_in_transaction(connection, statement, signature)
+            if job["kind"] == "fixture_task":
+                attestation = payload.get("verifier_attestation")
+                if not isinstance(attestation, dict) or not isinstance(attestation.get("statement"), dict):
+                    raise Blocked("missing verifier attestation")
+                connection.execute(
+                    "INSERT INTO verifier_attestations("
+                    "receipt_digest,execution_id,verifier_key_id,statement,signature,created_at)"
+                    " VALUES(?,?,?,?,?,?)",
+                    (receipt["digest"], receipt["execution_id"],
+                     attestation["statement"]["verifier_key_id"],
+                     json.dumps(attestation["statement"], sort_keys=True),
+                     attestation["signature"], now))
 
         finish_job = dict(job)
         finish_job["attempts"] = attempt - 1
@@ -435,6 +736,13 @@ class RemoteController:
             raise RemoteError(500, "internal_error", "finish could not be completed")
         if state != "done":
             raise RemoteError(409, "finish_rejected", "finish did not complete")
+        try:
+            if lease["ulps_parent"]:
+                ulp_gate.release_parent(ulp_gate.get_client(),
+                                        {"id": lease["ulps_parent"], "fencing": lease["ulps_fencing"]},
+                                        lease["worker_id"])
+        except Exception:
+            print("remote_controller_ulps_release_failed", flush=True)
         return 200, {"status": "done", "job_id": job_id, "attempt": attempt,
                     "classification": receipt.get("classification"),
                     "receipt_digest": digest}
@@ -448,6 +756,8 @@ class RemoteController:
             return self.renew(json.loads(raw), raw, headers)
         if path == "/v1/finish":
             return self.finish(json.loads(raw), raw, headers)
+        if path == "/v1/control":
+            return self.control(json.loads(raw), raw, headers)
         raise RemoteError(404, "not_found", "unknown endpoint")
 
 
@@ -474,7 +784,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
-        if path not in ("/v1/enroll", "/v1/claim", "/v1/renew", "/v1/finish"):
+        if path not in ("/v1/enroll", "/v1/claim", "/v1/renew", "/v1/finish", "/v1/control"):
             return self._send(404, {"error": "not_found"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
