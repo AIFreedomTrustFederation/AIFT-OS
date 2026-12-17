@@ -32,6 +32,7 @@ from .evidence import TrustedKeys, operation_binding, verify_statement
 from .receipts import Ledger, seal, verify as verify_receipt
 from .remote_protocol import RemoteError, parse_enrollment, verify_signature
 from .source_verify import verify as verify_source
+from .node_announcements import Announcements, load_trust
 
 SCHEMA = "aift.remote-controller/v1"
 HOST_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,119}\Z")
@@ -54,7 +55,7 @@ class RemoteController:
     def __init__(self, db_path, trusted_keys_dir, app=None, github_factory=None,
                  job_kinds=("source_verify",), repos=("AIFreedomTrustFederation/AIFT-OS",),
                  lease_seconds=240, max_attempts=3, controller_id="aift-controller",
-                 clock=time.time):
+                 clock=time.time, announcement_publisher_key=None):
         if not isinstance(job_kinds, (tuple, list)) or not job_kinds:
             raise Blocked("At least one remote job kind is required")
         for kind in job_kinds:
@@ -85,6 +86,8 @@ class RemoteController:
         self.lock = threading.RLock()
         self.trusted = TrustedKeys.from_dir(trusted_keys_dir)
         self._init_schema()
+        self.announcements = (Announcements(self.queue.db, load_trust(announcement_publisher_key), self.clock)
+                              if announcement_publisher_key else None)
 
     def _init_schema(self):
         evidence.ensure_table(self.queue.db)
@@ -284,6 +287,9 @@ class RemoteController:
         if not isinstance(payload.get("public_key"), str) or \
                 payload["public_key"].strip() != public_pem.decode().strip():
             raise RemoteError(403, "key_mismatch", "enrolled key does not match request")
+        existing = self.queue.db.execute("SELECT status FROM workers WHERE worker_id=?", (worker_id,)).fetchone()
+        if existing is not None and existing["status"] != "active":
+            raise RemoteError(403, "worker_not_enrolled", "worker is not enrolled")
         self._authenticate(worker_id, "POST", "/v1/enroll", raw, headers,
                           require_row=False)
         now = self.clock()
@@ -439,7 +445,37 @@ class RemoteController:
                     "classification": receipt.get("classification"),
                     "receipt_digest": digest}
 
+    @_locked
+    def announcement(self, path, payload, raw, headers):
+        if self.announcements is None:
+            raise RemoteError(404, "not_found", "announcements not enabled")
+        if not isinstance(payload, dict) or not isinstance(payload.get("worker_id"), str):
+            raise RemoteError(400, "invalid_announcement_request")
+        worker_id = payload["worker_id"]
+        auth = self._authenticate(worker_id, "POST", path, raw, headers)
+        worker_key = self.queue.db.execute("SELECT key_id FROM workers WHERE worker_id=?",
+                                           (worker_id,)).fetchone()[0]
+        try:
+            if path == "/v1/announcements/poll":
+                if set(payload) != {"worker_id"}:
+                    raise RemoteError(400, "invalid_announcement_request")
+                if self.queue.paused():
+                    raise RemoteError(409, "queue_paused")
+                return 200, {"announcements": self.announcements.poll(worker_id, worker_key)}
+            if set(payload) != {"worker_id", "campaign_id", "digest"} or not all(
+                    isinstance(payload[k], str) for k in ("campaign_id", "digest")):
+                raise RemoteError(400, "invalid_announcement_request")
+            proof = {"request": raw.decode(), "timestamp": auth["timestamp"], "nonce": auth["nonce"],
+                     "signature": headers.get("X-AIFT-Signature"), "worker_key_id": worker_key}
+            self.announcements.acknowledge(worker_id, worker_key, payload["campaign_id"],
+                                           payload["digest"], proof)
+            return 200, {"status": "acknowledged"}
+        except Blocked:
+            raise RemoteError(409, "announcement_refused") from None
+
     def handle(self, method, path, raw, headers):
+        if path in ("/v1/announcements/poll", "/v1/announcements/ack"):
+            return self.announcement(path, json.loads(raw), raw, headers)
         if path == "/v1/enroll":
             return self.enroll(json.loads(raw), raw, headers)
         if path == "/v1/claim":
@@ -474,7 +510,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
-        if path not in ("/v1/enroll", "/v1/claim", "/v1/renew", "/v1/finish"):
+        if path not in ("/v1/enroll", "/v1/claim", "/v1/renew", "/v1/finish",
+                        "/v1/announcements/poll", "/v1/announcements/ack"):
             return self._send(404, {"error": "not_found"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -518,6 +555,7 @@ def main(argv=None):
     parser.add_argument("--repos", default=os.getenv(
         "AIFT_REMOTE_REPOS", "AIFreedomTrustFederation/AIFT-OS"))
     parser.add_argument("--app-key", default=os.getenv("AIFT_APP_PRIVATE_KEY_FILE", ""))
+    parser.add_argument("--announcement-publisher-key", default=os.getenv("AIFT_ANNOUNCEMENT_PUBLISHER_PUBLIC_KEY"))
     args = parser.parse_args(argv)
     kinds = tuple(item.strip() for item in args.job_kinds.split(",") if item.strip())
     repos = tuple(item.strip() for item in args.repos.split(",") if item.strip())
@@ -528,7 +566,7 @@ def main(argv=None):
     controller = RemoteController(
         args.db, args.trusted_keys_dir, app=app, job_kinds=kinds, repos=repos,
         lease_seconds=args.lease, max_attempts=args.max_attempts,
-        controller_id=args.controller_id)
+        controller_id=args.controller_id, announcement_publisher_key=args.announcement_publisher_key)
     if not _loopback(args.bind) and os.getenv("AIFT_REMOTE_ALLOW_PLAIN") != "1":
         print("refusing to bind a plain HTTP controller off-loopback; "
               "terminate TLS in a reverse proxy or set AIFT_REMOTE_ALLOW_PLAIN=1",

@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import signal
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -19,6 +20,7 @@ from .core import Blocked, source_verify_ok
 from .evidence import Signer, canonical, statement
 from .receipts import job_receipt
 from .remote_protocol import RemoteError, post_json
+from .node_announcements import load_trust, store_local
 from .supervisor import WorkerDeadlineExceeded, WorkerLeaseLost, run_process
 
 DEFAULT_REPOS = ("AIFreedomTrustFederation/AIFT-OS",)
@@ -38,7 +40,7 @@ class Worker:
     def __init__(self, controller_url, worker_id, key_path, repos=DEFAULT_REPOS,
                  job_kinds=DEFAULT_KINDS, lease_seconds=240, renew_seconds=30,
                  timeout=300, allow_http=False, state_file=None, clock=time.time,
-                 interval=30, once=False):
+                 interval=30, once=False, announcement_publisher_key=None, announcement_inbox=None):
         self.controller_url = controller_url.rstrip("/")
         self.worker_id = worker_id
         self.key_path = key_path
@@ -53,6 +55,10 @@ class Worker:
         self.interval = max(1, int(interval))
         self.once = bool(once)
         self.stop = _Stop()
+        if bool(announcement_publisher_key) != bool(announcement_inbox):
+            raise Blocked("Announcement trust and inbox must both be configured")
+        self.announcement_trust = load_trust(announcement_publisher_key) if announcement_publisher_key else None
+        self.announcement_inbox = announcement_inbox
 
     def _post(self, path, payload):
         return post_json(self.controller_url, path, payload, self.key_path,
@@ -76,6 +82,27 @@ class Worker:
             "lease_nonce": lease_nonce, "receipt": receipt, "evidence": evidence,
             "result": result,
         })
+
+    def poll_announcements(self):
+        if self.announcement_trust is None:
+            return 0
+        response, error = self._post("/v1/announcements/poll", {"worker_id": self.worker_id})
+        if error:
+            raise Blocked("Announcement poll unavailable: " + error.code)
+        envelopes = response.get("announcements") if isinstance(response, dict) else None
+        if not isinstance(envelopes, list) or len(envelopes) > 10:
+            raise Blocked("Invalid announcement response")
+        key_id = Signer(self.key_path).key_id
+        count = 0
+        for envelope in envelopes:
+            campaign, checksum = store_local(self.announcement_inbox, envelope, self.announcement_trust,
+                                             self.worker_id, key_id, self.clock())
+            ack, error = self._post("/v1/announcements/ack", {"worker_id": self.worker_id,
+                                    "campaign_id": campaign, "digest": checksum})
+            if error or not isinstance(ack, dict) or ack.get("status") != "acknowledged":
+                raise Blocked("Announcement acknowledgement unavailable")
+            count += 1
+        return count
 
     def _allowed(self, job):
         if job.get("kind") not in self.job_kinds:
@@ -186,6 +213,13 @@ class Worker:
                               "message": error.message}), flush=True)
             return 2
         while not self.stop.is_set():
+            if self.announcement_trust is not None:
+                try:
+                    self.poll_announcements()
+                except (Blocked, OSError, sqlite3.Error) as error:
+                    print(json.dumps({"event": "announcement_unavailable", "error_type": type(error).__name__}), flush=True)
+                    if self.once:
+                        return 1
             response, error = self.claim()
             if error is not None:
                 if not error.retryable:
@@ -263,6 +297,8 @@ def main(argv=None):
     parser.add_argument("--allow-http", action="store_true",
                         help="allow loopback HTTP for a local test only")
     parser.add_argument("--state-file", default=os.getenv("AIFT_WORKER_STATE_FILE"))
+    parser.add_argument("--announcement-publisher-key", default=os.getenv("AIFT_ANNOUNCEMENT_PUBLISHER_PUBLIC_KEY"))
+    parser.add_argument("--announcement-inbox", default=os.getenv("AIFT_ANNOUNCEMENT_INBOX"))
     args = parser.parse_args(argv)
     if not args.controller_url or not args.worker_id or not args.key:
         print(json.dumps({"status": "blocked", "reason": "controller URL, worker ID and key are required"}))
@@ -272,7 +308,8 @@ def main(argv=None):
     worker = Worker(args.controller_url, args.worker_id, args.key, repos=repos,
                     job_kinds=kinds, lease_seconds=args.lease, renew_seconds=args.renew,
                     timeout=args.timeout, allow_http=args.allow_http,
-                    state_file=args.state_file, interval=args.interval, once=args.once)
+                    state_file=args.state_file, interval=args.interval, once=args.once,
+                    announcement_publisher_key=args.announcement_publisher_key, announcement_inbox=args.announcement_inbox)
 
     def stop(_signum, _frame):
         worker.stop.set()
