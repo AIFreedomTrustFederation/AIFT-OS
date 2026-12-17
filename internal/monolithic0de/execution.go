@@ -497,3 +497,27 @@ func commitFileCAS(path string, expected, newRev int64, value json.RawMessage) e
 	}
 	return nil
 }
+
+// ValidateLease checks a lease against the principal, exact scope/revision and
+// operation at the current temporal state. It is used by operational gates
+// (publication, deployment, remote execution) before an external side effect.
+func (s *Store) ValidateLease(principal, leaseID string, fencing int64, scope, revision, operation string) (*Lease, error) {
+	var l *Lease
+	err := s.mutate(func(st *State) error {
+		now := s.now()
+		s.expireLocked(st, now)
+		if st.Restricted {
+			return ErrRestricted
+		}
+		var err error
+		l, err = s.txLeaseLocked(st, principal, ExecuteRequest{
+			LeaseID: leaseID, Fencing: fencing, Scope: scope, Revision: revision, Operation: operation,
+		}, now)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	cp := *l
+	return &cp, nil
+}

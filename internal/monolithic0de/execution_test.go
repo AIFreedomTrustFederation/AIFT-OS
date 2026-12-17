@@ -444,3 +444,22 @@ func TestExecuteStaleStateRestorationGuardedByAnchor(t *testing.T) {
 		t.Fatal("stale state restoration was trusted")
 	}
 }
+
+func TestValidateLeasePublicationBinding(t *testing.T) {
+	s, _, l := v2TxStore(t)
+	if _, err := s.ValidateLease("agent:tx", l.ID, l.Fencing, l.Scope, l.Revision, "write"); err != nil {
+		t.Fatalf("valid lease: %v", err)
+	}
+	if _, err := s.ValidateLease("agent:tx", l.ID, l.Fencing, l.Scope, l.Revision, "git:push"); !errors.Is(err, ErrOperationDenied) {
+		t.Fatalf("wrong operation: %v", err)
+	}
+	if _, err := s.ValidateLease("agent:tx", l.ID, l.Fencing, l.Scope, "r2", "write"); !errors.Is(err, ErrRevisionMismatch) {
+		t.Fatalf("wrong revision: %v", err)
+	}
+	if _, err := s.RevokeLease(l.ID, "founder:test", "test"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ValidateLease("agent:tx", l.ID, l.Fencing, l.Scope, l.Revision, "write"); err == nil {
+		t.Fatal("revoked lease validated")
+	}
+}
