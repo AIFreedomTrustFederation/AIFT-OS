@@ -47,7 +47,7 @@ func setup() {
 	revision := flag.String("revision", "", "exact commit revision")
 	operation := flag.String("operation", "git:push", "operation")
 	out := flag.String("out", "", "lease output JSON")
-	flag.Parse()
+	flag.CommandLine.Parse(os.Args[2:])
 	if *store == "" || *scope == "" || *revision == "" || *out == "" {
 		fatal("setup requires --store, --scope, --revision and --out")
 	}
@@ -103,7 +103,7 @@ func verify() {
 	scope := flag.String("scope", "", "scope")
 	revision := flag.String("revision", "", "revision")
 	operation := flag.String("operation", "git:push", "operation")
-	flag.Parse()
+	flag.CommandLine.Parse(os.Args[2:])
 	s, err := monolithic0de.Open(*store, time.Now)
 	if err != nil {
 		fatal(err)
@@ -128,7 +128,7 @@ func record() {
 	digest := flag.String("digest", "", "sha256 digest")
 	summary := flag.String("summary", "", "summary")
 	result := flag.String("result", "success", "result")
-	flag.Parse()
+	flag.CommandLine.Parse(os.Args[2:])
 	s, err := monolithic0de.Open(*store, time.Now)
 	if err != nil {
 		fatal(err)

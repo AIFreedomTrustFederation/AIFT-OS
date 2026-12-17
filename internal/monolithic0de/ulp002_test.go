@@ -79,9 +79,17 @@ func TestULP002AcquireRenewPolicy(t *testing.T) {
 	if _, _, err := s.RenewAuthenticated("agent:chatgpt", l.ID, l.Fencing, false, ""); !errors.Is(err, ErrNotExecuting) {
 		t.Fatalf("idle renew: %v", err)
 	}
-	r, _, err := s.RenewAuthenticated("agent:chatgpt", l.ID, l.Fencing, true, "")
-	if err != nil || r.ExpiresAt.Sub(clk.now()) != 600*time.Second {
-		t.Fatalf("renew %v %+v", err, r)
+	// The 600-second maximum lifetime is cumulative: a renewal at 300s cannot
+	// extend the lease past issuance + 600s.
+	if _, _, err := s.RenewAuthenticated("agent:chatgpt", l.ID, l.Fencing, true, ""); !errors.Is(err, ErrLifetimeExceeded) {
+		t.Fatalf("renewal past the 600s cap: %v", err)
+	}
+	st, err := s.readState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l2 := st.Leases[l.ID]; l2.ExpiresAt.After(l.IssuedAt.Add(600*time.Second)) {
+		t.Fatalf("lease lifetime exceeded cap: %+v", l2)
 	}
 	// ULP-001 unauthenticated paths cannot renew, release or check a ULP-002 lease.
 	if _, err := s.Renew(RenewRequest{LeaseID: l.ID, Holder: "agent:chatgpt", Fencing: l.Fencing}); err == nil {
@@ -326,8 +334,8 @@ func TestULP002ConcurrentAcquireAndRenewRace(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	if ok != 1 {
-		t.Fatalf("renewal race: %d renewals succeeded, want 1", ok)
+	if ok != 0 {
+		t.Fatalf("renewal race: %d renewals succeeded, want 0 past the 600s cap", ok)
 	}
 }
 

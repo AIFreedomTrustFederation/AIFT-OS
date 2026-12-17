@@ -79,3 +79,4 @@ yarn-error.log
 /aiftd
 /coverage.out
 /bin/
+.aift-publication-store/
