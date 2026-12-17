@@ -167,27 +167,27 @@ type Acceptance struct {
 
 // Receipt is an issuer-signed statement bound to the audit journal position.
 type Receipt struct {
-	Protocol     string     `json:"protocol"`
-	Type         string     `json:"type"` // lease|renewal|release|revocation|authorization|evidence|acceptance|delegation
-	Subject      string     `json:"subject"`
-	Principal    string     `json:"principal,omitempty"`
-	Scope        string     `json:"scope,omitempty"`
-	Revision     string     `json:"revision,omitempty"`
-	Fencing      int64      `json:"fencing,omitempty"`
-	Operations   []string   `json:"operations,omitempty"`
-	Operation    string     `json:"operation,omitempty"`
-	DelegationID string     `json:"delegationId,omitempty"`
-	State        string     `json:"state,omitempty"`
-	Digest       string     `json:"digest,omitempty"`
-	IssuedAt     time.Time  `json:"issuedAt"`
-	ExpiresAt    *time.Time `json:"expiresAt,omitempty"`
-	AuditSeq     int64     `json:"auditSeq"`
-	AuditHash    string    `json:"auditHash"`
-	Issuer       string    `json:"issuer"`
-	Signature    string    `json:"signature,omitempty"`
-	ResourceID   string    `json:"resourceId,omitempty"`
-	ResourceRevision int64  `json:"resourceRevision,omitempty"`
-	Epoch        int64     `json:"epoch,omitempty"`
+	Protocol         string     `json:"protocol"`
+	Type             string     `json:"type"` // lease|renewal|release|revocation|authorization|evidence|acceptance|delegation
+	Subject          string     `json:"subject"`
+	Principal        string     `json:"principal,omitempty"`
+	Scope            string     `json:"scope,omitempty"`
+	Revision         string     `json:"revision,omitempty"`
+	Fencing          int64      `json:"fencing,omitempty"`
+	Operations       []string   `json:"operations,omitempty"`
+	Operation        string     `json:"operation,omitempty"`
+	DelegationID     string     `json:"delegationId,omitempty"`
+	State            string     `json:"state,omitempty"`
+	Digest           string     `json:"digest,omitempty"`
+	IssuedAt         time.Time  `json:"issuedAt"`
+	ExpiresAt        *time.Time `json:"expiresAt,omitempty"`
+	AuditSeq         int64      `json:"auditSeq"`
+	AuditHash        string     `json:"auditHash"`
+	Issuer           string     `json:"issuer"`
+	Signature        string     `json:"signature,omitempty"`
+	ResourceID       string     `json:"resourceId,omitempty"`
+	ResourceRevision int64      `json:"resourceRevision,omitempty"`
+	Epoch            int64      `json:"epoch,omitempty"`
 }
 
 // ---------------------------------------------------------------------------

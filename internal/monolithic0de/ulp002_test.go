@@ -88,7 +88,7 @@ func TestULP002AcquireRenewPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l2 := st.Leases[l.ID]; l2.ExpiresAt.After(l.IssuedAt.Add(600*time.Second)) {
+	if l2 := st.Leases[l.ID]; l2.ExpiresAt.After(l.IssuedAt.Add(600 * time.Second)) {
 		t.Fatalf("lease lifetime exceeded cap: %+v", l2)
 	}
 	// ULP-001 unauthenticated paths cannot renew, release or check a ULP-002 lease.
