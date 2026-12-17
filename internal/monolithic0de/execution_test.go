@@ -416,7 +416,12 @@ func TestExecuteStaleStateRestorationGuardedByAnchor(t *testing.T) {
 		t.Fatal(err)
 	}
 	clk.add(301 * time.Second)
-	renewed, _, err := s.RenewAuthenticated("agent:tx", l.ID, l.Fencing, true, "")
+	if _, _, err := s.ReleaseAuthenticated("agent:tx", l.ID, l.Fencing, ""); err != nil {
+		t.Fatal(err)
+	}
+	renewed, _, _, err := s.AcquireAuthenticated("agent:tx", AcquireV2Request{
+		Scope: hfsScope, Revision: "r1", Operations: []string{"write"}, Executing: true,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -110,7 +110,7 @@ func NewHTTPHandler(s *Store, opt HTTPOptions) http.Handler {
 	mux.HandleFunc("POST /ulp/v2/leases/{id}/renew", sv.authed("ulp_lease_renew"))
 	mux.HandleFunc("POST /ulp/v2/leases/{id}/release", sv.authed("ulp_lease_release"))
 	mux.HandleFunc("POST /ulp/v2/leases/{id}/revoke", sv.authed("ulp_lease_revoke"))
-	mux.HandleFunc("POST /ulp/v2/transactions/authorize", sv.authed("ulp_transaction_authorize"))
+	mux.HandleFunc("POST /ulp/v2/transactions/validate", sv.authed("ulp_transaction_validate"))
 	mux.HandleFunc("POST /ulp/v2/transactions/execute", sv.authed("ulp_transaction_execute"))
 	mux.HandleFunc("POST /ulp/v2/evidence", sv.authed("ulp_evidence_publish"))
 	mux.HandleFunc("POST /ulp/v2/acceptances", sv.authed("ulp_acceptance_record"))
@@ -203,7 +203,7 @@ func (sv *server) discovery() map[string]any {
 			"release":              "POST /ulp/v2/leases/{id}/release",
 			"revoke":               "POST /ulp/v2/leases/{id}/revoke",
 			"conflicts":            "GET /ulp/v2/conflicts?scope=",
-			"transactionAuthorize": "POST /ulp/v2/transactions/authorize",
+			"transactionValidate": "POST /ulp/v2/transactions/validate",
 			"evidencePublish":      "POST /ulp/v2/evidence",
 			"evidenceRead":         "GET /ulp/v2/evidence/{id}",
 			"acceptance":           "POST /ulp/v2/acceptances",
@@ -524,13 +524,13 @@ func (sv *server) call(principal, tool string, a map[string]any) (any, error) {
 			return nil, err
 		}
 		return map[string]any{"lease": l, "receipt": rc}, nil
-	case "ulp_transaction_authorize":
-		d, rc, err := sv.s.AuthorizeTransaction(principal, TransactionRequest{LeaseID: str(a, "leaseId"), Fencing: integer(a, "fencing"), Scope: str(a, "scope"),
+	case "ulp_transaction_validate":
+		d, _, err := sv.s.AuthorizeTransaction(principal, TransactionRequest{LeaseID: str(a, "leaseId"), Fencing: integer(a, "fencing"), Scope: str(a, "scope"),
 			Revision: str(a, "revision"), Operation: str(a, "operation")})
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"allowed": d.Allowed, "reason": d.Reason, "receipt": rc}, nil
+		return map[string]any{"allowed": d.Allowed, "reason": d.Reason, "reusable": false, "note": "decision only; call /ulp/v2/transactions/execute to commit"}, nil
 	case "ulp_transaction_execute":
 		params := rawArg(a, "params")
 		out, err := sv.s.ExecuteTransaction(principal, ExecuteRequest{

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# no-harness: protected publication gate performs a gated git push and records signed evidence; it is intentionally a wrapper, not a mutating build script.
 # Protected candidate publication gate.
 # Requires an existing, unexpired lease bound to the exact commit/branch/operation.
 # It never mints leases; publication authorization must come from the founder

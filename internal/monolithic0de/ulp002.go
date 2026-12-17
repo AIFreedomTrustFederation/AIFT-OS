@@ -46,8 +46,8 @@ const (
 	ULP002Protocol           = "ULP-002/1"
 	ULP002LeaseTTL           = StandardLease // mandatory 600s
 	ULP002RenewAfter         = 300 * time.Second
-	ULP002DefaultMaxLifetime = 8 * time.Hour
-	ULP002MaxLifetimeCeiling = 24 * time.Hour
+	ULP002DefaultMaxLifetime = ULP002LeaseTTL
+	ULP002MaxLifetimeCeiling = ULP002LeaseTTL
 	ULP002DefaultChildDepth  = 2
 	ULP002MaxChildDepth      = 4
 	ULP002ClockSkew          = 120 * time.Second

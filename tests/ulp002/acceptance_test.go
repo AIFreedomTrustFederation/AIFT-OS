@@ -343,9 +343,9 @@ func TestULP002AcceptanceRealServer(t *testing.T) {
 	})
 	t.Run("07_mutation_boundary_stale_fence_changed_revision_unbound_op", func(t *testing.T) {
 		tx := func(c *client, f int64, rev, op string) resp {
-			return c.do("POST", "/ulp/v2/transactions/authorize", map[string]any{"leaseId": aLease, "fencing": f, "scope": hfsScope, "revision": rev, "operation": op}, "")
+			return c.do("POST", "/ulp/v2/transactions/validate", map[string]any{"leaseId": aLease, "fencing": f, "scope": hfsScope, "revision": rev, "operation": op}, "")
 		}
-		if r := tx(alpha, aFence, hfsRevision, "reconcile"); r.body["allowed"] != true || r.body["receipt"] == nil {
+		if r := tx(alpha, aFence, hfsRevision, "reconcile"); r.body["allowed"] != true || r.body["reusable"] != false {
 			t.Fatalf("valid tx %s", r.raw)
 		}
 		for _, c := range []struct {
@@ -368,8 +368,8 @@ func TestULP002AcceptanceRealServer(t *testing.T) {
 		expect(t, "idle renew", alpha.do("POST", "/ulp/v2/leases/"+aLease+"/renew", map[string]any{"fencing": aFence, "executing": false}, ""), 409, "not_executing")
 		expect(t, "stale-fence renew", alpha.do("POST", "/ulp/v2/leases/"+aLease+"/renew", map[string]any{"fencing": aFence + 1, "executing": true}, ""), 409, "stale_fencing")
 		r := alpha.do("POST", "/ulp/v2/leases/"+aLease+"/renew", map[string]any{"fencing": aFence, "executing": true}, "")
-		expect(t, "renew at 300s while executing", r, 200, "")
-		expect(t, "immediate second renew", alpha.do("POST", "/ulp/v2/leases/"+aLease+"/renew", map[string]any{"fencing": aFence, "executing": true}, ""), 409, "renew_too_early")
+		expect(t, "renew at 300s would exceed the 600s cap", r, 409, "bound_exceeded")
+		expect(t, "immediate second renew still capped", alpha.do("POST", "/ulp/v2/leases/"+aLease+"/renew", map[string]any{"fencing": aFence, "executing": true}, ""), 409, "bound_exceeded")
 	})
 	t.Run("09_restart_recovery_durable_state_and_nonces", func(t *testing.T) {
 		expect(t, "nonce before kill", alpha.do("GET", "/ulp/v2/whoami", nil, "restart-nonce-00000001"), 200, "")
@@ -409,10 +409,10 @@ func TestULP002AcceptanceRealServer(t *testing.T) {
 		expect(t, "independent acceptance", verifier.do("POST", "/ulp/v2/acceptances", map[string]any{"evidenceId": evID, "verdict": "accept", "note": "re-ran fixture"}, ""), 200, "")
 	})
 	t.Run("12_partition_expiry_and_cross_agent_transfer", func(t *testing.T) {
-		// alpha stops renewing (partitioned); its lease lapses 600s after its last renewal at +300.
-		h.setClock(300 + 599)
+		// alpha never renews under the 600s cumulative cap; its lease lapses at issuance + 600s.
+		h.setClock(599)
 		expect(t, "still held at 599s", beta.acquire(hfsScope, "test"), 409, "conflict")
-		h.setClock(300 + 600)
+		h.setClock(600)
 		r := beta.acquire(hfsScope, "test", "reconcile")
 		expect(t, "transfer after expiry", r, 200, "")
 		bLease, bFence := lease(r)
@@ -421,15 +421,15 @@ func TestULP002AcceptanceRealServer(t *testing.T) {
 		}
 		// alpha reconnects: its renewal and its writes are rejected.
 		expect(t, "partitioned renew", alpha.do("POST", "/ulp/v2/leases/"+aLease+"/renew", map[string]any{"fencing": aFence, "executing": true}, ""), 410, "")
-		if r := alpha.do("POST", "/ulp/v2/transactions/authorize", map[string]any{"leaseId": aLease, "fencing": aFence, "scope": hfsScope, "revision": hfsRevision, "operation": "reconcile"}, ""); r.body["allowed"] != false {
+		if r := alpha.do("POST", "/ulp/v2/transactions/validate", map[string]any{"leaseId": aLease, "fencing": aFence, "scope": hfsScope, "revision": hfsRevision, "operation": "reconcile"}, ""); r.body["allowed"] != false {
 			t.Fatalf("stale holder authorized %s", r.raw)
 		}
-		if r := beta.do("POST", "/ulp/v2/transactions/authorize", map[string]any{"leaseId": bLease, "fencing": bFence, "scope": hfsScope, "revision": hfsRevision, "operation": "test"}, ""); r.body["allowed"] != true {
+		if r := beta.do("POST", "/ulp/v2/transactions/validate", map[string]any{"leaseId": bLease, "fencing": bFence, "scope": hfsScope, "revision": hfsRevision, "operation": "test"}, ""); r.body["allowed"] != true {
 			t.Fatalf("new holder denied %s", r.raw)
 		}
 		// Immediate revocation by the operator while the server runs.
 		h.cli("delegation", "revoke", "--id", betaDelegation, "--by", "founder:acceptance-operator", "--reason", "acceptance")
-		if r := beta.do("POST", "/ulp/v2/transactions/authorize", map[string]any{"leaseId": bLease, "fencing": bFence, "scope": hfsScope, "revision": hfsRevision, "operation": "test"}, ""); r.body["allowed"] != false || r.body["reason"] != "lease_not_active:revoked" {
+		if r := beta.do("POST", "/ulp/v2/transactions/validate", map[string]any{"leaseId": bLease, "fencing": bFence, "scope": hfsScope, "revision": hfsRevision, "operation": "test"}, ""); r.body["allowed"] != false || r.body["reason"] != "lease_not_active:revoked" {
 			t.Fatalf("revoked lease authorized %s", r.raw)
 		}
 		expect(t, "acquire after revocation", beta.acquire(hfsScope, "test"), 403, "not_delegated")
@@ -555,7 +555,7 @@ func TestHFS09FixtureSequence(t *testing.T) {
 	expect(t, "acquire", r, 200, "")
 	id, f := lease(r)
 	for _, o := range []string{"reconcile", "registry-remediate", "privacy-correct", "revision-validate", "test"} {
-		if x := op.do("POST", "/ulp/v2/transactions/authorize", map[string]any{"leaseId": id, "fencing": f, "scope": hfsScope, "revision": hfsRevision, "operation": o}, ""); x.body["allowed"] != true {
+		if x := op.do("POST", "/ulp/v2/transactions/validate", map[string]any{"leaseId": id, "fencing": f, "scope": hfsScope, "revision": hfsRevision, "operation": o}, ""); x.body["allowed"] != true {
 			t.Fatalf("authorize %s: %s", o, x.raw)
 		}
 	}
