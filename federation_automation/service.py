@@ -331,6 +331,17 @@ def main(argv=None):
     docs = sub.add_parser("enqueue-doc-format")
     docs.add_argument("--repo", required=True)
     docs.add_argument("--path", required=True)
+    live = sub.add_parser("live-evidence")
+    live.add_argument("--repo", required=True)
+    live.add_argument("--pr", type=int, required=True)
+    live.add_argument("--head", required=True)
+    live.add_argument("--base", required=True)
+    live.add_argument("--checks", default="test")
+    live.add_argument("--path", dest="paths", action="append", default=[])
+    live.add_argument("--category", dest="categories", action="append",
+                     default=["documentation"])
+    live.add_argument("--require-current-base", action="store_true")
+    live.add_argument("--require-default-base", action="store_true")
     args = parser.parse_args(argv)
     if args.action == "run":
         return daemon(args)
@@ -360,6 +371,28 @@ def main(argv=None):
         from .providers import Registry
         print(json.dumps(Registry.from_env().status(), sort_keys=True))
         return
+    if args.action == "live-evidence":
+        from .continuity import Candidate
+        from .live_evidence import (EvidenceUnavailable, collect_with_app,
+                                    guardian_assess)
+        repository = repo_ok(args.repo)
+        candidate = Candidate(repository, args.head, args.base,
+                              frozenset(args.categories), tuple(args.paths))
+        checks = frozenset(part.strip() for part in args.checks.split(",") if part.strip())
+        app = App(os.getenv("AIFT_APP_PRIVATE_KEY_FILE", ""))
+        try:
+            live = collect_with_app(app, repository=repository, pr_number=args.pr,
+                                    expected_head_sha=args.head, expected_base_sha=args.base,
+                                    expected_checks=checks)
+            decision = guardian_assess(
+                candidate, live,
+                require_current_base=args.require_current_base,
+                require_default_base=args.require_default_base)
+        except EvidenceUnavailable as error:
+            print(json.dumps(error.as_dict(), sort_keys=True))
+            raise SystemExit(2)
+        print(json.dumps(decision.to_dict(), sort_keys=True))
+        return 0
     queue = Queue(args.db)
     if args.action == "checkpoint-export":
         signer = load_signer()
