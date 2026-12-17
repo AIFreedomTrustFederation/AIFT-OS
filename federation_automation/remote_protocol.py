@@ -8,13 +8,14 @@ lease renewal or completion. The private key never enters controller logs or
 the job payload.
 """
 import hashlib
+from http.client import HTTPException
 import json
 import os
 import re
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .core import Blocked
 from .evidence import Signer, TrustedKeys, canonical, key_id
@@ -23,6 +24,14 @@ SCHEMA = "aift.remote-request/v1"
 MAX_SKEW = 300
 NONCE_TTL = 900
 NONCE = re.compile(r"[0-9a-f]{64}\Z")
+MAX_RESPONSE_BYTES = 1024 * 1024
+MAX_ERROR_BYTES = 65536
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RemoteError(int(code), "redirect_not_allowed",
+                          "controller redirects are not permitted")
 
 
 class RemoteError(Exception):
@@ -97,22 +106,49 @@ def post_json(base_url, path, payload, key_path, timeout=15, allow_http=False):
         "Accept": "application/json",
     }
     request = Request(base_url.rstrip("/") + path, data=body, headers=headers, method="POST")
+    opener = build_opener(_NoRedirect)
     try:
-        with urlopen(request, timeout=timeout) as response:
-            raw = response.read(1024 * 1024)
+        with opener.open(request, timeout=timeout) as response:
+            declared = response.headers.get("Content-Length")
+            if declared is not None:
+                try:
+                    declared_bytes = int(declared)
+                except ValueError:
+                    raise RemoteError(400, "invalid_content_length",
+                                      "controller returned an invalid Content-Length")
+                if declared_bytes < 0:
+                    raise RemoteError(400, "invalid_content_length",
+                                      "controller returned an invalid Content-Length")
+                if declared_bytes > MAX_RESPONSE_BYTES:
+                    raise RemoteError(413, "response_too_large",
+                                      "controller response exceeds the size limit")
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+            if len(raw) > MAX_RESPONSE_BYTES:
+                raise RemoteError(413, "response_too_large",
+                                  "controller response exceeds the size limit")
+    except RemoteError as error:
+        return None, error
     except HTTPError as error:
-        raw = error.read(65536)
+        fallback = {"error": "http_error", "message": "controller returned HTTP %d" % error.code}
         try:
-            data = json.loads(raw)
-        except (ValueError, UnicodeError):
-            data = {"error": "http_error", "message": "controller returned HTTP %d" % error.code}
+            with error:
+                raw = error.read(MAX_ERROR_BYTES + 1)
+            data = json.loads(raw) if len(raw) <= MAX_ERROR_BYTES else fallback
+        except (ValueError, UnicodeError, RecursionError, OSError, HTTPException):
+            data = fallback
+        if (not isinstance(data, dict) or not isinstance(data.get("error"), str)
+                or not isinstance(data.get("message", ""), str)):
+            data = fallback
         return None, RemoteError(error.code, data.get("error", "http_error"),
                                 data.get("message", ""))
-    except (URLError, TimeoutError, OSError) as error:
+    except (URLError, TimeoutError, OSError, HTTPException) as error:
         return None, RemoteError(0, "network", str(getattr(error, "reason", error)))
     try:
-        return json.loads(raw), None
-    except (ValueError, UnicodeError):
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError("controller response must be an object")
+        return data, None
+    except (ValueError, UnicodeError, RecursionError):
         return None, RemoteError(0, "invalid_response", "controller returned invalid JSON")
 
 

@@ -284,6 +284,14 @@ class RemoteController:
         if not isinstance(payload.get("public_key"), str) or \
                 payload["public_key"].strip() != public_pem.decode().strip():
             raise RemoteError(403, "key_mismatch", "enrolled key does not match request")
+        row = self.queue.db.execute(
+            "SELECT status FROM workers WHERE worker_id=?", (worker_id,)).fetchone()
+        if row is not None and row["status"] != "active":
+            # A revoked worker must not be reactivated by restarting it or
+            # resubmitting /v1/enroll. Reinstatement requires an explicit
+            # operator action outside this endpoint.
+            raise RemoteError(403, "worker_revoked",
+                              "worker is revoked; reenrollment is not permitted")
         self._authenticate(worker_id, "POST", "/v1/enroll", raw, headers,
                           require_row=False)
         now = self.clock()
