@@ -20,6 +20,7 @@ OWNER = "AIFreedomTrustFederation"
 READ = {"contents": "read", "pull_requests": "read", "checks": "read"}
 WRITE = {"contents": "write", "pull_requests": "write"}
 EVIDENCE = {"contents": "read", "actions": "read"}
+SECURITY_READ = {"vulnerability_alerts": "read"}
 REPO = re.compile(r"AIFreedomTrustFederation/[A-Za-z0-9_.-]+\Z")
 DOC = re.compile(r"docs/[A-Za-z0-9_./-]+\.md\Z")
 SENSITIVE = re.compile(r"governan|doctrin|constitut|trust|identit|secur|policy|credential|deploy|finance|legal|auth|secret", re.I)
@@ -172,7 +173,7 @@ class App:
 
     def token(self, repo, permissions):
         repo_ok(repo)
-        if permissions not in (READ, WRITE, EVIDENCE):
+        if permissions not in (READ, WRITE, EVIDENCE, SECURITY_READ):
             raise Blocked("Unsupported permission grant")
         _, installation = self.identify()
         api = self.factory(self.jwt())
@@ -677,9 +678,13 @@ def work(job, auth, write_repos=frozenset()):
                                        for c in runs if c.get("head_sha") == sha],
                             "checks_truncated": len(runs) >= 100, "dependency_scope": scope,
                             "merge_ready": None})
-        return {"repo": name, "open_pr_sample": reports, "coverage_complete": coverage_complete,
-                "audit_status": "targeted" if target is not None else "bounded_scan",
-                "merge_ready": "unverified"}
+        result = {"repo": name, "open_pr_sample": reports, "coverage_complete": coverage_complete,
+                  "audit_status": "targeted" if target is not None else "bounded_scan",
+                  "merge_ready": "unverified"}
+        if target is None and os.getenv("AIFT_ENABLE_DEPENDABOT_DISCOVERY") == "1":
+            from .dependabot_alerts import scan
+            result["dependabot"] = scan(auth.token(name, SECURITY_READ), name)
+        return result
     if job["kind"] == "inference":
         from .providers import Registry  # local import: providers depends on core
         request = inference_ok(data)
