@@ -546,7 +546,7 @@ func (s *Store) GrantDelegation(principal string, scopes, ops []string, maxLifet
 		maxLifetime = ULP002DefaultMaxLifetime
 	}
 	if maxLifetime < ULP002LeaseTTL || maxLifetime > ULP002MaxLifetimeCeiling {
-		return nil, Receipt{}, fmt.Errorf("%w: maxLifetime must be within [600s, 24h]", ErrInvalidRequest)
+		return nil, Receipt{}, fmt.Errorf("%w: maxLifetime must be exactly 600s", ErrInvalidRequest)
 	}
 	if maxChildDepth == 0 {
 		maxChildDepth = ULP002DefaultChildDepth
