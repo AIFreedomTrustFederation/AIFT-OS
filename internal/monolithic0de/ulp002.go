@@ -181,10 +181,13 @@ type Receipt struct {
 	Digest       string     `json:"digest,omitempty"`
 	IssuedAt     time.Time  `json:"issuedAt"`
 	ExpiresAt    *time.Time `json:"expiresAt,omitempty"`
-	AuditSeq     int64      `json:"auditSeq"`
-	AuditHash    string     `json:"auditHash"`
-	Issuer       string     `json:"issuer"`
-	Signature    string     `json:"signature,omitempty"`
+	AuditSeq     int64     `json:"auditSeq"`
+	AuditHash    string    `json:"auditHash"`
+	Issuer       string    `json:"issuer"`
+	Signature    string    `json:"signature,omitempty"`
+	ResourceID   string    `json:"resourceId,omitempty"`
+	ResourceRevision int64  `json:"resourceRevision,omitempty"`
+	Epoch        int64     `json:"epoch,omitempty"`
 }
 
 // ---------------------------------------------------------------------------
@@ -271,6 +274,12 @@ func ensureV2(st *State) {
 	}
 	if st.Nonces == nil {
 		st.Nonces = map[string]time.Time{}
+	}
+	if st.Resources == nil {
+		st.Resources = map[string]*Resource{}
+	}
+	if st.Transactions == nil {
+		st.Transactions = map[string]*Transaction{}
 	}
 }
 

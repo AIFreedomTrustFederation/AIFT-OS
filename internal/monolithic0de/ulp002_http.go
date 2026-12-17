@@ -111,6 +111,7 @@ func NewHTTPHandler(s *Store, opt HTTPOptions) http.Handler {
 	mux.HandleFunc("POST /ulp/v2/leases/{id}/release", sv.authed("ulp_lease_release"))
 	mux.HandleFunc("POST /ulp/v2/leases/{id}/revoke", sv.authed("ulp_lease_revoke"))
 	mux.HandleFunc("POST /ulp/v2/transactions/authorize", sv.authed("ulp_transaction_authorize"))
+	mux.HandleFunc("POST /ulp/v2/transactions/execute", sv.authed("ulp_transaction_execute"))
 	mux.HandleFunc("POST /ulp/v2/evidence", sv.authed("ulp_evidence_publish"))
 	mux.HandleFunc("POST /ulp/v2/acceptances", sv.authed("ulp_acceptance_record"))
 	mux.HandleFunc("POST /mcp", sv.mcp)
@@ -305,6 +306,21 @@ func (sv *server) anon(tool string) http.HandlerFunc {
 		}
 		sv.run(w, r, body, "", tool)
 	}
+}
+
+func rawArg(a map[string]any, key string) json.RawMessage {
+	v, ok := a[key]
+	if !ok {
+		return nil
+	}
+	if s, ok := v.(string); ok {
+		return json.RawMessage(s)
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil
+	}
+	return b
 }
 
 func (sv *server) run(w http.ResponseWriter, r *http.Request, body []byte, principal, tool string) {
@@ -515,6 +531,27 @@ func (sv *server) call(principal, tool string, a map[string]any) (any, error) {
 			return nil, err
 		}
 		return map[string]any{"allowed": d.Allowed, "reason": d.Reason, "receipt": rc}, nil
+	case "ulp_transaction_execute":
+		params := rawArg(a, "params")
+		out, err := sv.s.ExecuteTransaction(principal, ExecuteRequest{
+			LeaseID:          str(a, "leaseId"),
+			Fencing:          integer(a, "fencing"),
+			Scope:            str(a, "scope"),
+			Revision:         str(a, "revision"),
+			Operation:        str(a, "operation"),
+			ResourceID:       str(a, "resourceId"),
+			ExpectedRevision: integer(a, "expectedRevision"),
+			IdempotencyKey:   str(a, "idempotencyKey"),
+			Driver:           str(a, "driver"),
+			Params:           params,
+		})
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{
+			"allowed": out.Allowed, "atomic": out.Atomic, "reason": out.Reason,
+			"transaction": out.Transaction, "receipt": out.Receipt,
+		}, nil
 	case "ulp_evidence_publish":
 		e, rc, err := sv.s.PublishEvidence(principal, EvidenceRequest{LeaseID: str(a, "leaseId"), Fencing: integer(a, "fencing"), Kind: str(a, "kind"),
 			Digest: str(a, "digest"), URI: str(a, "uri"), Summary: str(a, "summary"), Visibility: str(a, "visibility")})
@@ -574,6 +611,7 @@ func mcpTools() []map[string]any {
 		t("ulp_lease_revoke", "Revoke a held lease (or one within a revoke-any delegation).", obj(map[string]any{"leaseId": pStr, "reason": pStr}, "leaseId"), false),
 		t("ulp_transaction_authorize", "Ask the mutation boundary to authorize one operation under a lease.",
 			obj(map[string]any{"leaseId": pStr, "fencing": pInt, "scope": pStr, "revision": pStr, "operation": pStr}, "leaseId", "fencing", "scope", "revision", "operation"), false),
+		t("ulp_transaction_execute", "Commit a protected mutation under a lease with atomic native execution or a resource-enforced conditional external write.", obj(map[string]any{"leaseId": pStr, "fencing": pInt, "scope": pStr, "revision": pStr, "operation": pStr, "resourceId": pStr, "expectedRevision": pInt, "idempotencyKey": pStr, "driver": pStr}, "leaseId", "fencing", "scope", "revision", "operation", "resourceId", "expectedRevision", "idempotencyKey", "driver"), false),
 		t("ulp_evidence_publish", "Publish content-addressed evidence (sha256) under an active lease. Never include credentials.",
 			obj(map[string]any{"leaseId": pStr, "fencing": pInt, "kind": pStr, "digest": pStr, "uri": pStr, "summary": pStr, "visibility": map[string]any{"type": "string", "enum": []string{"public", "restricted"}}}, "leaseId", "fencing", "kind", "digest"), false),
 		t("ulp_evidence_read", "Read back published evidence.", obj(map[string]any{"evidenceId": pStr}, "evidenceId"), true),

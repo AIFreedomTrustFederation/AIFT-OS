@@ -73,6 +73,15 @@ type State struct {
 	Evidence    map[string]*Evidence   `json:"evidence,omitempty"`
 	Acceptances map[string]*Acceptance `json:"acceptances,omitempty"`
 	Nonces      map[string]time.Time   `json:"nonces,omitempty"`
+
+	// V14 atomic execution and temporal integrity. Optional so older ULP-001
+	// stores remain readable; ensureV2 initialises them.
+	Resources        map[string]*Resource    `json:"resources,omitempty"`
+	Transactions     map[string]*Transaction `json:"transactions,omitempty"`
+	MaxSeenAt        time.Time               `json:"maxSeenAt,omitempty"`
+	Epoch            int64                   `json:"epoch,omitempty"`
+	Restricted       bool                    `json:"restricted,omitempty"`
+	RestrictedReason string                  `json:"restrictedReason,omitempty"`
 }
 
 type Lease struct {
@@ -100,6 +109,7 @@ type Lease struct {
 	Depth        int       `json:"depth,omitempty"`
 	Executing    bool      `json:"executing,omitempty"`
 	RenewedAt    time.Time `json:"renewedAt,omitempty"`
+	Epoch        int64     `json:"epoch,omitempty"`
 }
 
 type Request struct {
@@ -205,11 +215,12 @@ type RecoveryReport struct {
 }
 
 type Store struct {
-	mu        sync.Mutex
-	dir       string
-	now       func() time.Time
-	lockPath  string
-	statePath string
+	mu         sync.Mutex
+	dir        string
+	now        func() time.Time
+	lockPath   string
+	statePath  string
+	anchorPath string
 }
 
 func Open(dir string, now func() time.Time) (*Store, error) {
@@ -228,7 +239,7 @@ func Open(dir string, now func() time.Time) (*Store, error) {
 			return nil, fmt.Errorf("%w: cannot restrict directory permissions", ErrCorrupt)
 		}
 	}
-	s := &Store{dir: dir, now: now, lockPath: filepath.Join(dir, "lock"), statePath: filepath.Join(dir, "state.json")}
+	s := &Store{dir: dir, now: now, lockPath: filepath.Join(dir, "lock"), statePath: filepath.Join(dir, "state.json"), anchorPath: filepath.Join(dir, "temporal.json")}
 	if _, err := os.Stat(s.statePath); errors.Is(err, os.ErrNotExist) {
 		if err := s.mutate(func(st *State) error { return nil }); err != nil {
 			return nil, err
@@ -360,10 +371,51 @@ func (s *Store) mutate(fn func(*State) error) error {
 	if err != nil {
 		return err
 	}
-	if err := fn(st); err != nil {
+	ensureV2(st)
+	if err := s.alignTemporalLocked(st); err != nil {
+		// Persist the restricted/rolled-back terminal state and anchor before
+		// returning, so a restart cannot silently trust the older clock again.
+		_ = s.writeState(st)
+		_ = s.writeAnchor(st)
 		return err
 	}
-	return s.writeState(st)
+	if err := fn(st); err != nil {
+		// Persist terminal transitions even on denial (for example expiry) so a
+		// later restart cannot undo them or trust a stale clock.
+		_ = s.writeState(st)
+		_ = s.writeAnchor(st)
+		return err
+	}
+	if err := s.writeState(st); err != nil {
+		return err
+	}
+	return s.writeAnchor(st)
+}
+
+// mutateRaw performs a state transition without the temporal alignment gate.
+// It is limited to operator recovery actions that must clear a restricted
+// flag; normal operations use mutate and remain fail-closed.
+func (s *Store) mutateRaw(fn func(*State) error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.lock(); err != nil {
+		return err
+	}
+	defer s.unlock()
+	st, err := s.readState()
+	if err != nil {
+		return err
+	}
+	ensureV2(st)
+	if err := fn(st); err != nil {
+		_ = s.writeState(st)
+		_ = s.writeAnchor(st)
+		return err
+	}
+	if err := s.writeState(st); err != nil {
+		return err
+	}
+	return s.writeAnchor(st)
 }
 
 func newID() string {

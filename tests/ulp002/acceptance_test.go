@@ -449,7 +449,7 @@ func TestULP002AcceptanceRealServer(t *testing.T) {
 			t.Fatalf("initialize %s", r.raw)
 		}
 		r = rpc(mcpc, "tools/list", map[string]any{})
-		if n := len(r.body["result"].(map[string]any)["tools"].([]any)); n != 14 {
+		if n := len(r.body["result"].(map[string]any)["tools"].([]any)); n != 15 {
 			t.Fatalf("tools %d", n)
 		}
 		r = rpc(mcpc, "tools/call", map[string]any{"name": "ulp_lease_acquire", "arguments": map[string]any{"scope": hfsRepoScope + "/branch:mcp-fixture", "revision": hfsRevision, "operations": []string{"test"}, "executing": true}})
