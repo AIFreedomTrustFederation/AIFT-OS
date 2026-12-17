@@ -175,7 +175,7 @@
     {
       "name": "AIFT-OS",
       "module": "federation:module:aift.os",
-      "head": "11c7d0ceadbf6f487c98fd5928b6e3627e5a395c",
+      "head": "5ba52bd51492e11d083b3307d6c802310059ad4a",
       "base": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
       "status": "partial",
       "gates": [
