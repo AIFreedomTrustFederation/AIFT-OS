@@ -173,6 +173,9 @@ verify_fast() {
   python3 -B -m unittest discover -s tests -p test_upgrade_inventory.py -v
   say "Testing Runtime/Forge offline evidence contracts"
   python3 -B -m unittest discover -s tests -p test_upgrade_evidence_contract.py -v
+  say "Testing federation module manifests and acceptance baseline"
+  python3 -B -m unittest discover -s tests -p test_federation_modules.py -v
+  python3 -B tools/federation-modules/validate_modules.py --manifest aift.repo.json --baseline registry/acceptance-baseline.json
   say "Testing fresh CLI launcher"
   bash tests/test-aift-launcher.sh
   test_all

@@ -59,6 +59,7 @@ registry/*.dot
 registry/*.graphml
 registry/*.json
 !registry/federation-registry.json
+!registry/acceptance-baseline.json
 registry/*.rdf
 reports/
 reports/*.md
