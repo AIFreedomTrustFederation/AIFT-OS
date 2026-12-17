@@ -33,10 +33,10 @@ COMMIT_BEFORE="$(git rev-parse HEAD)"
 COMMIT_NOW="$(git rev-parse HEAD)"
 [[ "$COMMIT_BEFORE" == "$COMMIT_NOW" ]] || { echo "commit moved during publication" >&2; exit 1; }
 
-LEASE_ID="$(jq -r '.leaseId' "$LEASE_FILE")"
-FENCING="$(jq -r '.fencing' "$LEASE_FILE")"
-LEASE_SCOPE="$(jq -r '.scope' "$LEASE_FILE")"
-LEASE_REV="$(jq -r '.revision' "$LEASE_FILE")"
+LEASE_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["leaseId"])' "$LEASE_FILE")"
+FENCING="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["fencing"])' "$LEASE_FILE")"
+LEASE_SCOPE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["scope"])' "$LEASE_FILE")"
+LEASE_REV="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["revision"])' "$LEASE_FILE")"
 EXPECTED_SCOPE="repo:AIFreedomTrustFederation/AIFT-OS/push/${BRANCH}"
 
 [[ "$LEASE_REV" == "$COMMIT_BEFORE" ]] || { echo "lease revision $LEASE_REV != commit $COMMIT_BEFORE" >&2; exit 1; }
@@ -53,7 +53,7 @@ PUSH_RC=${PIPESTATUS[0]}
 set -e
 
 if [[ $PUSH_RC -eq 0 ]]; then RESULT="success"; else RESULT="failed"; fi
-DIGEST="$(printf '%s|%s|%s|%s|%s' "$COMMIT_BEFORE" "$BRANCH" "$REMOTE" "$RESULT" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | sha256sum | cut -d' ' -f1)"
+DIGEST="sha256:$(printf '%s|%s|%s|%s|%s' "$COMMIT_BEFORE" "$BRANCH" "$REMOTE" "$RESULT" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | sha256sum | cut -d' ' -f1)"
 
 "$GATE" record \
   --store "$STORE" --principal "$PRINCIPAL" --lease-id "$LEASE_ID" \
