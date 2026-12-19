@@ -28,6 +28,15 @@ def log(event: str, **fields: Any) -> None:
                      sort_keys=True), flush=True)
 
 
+def _write_token_file(path: str, tokens: dict[str, Any]) -> None:
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(tokens, f, indent=2, sort_keys=True)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--base", required=True)
@@ -35,11 +44,15 @@ def main() -> int:
     p.add_argument("--repo", required=True)
     p.add_argument("--branch", default="main")
     p.add_argument("--base-revision", required=True)
-    p.add_argument("--approve-cmd", required=True,
-                   help="format string with {request} and {principal}; run by the agent process")
+    p.add_argument("--approve-cmd", default="",
+                   help="format string with {request} and {principal}; run by the agent process (skip with --token-file)")
+    p.add_argument("--token-file", default="",
+                   help="pre-obtained OAuth token JSON (access/refresh, 0600); skip the browser/OAuth flow")
     p.add_argument("--client-id", default="")
     p.add_argument("--redirect-uri", default="http://127.0.0.1:9/callback")
     p.add_argument("--out", default="")
+    p.add_argument("--rotate-wait", type=int, default=0,
+                   help="seconds to wait after lease acquisition so the supervisor rotates the lease; the client then uses the rotated lease")
     args = p.parse_args()
 
     result: dict[str, Any] = {"principal": args.principal, "repo": args.repo}
@@ -55,27 +68,38 @@ def main() -> int:
 
     client = AiftUlpClient(args.base)
     try:
-        if args.client_id:
-            client.client_id = args.client_id
-            client.redirect_uri = args.redirect_uri
+        if args.token_file:
+            with open(args.token_file, encoding="utf-8") as f:
+                tokens = json.load(f)
+            if args.client_id:
+                client.client_id = args.client_id
+                client.redirect_uri = args.redirect_uri
+            client._access_token = tokens["access_token"]  # noqa: SLF001 - pre-obtained OAuth token
+            client._refresh_token = tokens.get("refresh_token")  # noqa: SLF001 - pre-obtained OAuth token
+            result["token"] = {"source": "pre-obtained", "expires_in": tokens.get("expires_in"),
+                               "has_refresh": bool(tokens.get("refresh_token"))}
         else:
-            reg = client.register(args.redirect_uri, client_name=f"HFS-10 external agent ({args.principal})")
-            result["client_id"] = reg["client_id"]
+            if args.client_id:
+                client.client_id = args.client_id
+                client.redirect_uri = args.redirect_uri
+            else:
+                reg = client.register(args.redirect_uri, client_name=f"HFS-10 external agent ({args.principal})")
+                result["client_id"] = reg["client_id"]
 
-        pending = client.start_authorization(scope="ulp", resource=args.base + "/mcp")
-        log("pending_owner_approval", request_id=pending.request_id)
-        approved = subprocess.run(
-            args.approve_cmd.format(request=pending.request_id, principal=args.principal),
-            shell=True, capture_output=True, text=True,
-        )
-        if approved.returncode != 0:
-            print(approved.stdout, file=sys.stderr)
-            print(approved.stderr, file=sys.stderr)
-            return 3
-        log("owner_approved", request_id=pending.request_id)
-        code = client.complete(pending)
-        tokens = client.exchange(code, pending)
-        result["token"] = {"expires_in": tokens.get("expires_in"), "has_refresh": bool(tokens.get("refresh_token"))}
+            pending = client.start_authorization(scope="ulp", resource=args.base + "/mcp")
+            log("pending_owner_approval", request_id=pending.request_id)
+            approved = subprocess.run(
+                args.approve_cmd.format(request=pending.request_id, principal=args.principal),
+                shell=True, capture_output=True, text=True,
+            )
+            if approved.returncode != 0:
+                print(approved.stdout, file=sys.stderr)
+                print(approved.stderr, file=sys.stderr)
+                return 3
+            log("owner_approved", request_id=pending.request_id)
+            code = client.complete(pending)
+            tokens = client.exchange(code, pending)
+            result["token"] = {"expires_in": tokens.get("expires_in"), "has_refresh": bool(tokens.get("refresh_token"))}
 
         initialized = client._mcp("initialize", {  # noqa: SLF001 - MCP session bootstrap
             "protocolVersion": "2025-06-18",
@@ -91,6 +115,27 @@ def main() -> int:
         begun = client.lease_session_begin(f"repo:{args.repo}", args.base_revision, ops)
         lease = begun["lease"]
         result["session"] = begun["session"]
+
+        if args.rotate_wait:
+            time.sleep(args.rotate_wait)
+            try:
+                status = client.lease_session_status(begun["session"]["id"])
+            except AttributeError:
+                status = client.call_tool("ulp_lease_session_status", {"sessionId": begun["session"]["id"]})
+            current = status["lease"]
+            result["leaseAfterRotation"] = {
+                "id": current["id"],
+                "fencing": current["fencing"],
+                "renewals": status["session"].get("renewals"),
+                "previousLeaseID": lease["id"],
+                "previousFencing": lease["fencing"],
+            }
+            lease = current
+            if args.token_file:
+                refreshed = client.refresh()
+                _write_token_file(args.token_file, refreshed)
+                result["tokenRefresh"] = {"expires_in": refreshed.get("expires_in"),
+                                         "has_refresh": bool(refreshed.get("refresh_token"))}
 
         def ts(value: str) -> datetime:
             return datetime.fromisoformat(value.replace("Z", "+00:00"))

@@ -212,9 +212,16 @@ class AiftUlpClient:
         is not running in this process.
         """
         import http.client
+        import ssl
 
         parts = urllib.parse.urlsplit(pending.continue_url)
-        conn = http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=30)
+        if parts.scheme == "https":
+            conn = http.client.HTTPSConnection(
+                parts.hostname, parts.port or 443, timeout=30,
+                context=ssl.create_default_context(),
+            )
+        else:
+            conn = http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=30)
         try:
             conn.request("GET", parts.path + ("?" + parts.query if parts.query else ""), headers={"Accept": "text/html"})
             resp = conn.getresponse()

@@ -146,10 +146,70 @@ func TestULP002LeaseSessionEndsAtMaxLifetime(t *testing.T) {
 		t.Fatal("session did not renew before max-lifetime check")
 	}
 	clk.add(301 * time.Second)
+	if st := waitSession(t, s, sess.ID, 3*time.Second, func(st LeaseSessionStatus) bool {
+		return st.Session.Renewals >= 2
+	}); st.Session.Renewals < 2 {
+		t.Fatal("session did not rotate before max-lifetime check")
+	}
+	clk.add(600 * time.Second)
 	st := waitSession(t, s, sess.ID, 3*time.Second, func(st LeaseSessionStatus) bool {
-		return st.Session.State == "ended" && st.Session.Reason == "max_lifetime" && st.Lease.State != "active"
+		return st.Session.State == "ended" && st.Session.Reason == "max_lifetime" &&
+			(st.Lease.State != "active" || !clk.now().Before(st.Lease.ExpiresAt))
 	})
 	if st.Session.State != "ended" || st.Session.Reason != "max_lifetime" {
 		t.Fatalf("session = %+v, want ended/max_lifetime", st.Session)
+	}
+}
+
+func TestULP002LeaseSessionRotationUsesNewLease(t *testing.T) {
+	s, clk := v2Store(t)
+	enroll(t, s, "agent:chatgpt", "reconcile", "test")
+	l, sess, _, err := s.BeginSession("agent:chatgpt", AcquireV2Request{
+		Scope: hfsScope, Revision: "240b52b", Operations: []string{"reconcile", "test"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldID, oldFence := l.ID, l.Fencing
+	clk.add(301 * time.Second)
+	st := waitSession(t, s, sess.ID, 3*time.Second, func(st LeaseSessionStatus) bool {
+		return st.Session.Renewals >= 1
+	})
+	if st.Lease.ID == oldID {
+		t.Fatal("rotation kept the same lease ID")
+	}
+	if st.Lease.Fencing == oldFence {
+		t.Fatal("rotation kept the same fencing token")
+	}
+	if st.Lease.ExpiresAt.Sub(st.Lease.IssuedAt) != 600*time.Second {
+		t.Fatalf("new lease TTL = %s, want 600s", st.Lease.ExpiresAt.Sub(st.Lease.IssuedAt))
+	}
+	old, err := s.Inspect(oldID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if old.State != "superseded" {
+		t.Fatalf("old lease state = %s, want superseded", old.State)
+	}
+	if d, _, err := s.AuthorizeTransaction("agent:chatgpt", TransactionRequest{
+		LeaseID: oldID, Fencing: oldFence, Scope: hfsScope, Revision: "240b52b", Operation: "reconcile",
+	}); err == nil && d.Allowed {
+		t.Fatal("superseded lease still authorized a mutation")
+	}
+	d, _, err := s.AuthorizeTransaction("agent:chatgpt", TransactionRequest{
+		LeaseID: st.Lease.ID, Fencing: st.Lease.Fencing, Scope: hfsScope, Revision: "240b52b", Operation: "reconcile",
+	})
+	if err != nil || !d.Allowed {
+		t.Fatalf("current lease not authorized after rotation: err=%v decision=%+v", err, d)
+	}
+	if _, _, err := s.EndSession("agent:chatgpt", sess.ID, "work_complete"); err != nil {
+		t.Fatal(err)
+	}
+	st, err = s.SessionStatus(sess.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Lease.State == "active" {
+		t.Fatalf("current lease still active after session end: %+v", st.Lease)
 	}
 }

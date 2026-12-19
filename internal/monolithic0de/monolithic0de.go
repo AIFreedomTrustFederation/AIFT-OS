@@ -74,6 +74,12 @@ type State struct {
 	Acceptances map[string]*Acceptance `json:"acceptances,omitempty"`
 	Nonces      map[string]time.Time   `json:"nonces,omitempty"`
 
+	// ULP-002.4 durable lease sessions. Sessions are persisted alongside the
+	// leases they own so a process restart can restore renewal supervision
+	// instead of dropping the holder's session context. Optional for ULP-001
+	// stores written before this field existed.
+	Sessions map[string]*SessionRecord `json:"sessions,omitempty"`
+
 	// ULP-002 native OAuth authorization server state (digests only).
 	OAuthClients  map[string]*OAuthClient  `json:"oauthClients,omitempty"`
 	OAuthRequests map[string]*OAuthRequest `json:"oauthRequests,omitempty"`
@@ -252,6 +258,10 @@ func Open(dir string, now func() time.Time) (*Store, error) {
 	if _, err := s.readState(); err != nil {
 		return nil, err
 	}
+	// Restore renewal ownership for durable sessions before serving. A
+	// restart must not leave an active lease without a supervisor or a
+	// supervisor without a durable record.
+	s.restoreSessions()
 	return s, nil
 }
 
@@ -285,6 +295,9 @@ func (s *Store) readState() (*State, error) {
 	}
 	if st.Audit == nil {
 		st.Audit = []AuditEntry{}
+	}
+	if st.Sessions == nil {
+		st.Sessions = map[string]*SessionRecord{}
 	}
 	return &st, nil
 }

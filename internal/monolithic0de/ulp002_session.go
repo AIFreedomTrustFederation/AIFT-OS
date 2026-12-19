@@ -24,6 +24,7 @@ type LeaseSession struct {
 	Renewals    int       `json:"renewals"`
 	State       string    `json:"state"` // active|ended
 	Reason      string    `json:"reason,omitempty"`
+	Deadline    time.Time `json:"deadline"`
 
 	mu          sync.Mutex
 	ctx         context.Context
@@ -45,6 +46,7 @@ type LeaseSessionView struct {
 	Renewals    int       `json:"renewals"`
 	State       string    `json:"state"`
 	Reason      string    `json:"reason,omitempty"`
+	Deadline    time.Time `json:"deadline"`
 }
 
 type LeaseSessionStatus struct {
@@ -63,18 +65,43 @@ func (s *Store) BeginSession(principal string, req AcquireV2Request) (*Lease, *L
 		return nil, nil, rc, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
+	now := s.now()
 	sess := &LeaseSession{
 		ID:          "lse-" + newID()[:16],
 		LeaseID:     l.ID,
 		Principal:   principal,
 		Fencing:     l.Fencing,
-		CreatedAt:   s.now(),
+		CreatedAt:   now,
 		LastRenewal: l.RenewedAt,
 		State:       "active",
+		Deadline:    l.IssuedAt.Add(l.MaxLifetime),
 		ctx:         ctx,
 		done:        make(chan struct{}),
 		cancel:      cancel,
 		lease:       *l,
+		receipt:     rc,
+	}
+	rec := &SessionRecord{
+		ID:          sess.ID,
+		LeaseID:     l.ID,
+		Principal:   principal,
+		Fencing:     l.Fencing,
+		CreatedAt:   now,
+		LastRenewal: l.RenewedAt,
+		State:       "active",
+		Deadline:    sess.Deadline,
+		UpdatedAt:   now,
+	}
+	if err := s.mutate(func(st *State) error {
+		if st.Sessions == nil {
+			st.Sessions = map[string]*SessionRecord{}
+		}
+		st.Sessions[sess.ID] = rec
+		return nil
+	}); err != nil {
+		_, _, _ = s.ReleaseAuthenticated(principal, l.ID, l.Fencing, "sessrecord-fail-"+newID())
+		cancel()
+		return nil, nil, rc, err
 	}
 	s.sessionsMu.Lock()
 	s.sessions[sess.ID] = sess
@@ -100,6 +127,12 @@ func (s *Store) runSession(sess *LeaseSession) {
 				return
 			}
 			now := s.now()
+			if now.After(sess.Deadline) {
+				// The delegation's maximum session lifetime is exhausted. End and
+				// release the current lease; individual leases never exceed 600s.
+				s.finishSession(sess, "max_lifetime", true)
+				return
+			}
 			if l.State != "active" || !now.Before(l.ExpiresAt) {
 				s.finishSession(sess, "not_active", false)
 				return
@@ -107,30 +140,22 @@ func (s *Store) runSession(sess *LeaseSession) {
 			if now.Sub(l.RenewedAt) < ULP002RenewAfter {
 				continue
 			}
-			if now.Add(ULP002LeaseTTL).After(l.IssuedAt.Add(l.MaxLifetime)) || l.Renewals >= l.MaxRenewals {
-				// Cannot renew inside the delegation's maximum lifetime:
-				// end the session and release rather than leave an
-				// unrenewable lease dangling.
-				s.finishSession(sess, "max_lifetime", true)
-				return
-			}
-			_, _, err = s.RenewAuthenticated(sess.Principal, sess.LeaseID, l.Fencing, true, "sess-"+sess.ID+"-"+newID())
+			rotated, rotatedRC, err := s.RotateSessionLease(sess.ID, sess.Principal, "sessrotate-"+newID())
 			if err != nil {
 				if errors.Is(err, ErrRenewTooEarly) || errors.Is(err, ErrStoreBusy) {
 					continue
 				}
-				s.finishSession(sess, "renew_failed:"+err.Error(), true)
+				s.finishSession(sess, "rotate_failed:"+err.Error(), true)
 				return
 			}
-			s.sessionsMu.Lock()
-			if cur, ok := s.sessions[sess.ID]; ok {
-				cur.mu.Lock()
-				cur.Fencing = l.Fencing
-				cur.LastRenewal = now
-				cur.Renewals++
-				cur.mu.Unlock()
-			}
-			s.sessionsMu.Unlock()
+			sess.mu.Lock()
+			sess.LeaseID = rotated.ID
+			sess.Fencing = rotated.Fencing
+			sess.lease = *rotated
+			sess.receipt = rotatedRC
+			sess.LastRenewal = rotated.RenewedAt
+			sess.Renewals++
+			sess.mu.Unlock()
 		}
 	}
 }
@@ -155,6 +180,7 @@ func (s *Store) finishSession(sess *LeaseSession, reason string, release bool) {
 			}
 			sess.mu.Unlock()
 		})
+		s.markSessionEnded(sess.ID, sess.LeaseID, reason)
 		return
 	}
 	sess.mu.Lock()
@@ -165,6 +191,7 @@ func (s *Store) finishSession(sess *LeaseSession, reason string, release bool) {
 		sess.Reason = reason
 	}
 	sess.mu.Unlock()
+	s.markSessionEnded(sess.ID, sess.LeaseID, reason)
 }
 
 // EndSession stops automatic renewal and releases the lease and its children.
@@ -216,6 +243,7 @@ func (s *Store) EndSession(principal, sessionID, reason string) (*Lease, Receipt
 	state := sess.State
 	sess.mu.Unlock()
 	if state != "ended" {
+		s.markSessionEnded(sessionID, sess.LeaseID, reason)
 		// The lease was already inactive (revoked/expired) and never released.
 		if cur, err := s.Inspect(sess.LeaseID); err == nil {
 			return cur, rc, nil
@@ -230,7 +258,7 @@ func (s *Store) sessionView(sess *LeaseSession) LeaseSessionView {
 	return LeaseSessionView{
 		ID: sess.ID, LeaseID: sess.LeaseID, Principal: sess.Principal, Fencing: sess.Fencing,
 		CreatedAt: sess.CreatedAt, LastRenewal: sess.LastRenewal, Renewals: sess.Renewals,
-		State: sess.State, Reason: sess.Reason,
+		State: sess.State, Reason: sess.Reason, Deadline: sess.Deadline,
 	}
 }
 
