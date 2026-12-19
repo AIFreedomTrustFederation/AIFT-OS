@@ -23,3 +23,4 @@ providerregistry|planned|Provider registry generator exists but is not active.
 readiness|planned|Readiness reports exist but are not active runtime checks.
 schedulerplan|planned|Scheduler planning exists but scheduler execution is not active.
 servicecontracts|planned|Service contract package exists but is not active.
+signals|planned|Versioned signal contracts exist, but no runtime producer or durable outbox is wired yet.

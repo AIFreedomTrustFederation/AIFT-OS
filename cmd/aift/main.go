@@ -115,12 +115,17 @@ func commands() []Command {
 		{"apps", "Discover and inspect truthful AIFT app manifests.", "aift apps <list|inspect|launch>", nil, "active", runApps},
 		{"help", "Show available commands.", "aift help", []string{"--help", "-h"}, "active", runHelp},
 		{"status", "Inspect the real local repository status.", "aift status", []string{"doctor"}, "active", runStatus},
+		{"monolithic0de", "Native coordination module (ULP-001 leases, recovery, audit).", "aift monolithic0de status", nil, "active", runMonolithic0de},
+		{"modules", "Native module lifecycle controller (ULP-001 authorized mutations).", "aift modules <list|inspect|diagnose|install|configure|initialize|start|stop|restart|backup|restore|recover|remove|upgrade>", nil, "active", runModules},
 		{"verify", "Run real local bootstrap verification checks.", "aift verify", []string{"check"}, "active", runVerify},
 		{"registry", "Print command registry as JSON.", "aift registry", []string{"commands"}, "active", runRegistry},
 		{"bootstrap", "Print federation bootstrap discovery JSON.", "aift bootstrap", nil, "active", runBootstrap},
-		{"federation", "Federation command group; planned until real APIs are proven.", "aift federation", []string{"fed"}, "planned", planned("federation")},
 		{"repo", "Repository command group; planned until real APIs are proven.", "aift repo", []string{"repos"}, "planned", planned("repo")},
 		{"workflow", "Workflow command group; planned until real APIs are proven.", "aift workflow", []string{"flows"}, "planned", planned("workflow")},
+		{"nervous", "Federation Nervous System: durable events, bounded delivery, checkpoints, read-only projection.", "aift nervous <command>", []string{"ns"}, "active", runNervous},
+		{"transport", "Authenticated native transport: CA, enrollment, revocation and serving.", "aift transport <command>", nil, "active", runTransport},
+		{"observatory", "Read-only Observatory HTTP API.", "aift observatory serve --dir DIR --addr ADDR", nil, "active", runObservatory},
+		{"federation", "Combined authenticated transport + Observatory with one store owner.", "aift federation serve --store DIR --ca DIR --cert PATH --key PATH --addr ADDR --observatory-addr ADDR", []string{"fed"}, "active", runFederation},
 	}
 
 	sort.Slice(cmds, func(i, j int) bool { return cmds[i].Name < cmds[j].Name })

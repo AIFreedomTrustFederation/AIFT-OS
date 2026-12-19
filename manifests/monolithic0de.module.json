@@ -1,0 +1,49 @@
+{
+  "id": "monolithic0de",
+  "repo": "AIFT-OS",
+  "name": "Monolithic0de",
+  "version": "0.1.0",
+  "status": "active",
+  "kind": "native-module",
+  "description": "Native Federation coordination module implementing ULP-001 Universal Lease Protocol leases: durable, scope-bound, fenced leases with bounded renewal, expiry/recovery, idempotent acquisition, replay resistance, a hash-chained audit and a fail-closed mutation boundary.",
+  "dependsOn": [],
+  "provides": ["monolithic0de", "ulp-001", "leases"],
+  "consumes": [],
+  "publishes": ["lease-authorization"],
+  "commands": {
+    "status": "aift monolithic0de status",
+    "node list": "aift monolithic0de node list",
+    "lease acquire": "aift monolithic0de lease acquire --holder H --scope S --revision R [--request-id ID] [--ttl 600s] [--parent PARENT_ID] [--max-renewals N] [--max-lifetime 1h]",
+    "lease inspect": "aift monolithic0de lease inspect --id ID",
+    "lease renew": "aift monolithic0de lease renew --id ID --holder H --fencing N [--request-id ID] [--ttl 600s]",
+    "lease release": "aift monolithic0de lease release --id ID --holder H --fencing N [--request-id ID]",
+    "lease check": "aift monolithic0de lease check --id ID --holder H --fencing N --scope S --revision R",
+    "recover": "aift monolithic0de recover [--dir DIR]",
+    "audit": "aift monolithic0de audit [--limit N]"
+  },
+  "capabilities": [
+    "durable leases",
+    "exclusive scopes",
+    "monotonic fencing tokens",
+    "600s standard lease",
+    "bounded renewal and lifetime",
+    "automatic expiry and recovery",
+    "idempotent acquisition and replay resistance",
+    "stale-holder and stale-fencing rejection",
+    "hash-chained audit",
+    "fail-closed mutation boundary",
+    "worker attempt leases as children of ULP engineering leases (240s cap, parent remaining/parent fencing/revision gating)"
+  ],
+  "docs": ["docs/monolithic0de-ulpl001.md"],
+  "healthChecks": [
+    "aift monolithic0de status",
+    "aift monolithic0de audit --limit 1"
+  ],
+  "migrationLevel": "additive",
+  "evidence": [
+    "internal/monolithic0de/monolithic0de.go",
+    "internal/monolithic0de/monolithic0de_test.go (12/12 pass)",
+    "cmd/aift/monolithic0de.go",
+    "CLI smoke: acquire/check/renew/release/reaquire/recover/audit/expiry/corrupt-store fail-closed"
+  ]
+}

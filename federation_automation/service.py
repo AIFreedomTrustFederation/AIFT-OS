@@ -11,6 +11,7 @@ import time
 
 from .core import (App, Blocked, OWNER, Queue, READ, doc_ok, inference_ok, read_private,
                    receive, repo_ok, signature_ok, work)
+from . import authorization
 from . import evidence
 from .checkpoint import export_checkpoint, import_checkpoint
 from .receipts import Ledger, job_receipt, verify
@@ -331,7 +332,46 @@ def main(argv=None):
     docs = sub.add_parser("enqueue-doc-format")
     docs.add_argument("--repo", required=True)
     docs.add_argument("--path", required=True)
+    authz = sub.add_parser("authorize")
+    authz.add_argument("--plan", required=True)
+    authz.add_argument("--operation", required=True)
+    authz.add_argument("--policy", required=True)
+    authz.add_argument("--evidence", required=True)
+    authz.add_argument("--verifier", required=True)
+    authz.add_argument("--db")
+    authz.add_argument("--out")
+    authz.add_argument("--now")
+    retest = sub.add_parser("retest")
+    retest.add_argument("--plan", required=True)
+    retest.add_argument("--operation", required=True)
+    retest.add_argument("--policy", required=True)
+    retest.add_argument("--evidence", required=True)
+    retest.add_argument("--verifier", required=True)
+    retest.add_argument("--prior", required=True)
+    retest.add_argument("--diagnosis")
+    retest.add_argument("--db")
+    retest.add_argument("--now")
+    revoke = sub.add_parser("revoke")
+    revoke.add_argument("--db", required=True)
+    revoke.add_argument("--target-type", required=True,
+                        choices=("authorization", "principal", "plan"))
+    revoke.add_argument("--target", required=True)
+    revoke.add_argument("--revoker", required=True)
+    revoke.add_argument("--reason", required=True)
+    revoke.add_argument("--now")
+    verify_command = sub.add_parser("verify-decision")
+    verify_command.add_argument("--decision", required=True)
+    verify_command.add_argument("--db")
+    verify_command.add_argument("--now")
     args = parser.parse_args(argv)
+    if args.action == "authorize":
+        return authorization.cli_authorize(args)
+    if args.action == "retest":
+        return authorization.cli_retest(args)
+    if args.action == "revoke":
+        return authorization.cli_revoke(args)
+    if args.action == "verify-decision":
+        return authorization.cli_verify(args)
     if args.action == "run":
         return daemon(args)
     if args.action == "check-auth":
@@ -423,7 +463,7 @@ def main(argv=None):
 
 if __name__ == "__main__":
     try:
-        main()
+        raise SystemExit(main())
     except Blocked as error:
         print(json.dumps({"status": "blocked", "reason": str(error)}))
         raise SystemExit(2)

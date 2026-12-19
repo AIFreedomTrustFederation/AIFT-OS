@@ -15,9 +15,11 @@ import sys
 import time
 from pathlib import Path
 
-from .core import Blocked, source_verify_ok
-from .evidence import Signer, canonical, statement
+from .capabilities import CapabilityError, admit, admit_local
+from .core import Blocked, fixture_task_ok, source_verify_ok
+from .evidence import Signer, TrustedKeys, canonical, statement
 from .receipts import job_receipt
+from . import ulp_gate
 from .remote_protocol import RemoteError, post_json
 from .supervisor import WorkerDeadlineExceeded, WorkerLeaseLost, run_process
 
@@ -38,7 +40,8 @@ class Worker:
     def __init__(self, controller_url, worker_id, key_path, repos=DEFAULT_REPOS,
                  job_kinds=DEFAULT_KINDS, lease_seconds=240, renew_seconds=30,
                  timeout=300, allow_http=False, state_file=None, clock=time.time,
-                 interval=30, once=False):
+                 interval=30, once=False, capabilities=None,
+                 capabilities_observed_at=None, trusted_keys_dir=None):
         self.controller_url = controller_url.rstrip("/")
         self.worker_id = worker_id
         self.key_path = key_path
@@ -52,6 +55,13 @@ class Worker:
         self.clock = clock
         self.interval = max(1, int(interval))
         self.once = bool(once)
+        self.capabilities = capabilities
+        self.capabilities_observed_at = capabilities_observed_at
+        self.trusted = TrustedKeys.from_dir(trusted_keys_dir) if trusted_keys_dir else None
+        self.key_id = Signer(key_path).key_id
+        self.last_ulps_lease = None
+        self.last_lease = None
+        self.last_control = None
         self.stop = _Stop()
 
     def _post(self, path, payload):
@@ -60,22 +70,35 @@ class Worker:
 
     def enroll(self):
         public_pem = Signer(self.key_path).public_pem.decode()
-        return self._post("/v1/enroll", {"worker_id": self.worker_id,
-                                        "public_key": public_pem})
+        payload = {"worker_id": self.worker_id, "public_key": public_pem}
+        if self.capabilities is not None:
+            payload["capabilities"] = self.capabilities
+            if self.capabilities_observed_at is not None:
+                payload["capabilities_observed_at"] = self.capabilities_observed_at
+        return self._post("/v1/enroll", payload)
 
     def claim(self):
-        return self._post("/v1/claim", {"worker_id": self.worker_id})
+        payload = {"worker_id": self.worker_id}
+        if self.capabilities is not None:
+            payload["capabilities"] = self.capabilities
+            if self.capabilities_observed_at is not None:
+                payload["capabilities_observed_at"] = self.capabilities_observed_at
+        return self._post("/v1/claim", payload)
 
     def renew(self, job_id, attempt, lease_nonce):
         return self._post("/v1/renew", {"worker_id": self.worker_id, "job_id": job_id,
                                        "attempt": attempt, "lease_nonce": lease_nonce})
 
-    def finish(self, job_id, attempt, lease_nonce, receipt, evidence, result):
-        return self._post("/v1/finish", {
+    def finish(self, job_id, attempt, lease_nonce, receipt, evidence, result,
+               verifier_attestation=None):
+        body = {
             "worker_id": self.worker_id, "job_id": job_id, "attempt": attempt,
             "lease_nonce": lease_nonce, "receipt": receipt, "evidence": evidence,
             "result": result,
-        })
+        }
+        if verifier_attestation is not None:
+            body["verifier_attestation"] = verifier_attestation
+        return self._post("/v1/finish", body)
 
     def _allowed(self, job):
         if job.get("kind") not in self.job_kinds:
@@ -88,6 +111,21 @@ class Worker:
                 source_verify_ok(payload)
             except Blocked:
                 return False
+        if job.get("kind") == "fixture_task":
+            try:
+                fixture_task_ok(payload)
+            except Blocked:
+                return False
+            if self.capabilities is None:
+                return False
+            try:
+                if self.trusted is not None:
+                    admit(self.capabilities, payload["requirements"], now=self.clock(),
+                          trusted=self.trusted, worker_key_id=self.key_id)
+                else:
+                    admit_local(self.capabilities, payload["requirements"], now=self.clock())
+            except CapabilityError:
+                return False
         return True
 
     def _execute(self, job, claim):
@@ -95,26 +133,54 @@ class Worker:
         attempt = int(job["attempts"]) + 1
         started = self.clock()
         last_renew = [time.monotonic()]
+        parent = claim.get("ulps_parent")
+        if not isinstance(parent, dict) or not parent.get("id"):
+            raise Blocked("engineering lease missing from claim")
+        lease = ulp_gate.JobLease.acquire(ulp_gate.get_client(), self.worker_id, job, parent=parent)
+        self.last_ulps_lease = lease
 
         def renew():
             if self.stop.is_set():
                 raise WorkerLeaseLost("shutdown")
+            renewed = False
             for _ in range(3):
                 response, error = self.renew(job["id"], attempt, claim["lease_nonce"])
                 if error is None and response.get("status") == "renewed":
                     last_renew[0] = time.monotonic()
-                    return True
+                    renewed = True
+                    break
                 if error is not None and not error.retryable:
                     raise WorkerLeaseLost("lease renewal rejected")
                 time.sleep(1)
-            if time.monotonic() - last_renew[0] > self.lease_seconds - 60:
+            if not renewed:
                 raise WorkerLeaseLost("lease renewal lost")
+            try:
+                lease.renew()
+            except ulp_gate.LeaseGateError as error:
+                raise WorkerLeaseLost("ULP lease lost: " + str(error)) from None
             return True
 
+        lease_view = {
+            "holder": self.worker_id,
+            "parent": lease.parent,
+            "attempt": lease.attempt,
+            "fencing": lease.attempt["fencing"],
+            "revision": lease.attempt["revision"],
+            "scope": lease.attempt["scope"],
+        }
+        control = {
+            "url": self.controller_url, "worker_id": self.worker_id,
+            "key_path": self.key_path, "allow_http": self.allow_http,
+            "job_id": job["id"], "attempt": attempt,
+            "lease_nonce": claim["lease_nonce"],
+        }
+        self.last_lease = lease_view
+        self.last_control = control
         try:
             result = run_process(
                 [sys.executable, "-B", "-m", "federation_automation.remote_child"],
-                {"job": queue_job, "github_token": claim["github"]["token"]},
+                {"job": queue_job, "github_token": claim["github"]["token"],
+                 "lease": lease_view, "control": control},
                 renew, timeout=self.timeout, heartbeat=self.renew_seconds)
         except (WorkerDeadlineExceeded, WorkerLeaseLost) as error:
             raise Blocked(str(error)) from None
@@ -134,6 +200,24 @@ class Worker:
                              claim.get("prev_digest"), started, finished)
         evidence_statement = statement(receipt, queue_job, outcome, signer.key_id)
         evidence_signature = signer.sign(canonical(evidence_statement))
+        attestation = None
+        public_result = outcome
+        if job["kind"] == "fixture_task":
+            from . import fixture_verifier
+            verifier_info = outcome.get("verifier") if isinstance(outcome, dict) else None
+            if not isinstance(verifier_info, dict) or not verifier_info.get("key_path") \
+                    or not verifier_info.get("trusted_dir"):
+                raise Blocked("fixture task is missing verifier key material")
+            if self.last_lease is None or self.last_control is None:
+                raise Blocked("fixture task is missing lease/control material")
+            attestation = fixture_verifier.make_attestation(
+                receipt, {"statement": evidence_statement, "signature": evidence_signature},
+                outcome, verifier_info, lease=self.last_lease, control=self.last_control,
+                job=queue_job, worker_id=self.worker_id)
+            public_result = dict(outcome)
+            public_verifier = {key: verifier_info[key] for key in ("key_id", "host_id")
+                              if key in verifier_info}
+            public_result["verifier"] = public_verifier
         payload = {
             "worker_id": self.worker_id,
             "job_id": job["id"],
@@ -141,13 +225,16 @@ class Worker:
             "lease_nonce": claim["lease_nonce"],
             "receipt": receipt,
             "evidence": {"statement": evidence_statement, "signature": evidence_signature},
-            "result": outcome,
+            "result": public_result,
         }
+        if attestation is not None:
+            payload["verifier_attestation"] = attestation
         last_error = None
         for attempt in range(5):
             response, error = self.finish(job["id"], payload["attempt"],
                                          claim["lease_nonce"], receipt,
-                                         payload["evidence"], outcome)
+                                         payload["evidence"], public_result,
+                                         attestation)
             if error is None:
                 return response
             last_error = error
@@ -204,6 +291,11 @@ class Worker:
                 print(json.dumps({"event": "job_refused", "job_id": job.get("id"),
                                   "reason": "worker_allowlist"}), flush=True)
                 return 2
+            # Reset per-attempt references before execution; _execute acquires
+            # the current lease, which must survive through _finish.
+            self.last_ulps_lease = None
+            self.last_lease = None
+            self.last_control = None
             try:
                 outcome, started, finished = self._execute(job, response)
                 finished_response = self._finish(job, response, outcome, started, finished)
@@ -219,6 +311,13 @@ class Worker:
                                   "reason": str(blocked)[:300]}), flush=True)
                 if self.once:
                     return 1
+            finally:
+                lease = self.last_ulps_lease
+                if lease is not None:
+                    try:
+                        lease.release_attempt()
+                    except Exception:
+                        pass
             if self.once:
                 return 0
         return 0
