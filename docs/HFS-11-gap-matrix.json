@@ -215,8 +215,8 @@
       "default_branch": "snapshots/node-e7f2507db7754dca",
       "head": "1627f2c1481b9cd44ba8a048e1688268854431e1",
       "engineering_focus": "Infrastructure recovery and migration",
-      "registry_entry": "missing_private",
-      "notes": "Private repository; details retained in authorized private evidence storage."
+      "registry_entry": "redacted_private",
+      "notes": "Private repository; the registry has four redacted placeholders, so representation/identity cannot be proven from the public registry."
     },
     {
       "name": "Aetherion-Vision",
@@ -225,8 +225,8 @@
       "default_branch": "main",
       "head": "20e68fba858a1113779fa29dff8b08d42543a5de",
       "engineering_focus": "Native intelligence and inference",
-      "registry_entry": "missing_private",
-      "notes": "Private repository; details retained in authorized private evidence storage."
+      "registry_entry": "redacted_private",
+      "notes": "Private repository; the registry has four redacted placeholders, so representation/identity cannot be proven from the public registry."
     },
     {
       "name": "c-848263",
@@ -235,8 +235,8 @@
       "default_branch": "main",
       "head": "4a6d232b6de632e290da67e0de4a8775a5e36f48",
       "engineering_focus": "Mysterion Cortex, DreamWeaver, ALO'ha",
-      "registry_entry": "missing_private",
-      "notes": "Private repository; details retained in authorized private evidence storage."
+      "registry_entry": "redacted_private",
+      "notes": "Private repository; the registry has four redacted placeholders, so representation/identity cannot be proven from the public registry."
     },
     {
       "name": "repo-brainstorm-backend-forge",
@@ -245,8 +245,8 @@
       "default_branch": "main",
       "head": "29624492a7164ef4bb4a914544472e3a8284d99a",
       "engineering_focus": "Backend generation and development",
-      "registry_entry": "missing_private",
-      "notes": "Private repository; details retained in authorized private evidence storage."
+      "registry_entry": "redacted_private",
+      "notes": "Private repository; the registry has four redacted placeholders, so representation/identity cannot be proven from the public registry."
     },
     {
       "name": "tastycutz",
@@ -255,8 +255,8 @@
       "default_branch": "main",
       "head": "d4b9aafc23c02b45692083a60efd2a03947087e5",
       "engineering_focus": "Commercial application integration",
-      "registry_entry": "missing_private",
-      "notes": "Private repository; details retained in authorized private evidence storage."
+      "registry_entry": "redacted_private",
+      "notes": "Private repository; the registry has four redacted placeholders, so representation/identity cannot be proven from the public registry."
     }
   ],
   "registry_reconciliation": {
@@ -269,10 +269,14 @@
     "missing_public": [
       "AIFT-Skills"
     ],
-    "missing_private": [
-      "tastycutz"
-    ],
-    "note": "The registry is a generated 2026-12-07 projection and is stale/incomplete relative to the 2026-12-19 census. The matrix records current heads and gaps; regeneration must use the owner's AIFT-OS builder with the new evidence and the two missing entries. Do not hand-edit the generated registry.",
+    "missing_private": {
+      "count": 1,
+      "note": "At least one of the five private repositories is not enumerated. The registry's four redacted placeholders do not name repositories, so the specific missing private repository cannot be proven from the public registry. tastycutz is a likely candidate only; it is not asserted.",
+      "likely_missing": [
+        "tastycutz"
+      ]
+    },
+    "note": "The registry is a generated 2026-12-07 projection and is stale/incomplete relative to the 2026-12-19 census. The matrix records current heads and gaps; regeneration must use the owner's AIFT-OS builder with the new evidence and the one verifiable public missing entry (AIFT-Skills) plus at least one private entry whose identity the redacted placeholders do not reveal. Do not hand-edit the generated registry.",
     "stale_examples": [
       {
         "repository": "AIFT-OS",

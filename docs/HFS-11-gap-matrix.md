@@ -28,15 +28,15 @@
 | chktex | no | `master` | `0b3476600c9b` | present | LaTeX validation |
 | mobox | no | `main` | `6215aa525bca` | present | Android execution compatibility |
 | www.aifreedomtrust.com | no | `main` | `6e6f48685d38` | present | Public portals, identity and UXI |
-| AIFT-Sovereign-Server-Archive | yes | `snapshots/node-e7f2507db7754dca` | `1627f2c1481b` | missing_private | Infrastructure recovery and migration |
-| Aetherion-Vision | yes | `main` | `20e68fba858a` | missing_private | Native intelligence and inference |
-| c-848263 | yes | `main` | `4a6d232b6de6` | missing_private | Mysterion Cortex, DreamWeaver, ALO'ha |
-| repo-brainstorm-backend-forge | yes | `main` | `29624492a716` | missing_private | Backend generation and development |
-| tastycutz | yes | `main` | `d4b9aafc23c0` | missing_private | Commercial application integration |
+| AIFT-Sovereign-Server-Archive | yes | `snapshots/node-e7f2507db7754dca` | `1627f2c1481b` | redacted/private | Infrastructure recovery and migration |
+| Aetherion-Vision | yes | `main` | `20e68fba858a` | redacted/private | Native intelligence and inference |
+| c-848263 | yes | `main` | `4a6d232b6de6` | redacted/private | Mysterion Cortex, DreamWeaver, ALO'ha |
+| repo-brainstorm-backend-forge | yes | `main` | `29624492a716` | redacted/private | Backend generation and development |
+| tastycutz | yes | `main` | `d4b9aafc23c0` | redacted/private | Commercial application integration |
 
 ## 2. Registry reconciliation
 
-The generated AIFT-OS registry (`aift-federation-registry/2-public`) has **23 entries** (19 public + 4 redacted private). The 2026-12-19 census has 20 public + 5 private. Missing: **AIFT-Skills** (public) and **tastycutz** (private). The registry is a 2026-12-07 projection; the examples above in the JSON show stale heads. Regenerate with the owner's builder; do not hand-edit the generated registry.
+The generated AIFT-OS registry (`aift-federation-registry/2-public`) has **23 entries** (19 public + 4 redacted private). The 2026-12-19 census has 20 public + 5 private. Verifiable public missing: **AIFT-Skills**. Private: the registry has four redacted placeholders and the census has five private repositories, so at least one is not enumerated; the redacted entries do not name repositories, so the specific missing private repository cannot be proven (tastycutz is a likely candidate only). The registry is a 2026-12-07 projection; the examples above in the JSON show stale heads. Regenerate with the owner's builder; do not hand-edit the generated registry.
 
 ## 3. Gap matrix (10 items)
 

@@ -20,3 +20,6 @@ Repo/branch: `AIFreedomTrustFederation/AIFT-OS`, `docs/hfs11-gap-matrix` @ `0bd5
 **Non-claims:** no merge, deploy, Pages/Cloudflare/DNS/TLS change, or production commissioning; no consumer broker/Cortex/Mail execution in this slice; the AS/tunnel are temporary processes; no secrets or private contents.
 
 **Next:** one integration branch + full matrix; consume the real VPS lease through broker/Cortex/Mail; nervous-system/scheduler/deployment gates; registry regeneration; owner deployment authorization.
+## Correction — 2026-12-19 (same record)
+
+Private registry reconciliation: the generated registry has four redacted private placeholders and the census has five private repositories. At least one is not enumerated, but the redacted entries do not name repositories, so the specific missing private repository cannot be proven. AIFT-Skills is the only verifiable public missing entry. tastycutz is a likely candidate only, not asserted. The matrix was corrected; no source/runtime behavior changed.
