@@ -46,7 +46,7 @@ const (
 	ULP002Protocol           = "ULP-002/1"
 	ULP002LeaseTTL           = StandardLease // mandatory 600s
 	ULP002RenewAfter         = 300 * time.Second
-	ULP002DefaultMaxLifetime = 8 * time.Hour
+	ULP002DefaultMaxLifetime = 2 * time.Hour
 	ULP002MaxLifetimeCeiling = 24 * time.Hour
 	ULP002DefaultChildDepth  = 2
 	ULP002MaxChildDepth      = 4
@@ -66,6 +66,7 @@ var (
 	ErrRevoked           = errors.New("monolithic0de: revoked")
 	ErrRenewTooEarly     = errors.New("monolithic0de: renewal permitted only after 300s since issue or last renewal")
 	ErrNotExecuting      = errors.New("monolithic0de: renewal permitted only during active execution")
+	ErrSessionNotFound   = errors.New("monolithic0de: lease session not found")
 	ErrIssuerUnavailable = errors.New("monolithic0de: issuer unavailable")
 	ErrOperationDenied   = errors.New("monolithic0de: operation not bound to lease")
 	ErrSelfAcceptance    = errors.New("monolithic0de: independent acceptance requires a different principal")

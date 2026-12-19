@@ -174,6 +174,10 @@ def main() -> int:
             return 1
         if agent["lease"]["ttlSeconds"] != 600:
             raise AssertionError(f"lease TTL is {agent['lease']['ttlSeconds']}, want 600")
+        if not agent.get("released"):
+            raise AssertionError("lease session was not released")
+        if agent.get("session", {}).get("state") != "ended":
+            raise AssertionError(f"session state is {agent.get('session', {}).get('state')}, want ended")
         if agent["outcome"]["state"] != "committed":
             raise AssertionError(f"execute outcome: {agent['outcome']}")
         if not agent["readback"]["matches"]:

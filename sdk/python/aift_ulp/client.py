@@ -15,6 +15,7 @@ server enforces that, the SDK makes it the normal pattern.
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import html
 import json
@@ -351,6 +352,48 @@ class AiftUlpClient:
 
     def inspect_lease(self, lease_id: str) -> dict[str, Any]:
         return self.call_tool("ulp_lease_inspect", {"leaseId": lease_id})["lease"]
+
+    def lease_session_begin(self, scope: str, revision: str, operations: Iterable[str],
+                            parent_lease_id: str | None = None,
+                            request_id: str | None = None) -> dict[str, Any]:
+        """Acquire a 600s lease and start automatic renewal/release supervision."""
+        args: dict[str, Any] = {
+            "scope": scope, "revision": revision,
+            "operations": sorted(set(operations)), "executing": True,
+        }
+        if parent_lease_id:
+            args["parentLeaseId"] = parent_lease_id
+        if request_id:
+            args["requestId"] = request_id
+        return self.call_tool("ulp_lease_session_begin", args)
+
+    def lease_session_end(self, session_id: str, reason: str = "work_complete") -> dict[str, Any]:
+        return self.call_tool("ulp_lease_session_end", {"sessionId": session_id, "reason": reason})
+
+    def lease_session_status(self, session_id: str) -> dict[str, Any]:
+        return self.call_tool("ulp_lease_session_status", {"sessionId": session_id})
+
+    @contextlib.contextmanager
+    def lease_session(self, scope: str, revision: str, operations: Iterable[str],
+                     parent_lease_id: str | None = None,
+                     request_id: str | None = None):
+        """Context manager: begin an automatic lease session and always end it.
+
+        Monolithic0de renews the underlying lease after 300s while the session
+        is active and releases it (and children) on exit, max lifetime or
+        revocation. The caller never needs to schedule renewals.
+        """
+        begun = self.lease_session_begin(scope, revision, operations,
+                                        parent_lease_id=parent_lease_id, request_id=request_id)
+        session_id = begun["session"]["id"]
+        try:
+            yield begun
+        finally:
+            try:
+                self.lease_session_end(session_id, reason="work_complete")
+            except AiftError:
+                # The lease is already revoked/expired/ended; fail closed.
+                pass
 
     def whoami(self) -> dict[str, Any]:
         return self.call_tool("ulp_whoami", {})

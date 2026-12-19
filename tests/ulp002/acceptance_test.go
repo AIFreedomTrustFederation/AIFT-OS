@@ -498,14 +498,15 @@ func TestULP002AcceptanceRealServer(t *testing.T) {
 		}
 		r = rpc(mcpc, "tools/list", map[string]any{})
 		tools := r.body["result"].(map[string]any)["tools"].([]any)
-		if n := len(tools); n != 17 {
+		if n := len(tools); n != 20 {
 			t.Fatalf("tools %d", n)
 		}
 		names := map[string]bool{}
 		for _, x := range tools {
 			names[x.(map[string]any)["name"].(string)] = true
 		}
-		for _, want := range []string{"ulp_repository_prepare_candidate", "ulp_repository_execute", "ulp_repository_readback"} {
+		for _, want := range []string{"ulp_repository_prepare_candidate", "ulp_repository_execute", "ulp_repository_readback",
+			"ulp_lease_session_begin", "ulp_lease_session_end", "ulp_lease_session_status"} {
 			if !names[want] {
 				t.Fatalf("missing tool %s", want)
 			}
@@ -523,6 +524,88 @@ func TestULP002AcceptanceRealServer(t *testing.T) {
 		r = rpc(mcpc, "tools/call", map[string]any{"name": "ulp_lease_acquire", "arguments": map[string]any{"scope": hfsRepoScope + "/branch:mcp-fixture", "revision": hfsRevision, "operations": []string{"deploy"}}})
 		if r.body["result"].(map[string]any)["isError"] != true {
 			t.Fatalf("mcp undelegated %s", r.raw)
+		}
+	})
+	t.Run("13b_lease_session_auto_renew", func(t *testing.T) {
+		sc := h.enrollBearer("fixture:session-agent")
+		h.delegate("fixture:session-agent", "test")
+		rpc := func(c *client, method string, params any) resp {
+			return c.do("POST", "/mcp", map[string]any{"jsonrpc": "2.0", "id": 2, "method": method, "params": params}, "")
+		}
+		tool := func(c *client, name string, args map[string]any) resp {
+			return rpc(c, "tools/call", map[string]any{"name": name, "arguments": args})
+		}
+		if r := rpc(sc, "initialize", map[string]any{"protocolVersion": "2025-06-18"}); r.status != 200 {
+			t.Fatalf("session initialize %d %s", r.status, r.raw)
+		}
+		h.setClock(0)
+		r := tool(sc, "ulp_lease_session_begin", map[string]any{
+			"scope":      hfsRepoScope + "/branch:session",
+			"revision":   hfsRevision,
+			"operations": []string{"test"},
+			"executing":  true,
+		})
+		resultObj, ok := r.body["result"].(map[string]any)
+		if !ok {
+			t.Fatalf("session begin rpc error: %s", r.raw)
+		}
+		if resultObj["isError"] != false {
+			t.Fatalf("session begin %s", r.raw)
+		}
+		res, ok := resultObj["structuredContent"].(map[string]any)
+		if !ok {
+			t.Fatalf("session begin no structuredContent: %s", r.raw)
+		}
+		lease := res["lease"].(map[string]any)
+		sess := res["session"].(map[string]any)
+		sid := sess["id"].(string)
+		if lease["id"] == nil || sess["leaseId"] != lease["id"] {
+			t.Fatalf("session/lease mismatch: %s", r.raw)
+		}
+		// Before 300s the supervisor must not renew.
+		h.setClock(299)
+		time.Sleep(300 * time.Millisecond)
+		st := tool(sc, "ulp_lease_session_status", map[string]any{"sessionId": sid})
+		sres := st.body["result"].(map[string]any)["structuredContent"].(map[string]any)
+		if sres["session"].(map[string]any)["renewals"].(float64) != 0 {
+			t.Fatalf("renewed before 300s: %s", st.raw)
+		}
+		// At/after 300s Monolithic0de renews automatically.
+		h.setClock(301)
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			st = tool(sc, "ulp_lease_session_status", map[string]any{"sessionId": sid})
+			sres = st.body["result"].(map[string]any)["structuredContent"].(map[string]any)
+			if sres["session"].(map[string]any)["renewals"].(float64) >= 1 {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		if sres["session"].(map[string]any)["renewals"].(float64) < 1 {
+			t.Fatalf("session did not auto-renew: %s", st.raw)
+		}
+		cur := sres["lease"].(map[string]any)
+		// Ending the session stops renewal and releases the lease.
+		r = tool(sc, "ulp_lease_session_end", map[string]any{"sessionId": sid, "reason": "work_complete"})
+		if r.body["result"].(map[string]any)["isError"] != false {
+			t.Fatalf("session end %s", r.raw)
+		}
+		st = tool(sc, "ulp_lease_session_status", map[string]any{"sessionId": sid})
+		sres = st.body["result"].(map[string]any)["structuredContent"].(map[string]any)
+		sessState := sres["session"].(map[string]any)["state"]
+		if sessState != "ended" {
+			t.Fatalf("session state = %v, want ended: %s", sessState, st.raw)
+		}
+		if sres["lease"].(map[string]any)["state"] == "active" {
+			t.Fatalf("lease still active after session end: %s", st.raw)
+		}
+		r = tool(sc, "ulp_transaction_authorize", map[string]any{
+			"leaseId": cur["id"], "fencing": cur["fencing"], "scope": hfsRepoScope + "/branch:session",
+			"revision": hfsRevision, "operation": "test",
+		})
+		ares := r.body["result"].(map[string]any)["structuredContent"].(map[string]any)
+		if ares["allowed"] != false {
+			t.Fatalf("mutation authorized after session end: %s", r.raw)
 		}
 	})
 	t.Run("14_living_index_visibility_and_journal", func(t *testing.T) {

@@ -541,6 +541,26 @@ func (sv *server) call(principal, tool string, a map[string]any) (any, error) {
 			return nil, err
 		}
 		return map[string]any{"lease": l, "receipt": rc}, nil
+	case "ulp_lease_session_begin":
+		l, sess, rc, err := sv.s.BeginSession(principal, AcquireV2Request{RequestID: str(a, "requestId"),
+			Scope: str(a, "scope"), Revision: str(a, "revision"), Operations: strs(a, "operations"),
+			ParentLeaseID: str(a, "parentLeaseId"), Executing: boolean(a, "executing")})
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"lease": l, "session": sv.s.sessionView(sess), "receipt": rc}, nil
+	case "ulp_lease_session_end":
+		l, rc, err := sv.s.EndSession(principal, str(a, "sessionId"), str(a, "reason"))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"lease": l, "receipt": rc}, nil
+	case "ulp_lease_session_status":
+		st, err := sv.s.SessionStatus(str(a, "sessionId"))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"session": st.Session, "lease": st.Lease}, nil
 	case "ulp_transaction_authorize":
 		d, rc, err := sv.s.AuthorizeTransaction(principal, TransactionRequest{LeaseID: str(a, "leaseId"), Fencing: integer(a, "fencing"), Scope: str(a, "scope"),
 			Revision: str(a, "revision"), Operation: str(a, "operation")})
@@ -620,6 +640,12 @@ func mcpTools() []map[string]any {
 		t("ulp_lease_renew", "Renew a held lease during active execution (allowed after 300 seconds).", obj(map[string]any{"leaseId": pStr, "fencing": pInt, "executing": pBool, "requestId": pStr}, "leaseId", "fencing", "executing"), false),
 		t("ulp_lease_release", "Release a held lease.", obj(map[string]any{"leaseId": pStr, "fencing": pInt, "requestId": pStr}, "leaseId", "fencing"), false),
 		t("ulp_lease_revoke", "Revoke a held lease (or one within a revoke-any delegation).", obj(map[string]any{"leaseId": pStr, "reason": pStr}, "leaseId"), false),
+		t("ulp_lease_session_begin", "Acquire a 600s lease and start automatic renewal/release supervision (renew after 300s).",
+			obj(map[string]any{"scope": pStr, "revision": pStr, "operations": pArr, "parentLeaseId": pStr, "executing": pBool, "requestId": pStr}, "scope", "revision", "operations"), false),
+		t("ulp_lease_session_end", "End a lease session, stop renewal and release the lease and its children.",
+			obj(map[string]any{"sessionId": pStr, "reason": pStr}, "sessionId"), false),
+		t("ulp_lease_session_status", "Inspect a lease session and its current lease.",
+			obj(map[string]any{"sessionId": pStr}, "sessionId"), true),
 		t("ulp_transaction_authorize", "Ask the mutation boundary to authorize one operation under a lease.",
 			obj(map[string]any{"leaseId": pStr, "fencing": pInt, "scope": pStr, "revision": pStr, "operation": pStr}, "leaseId", "fencing", "scope", "revision", "operation"), false),
 		t("ulp_evidence_publish", "Publish content-addressed evidence (sha256) under an active lease. Never include credentials.",

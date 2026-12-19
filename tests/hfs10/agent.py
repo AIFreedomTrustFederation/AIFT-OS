@@ -3,7 +3,8 @@
 
 Runs as a separate process from the ULP-002 server. It registers a DCR MCP
 client, performs the real authorization-code + PKCE flow, pauses for the
-owner approval command, then acquires a 600-second lease and runs the native
+owner approval command, then starts a Monolithic0de lease session (automatic
+600s lease, renewal after 300s, release on exit) and runs the native
 repository prepare -> conditional execute -> readback path. It prints one JSON
 result object on stdout and never prints tokens.
 """
@@ -11,7 +12,6 @@ result object on stdout and never prints tokens.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import subprocess
@@ -43,6 +43,16 @@ def main() -> int:
     args = p.parse_args()
 
     result: dict[str, Any] = {"principal": args.principal, "repo": args.repo}
+
+    def write_result() -> None:
+        print(json.dumps(result, indent=2, sort_keys=True), flush=True)
+        if args.out:
+            tmp = args.out + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(result, f, indent=2, sort_keys=True)
+                f.write("\n")
+            os.replace(tmp, args.out)
+
     client = AiftUlpClient(args.base)
     try:
         if args.client_id:
@@ -78,69 +88,72 @@ def main() -> int:
 
         ops = ["repository_prepare_candidate", "repository_execute", "repository_readback",
                "evidence-publish", "test"]
-        lease = client.acquire_lease(f"repo:{args.repo}", args.base_revision, ops, executing=True)
+        begun = client.lease_session_begin(f"repo:{args.repo}", args.base_revision, ops)
+        lease = begun["lease"]
+        result["session"] = begun["session"]
+
         def ts(value: str) -> datetime:
             return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
         result["lease"] = {"id": lease["id"], "fencing": lease["fencing"], "scope": lease["scope"],
                            "revision": lease["revision"], "expiresAt": lease.get("expiresAt"),
                            "ttlSeconds": int((ts(lease["expiresAt"]) - ts(lease["issuedAt"])).total_seconds())}
+        try:
+            prepared = client.prepare_candidate(
+                args.repo, args.base_revision, "hfs10/external-agent",
+                {"hfs10/external-agent.json": json.dumps({
+                    "principal": args.principal,
+                    "base": args.base_revision,
+                    "preparedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    "note": "HFS-10 native repository execution probe",
+                }, indent=2, sort_keys=True) + "\n"},
+                "HFS-10 external-agent candidate",
+                lease,
+            )
+            candidate = prepared["candidate"]
+            result["candidate"] = {"commit": candidate["commit"], "tree": candidate["tree"],
+                                   "digest": candidate["digest"], "parent": candidate["parent"]}
+            result["prepare_authorization_receipt"] = prepared.get("authorization")
 
-        prepared = client.prepare_candidate(
-            args.repo, args.base_revision, "hfs10/external-agent",
-            {"hfs10/external-agent.json": json.dumps({
-                "principal": args.principal,
-                "base": args.base_revision,
-                "preparedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                "note": "HFS-10 native repository execution probe",
-            }, indent=2, sort_keys=True) + "\n"},
-            "HFS-10 external-agent candidate",
-            lease,
-        )
-        candidate = prepared["candidate"]
-        result["candidate"] = {"commit": candidate["commit"], "tree": candidate["tree"],
-                               "digest": candidate["digest"], "parent": candidate["parent"]}
-        result["prepare_authorization_receipt"] = prepared.get("authorization")
+            executed = client.execute_candidate(args.repo, args.branch, args.base_revision, candidate["commit"], lease)
+            result["outcome"] = executed["outcome"]
+            result["execute_authorization_receipt"] = executed.get("authorization")
 
-        executed = client.execute_candidate(args.repo, args.branch, args.base_revision, candidate["commit"], lease)
-        result["outcome"] = executed["outcome"]
-        result["execute_authorization_receipt"] = executed.get("authorization")
+            readback = client.readback(args.repo, args.branch, candidate["commit"], args.base_revision, lease)
+            result["readback"] = readback["readback"]
 
-        readback = client.readback(args.repo, args.branch, candidate["commit"], args.base_revision, lease)
-        result["readback"] = readback["readback"]
+            digest = candidate["digest"]
+            evidence = client.call_tool("ulp_evidence_publish", {
+                "leaseId": lease["id"], "fencing": int(lease["fencing"]),
+                "kind": "repository-execution",
+                "digest": digest,
+                "summary": f"HFS-10 external agent {args.principal} prepared/executed/read back {candidate['commit']}",
+                "visibility": "public",
+            })
+            result["evidence"] = evidence["evidence"]
+            result["evidence_receipt"] = evidence["receipt"]
+            verified = client.verify_receipt(evidence["receipt"])
+            result["receipt_verified"] = verified
 
-        digest = candidate["digest"]
-        evidence = client.call_tool("ulp_evidence_publish", {
-            "leaseId": lease["id"], "fencing": int(lease["fencing"]),
-            "kind": "repository-execution",
-            "digest": digest,
-            "summary": f"HFS-10 external agent {args.principal} prepared/executed/read back {candidate['commit']}",
-            "visibility": "public",
-        })
-        result["evidence"] = evidence["evidence"]
-        result["evidence_receipt"] = evidence["receipt"]
-        verified = client.verify_receipt(evidence["receipt"])
-        result["receipt_verified"] = verified
-
-        client.release_lease(lease)
-        result["released"] = True
-        result["ok"] = True
-        print(json.dumps(result, indent=2, sort_keys=True), flush=True)
-        if args.out:
-            tmp = args.out + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(result, f, indent=2, sort_keys=True)
-                f.write("\n")
-            os.replace(tmp, args.out)
-        return 0
+            result["ok"] = True
+            return 0
+        except (AiftError, KeyError, ValueError) as exc:
+            result["ok"] = False
+            result["error"] = str(exc)
+            return 1
+        finally:
+            try:
+                client.lease_session_end(begun["session"]["id"], reason="work_complete")
+                final = client.lease_session_status(begun["session"]["id"])
+                result["session"] = final.get("session", result.get("session"))
+                result["released"] = True
+            except AiftError as exc:
+                result["sessionEndError"] = str(exc)
+            write_result()
     except (AiftError, KeyError, ValueError) as exc:
         result["ok"] = False
         result["error"] = str(exc)
-        print(json.dumps(result, indent=2, sort_keys=True), flush=True)
-        if args.out:
-            with open(args.out, "w", encoding="utf-8") as f:
-                json.dump(result, f, indent=2, sort_keys=True)
-                f.write("\n")
+        write_result()
         return 1
 
 

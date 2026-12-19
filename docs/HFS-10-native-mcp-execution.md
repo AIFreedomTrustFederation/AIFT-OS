@@ -56,13 +56,14 @@ authority: every decision still goes through `Store.AuthorizeTransaction`.
 Tests: prepare/execute/readback, target-move abort without force, unsafe
 path/secret rejection, unknown repo rejection.
 
-### 2.2 MCP tools (17 total)
+### 2.2 MCP tools (20 total)
 
 Added to the existing ULP-002 MCP surface:
 
 - `ulp_repository_prepare_candidate`
 - `ulp_repository_execute`
 - `ulp_repository_readback`
+- `ulp_lease_session_begin` / `ulp_lease_session_end` / `ulp_lease_session_status`
 
 Each requires an authenticated principal, an active ULP-002 lease, a current
 fencing token, an exact base revision, a delegation covering the operation,
@@ -88,6 +89,27 @@ Stdlib-only client with:
 No production credentials are embedded. A token is supplied by the operator or
 obtained through the OAuth flow; the SDK never logs it.
 
+### 2.4 Automatic ten-minute lease sessions (HFS-10.2)
+
+Monolithic0de now owns the universal lease lifecycle, not just an acquire
+command. `BeginSession` acquires a 600s lease and starts a supervisor that:
+
+- renews automatically only after 300s, only while executing, and only while
+  the principal, delegation, fencing, scope and max lifetime remain valid;
+- ends and releases the lease (and descendants) on session end, revocation,
+  expiry, renew failure or max lifetime (default delegation maximum 2h);
+- never renews an expired/revoked lease or extends past its maximum lifetime;
+- stops on process restart, so the 600s lease expires fail-closed instead of
+  being extended by a dead process.
+
+The SDK exposes `lease_session(...)` as a context manager; the agent E2E uses
+it, and the lease is released (`state=ended`, `reason=work_complete`) after
+the work. Tests: unit coverage for early/300s renewal, end/release, revocation
+and max lifetime; acceptance `13b_lease_session_auto_renew` drives the real
+MCP session tools with the test clock and proves auto-renew at 301s plus
+mutation denial after release. The canonical policy is in
+`docs/ULP-002-LEASE-CONTRACT.md`.
+
 ---
 
 ## 3. Local end-to-end evidence
@@ -98,8 +120,8 @@ Command (from the branch worktree):
 go build -o /tmp/aift-hfs10-bin ./cmd/aift
 python3 tests/hfs10/e2e.py \
   --aift /tmp/aift-hfs10-bin \
-  --workdir /opt/data/aift/hfs10-e2e-20261219b \
-  --evidence /opt/data/aift/reports/hfs10-e2e-20261219b.json
+  --workdir /opt/data/aift/hfs10-e2e-20261219e \
+  --evidence /opt/data/aift/reports/hfs10-e2e-20261219e.json
 ```
 
 Observed result: `LOCAL_END_TO_END_ACCEPTED`.
@@ -107,22 +129,24 @@ Observed result: `LOCAL_END_TO_END_ACCEPTED`.
 - Real server process on loopback, real OAuth DCR client, authorization code
   + PKCE S256, owner approval via the operator CLI, token exchange.
 - Lease: 600 s TTL, fencing 1, scope `repo:fixture/repo`, revision
-  `ca0b04486583ea7c0a18736f758050edc9c23751`.
-- Candidate: `47c4e4e2c27e8e551fdc92a2541bad94aea5c892`,
-  tree `2c7099113153e53b42892222e335b8e81040d006`,
-  digest `sha256:387923c97a1339dc516dbaf75e8facc01447e856873d06ce2a986ea2637dc98c`.
+  `0441d06c5b54604bb967f5ff09fcab2ab4d39de4`, session `lse-99c83b45b3c4b373`
+  ended with `reason=work_complete` and `released=true`.
+- Candidate: `7c0419b75c080f4effc3b561cb84852f26baabc1`,
+  tree `4cfdcc725cb9507d9af3bb68393b9e0b2d4ddab4`,
+  digest `sha256:2eabb21b8a86edbfdaf7c65d097d5f297e0b5f1a4cd220d77133eaa760da7f23`.
 - Conditional push: `state=committed`; remote `main` head equals the candidate
   commit (exact-head readback).
-- Evidence: `evd-91070fdaf38d4bf3`, kind `repository-execution`, digest equal
-  to the candidate tree digest; issuer receipt verified (`valid: true`).
+- Evidence: `evd-26645fc6c16ff7aa`, kind `repository-execution`, digest equal
+  to the candidate tree digest; issuer receipt verified (`valid: true`);
+  independent acceptance `acc-8f65f46af3c16682`.
 - Independent acceptance by `fixture:verifier` (different principal, `accept`
   delegation) recorded.
 - Negative: after revoking the agent delegation, a new lease acquisition with
   the agent token fails closed (`ToolError`).
 - Full Go suite: `internal/monolithic0de`, `internal/nativerepo`, and
-  `tests/ulp002` pass, including the existing 17-tool MCP matrix, restart,
-  expiry/partition, interruption, corrupt-store fail-closed, and the new
-  repo-MCP lease-binding test.
+  `tests/ulp002` pass, including the 20-tool MCP matrix, session auto-renew
+  (`13b`), restart, expiry/partition, interruption, corrupt-store fail-closed,
+  and the repo-MCP lease-binding test.
 
 The E2E is a separate client process from the server, but it is a local
 Python DCR client. It is not ChatGPT, Claude, Grok, or any commercial

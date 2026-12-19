@@ -216,6 +216,13 @@ type Store struct {
 	now       func() time.Time
 	lockPath  string
 	statePath string
+
+	// sessions holds in-memory automatic renewal/release sessions for this
+	// process. Durable lease state remains in state.json; a process restart
+	// stops renewal, so the 600s lease expires rather than being silently
+	// extended by a dead process.
+	sessionsMu sync.Mutex
+	sessions   map[string]*LeaseSession
 }
 
 func Open(dir string, now func() time.Time) (*Store, error) {
@@ -234,7 +241,7 @@ func Open(dir string, now func() time.Time) (*Store, error) {
 			return nil, fmt.Errorf("%w: cannot restrict directory permissions", ErrCorrupt)
 		}
 	}
-	s := &Store{dir: dir, now: now, lockPath: filepath.Join(dir, "lock"), statePath: filepath.Join(dir, "state.json")}
+	s := &Store{dir: dir, now: now, lockPath: filepath.Join(dir, "lock"), statePath: filepath.Join(dir, "state.json"), sessions: map[string]*LeaseSession{}}
 	if _, err := os.Stat(s.statePath); errors.Is(err, os.ErrNotExist) {
 		if err := s.mutate(func(st *State) error { return nil }); err != nil {
 			return nil, err
