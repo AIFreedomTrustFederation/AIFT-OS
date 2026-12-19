@@ -79,3 +79,7 @@ go test ./internal/schedulerplan/ -v
 # Integration tests for CLI commands
 go test ./tests/integration/ -v -run TestScheduler
 ```
+
+## Proposed native evolution
+
+The current planner remains planning-only. The proposed Holographic Fractal Scheduler will integrate persistent schedule occurrence admission, existing durable automation and workers, Monolithic0de authorization, Nervous System evidence and native Aetherion inference without replacing this readiness planner. See the [plain-language vision](architecture/native-federation-scheduler/README.md), [technical specification](architecture/native-federation-scheduler/TECHNICAL-SPECIFICATION.md), [engineering directive](architecture/native-federation-scheduler/ENGINEERING-DIRECTIVE.md) and [machine-readable contract](architecture/native-federation-scheduler/contract.json). The proposal does not implement or activate new commands or profiles.
