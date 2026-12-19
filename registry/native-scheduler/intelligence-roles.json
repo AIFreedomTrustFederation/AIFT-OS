@@ -1,0 +1,298 @@
+{
+  "schema": "aift.native-scheduler.roles.v1",
+  "status": "registered-disabled",
+  "runtimeImplemented": "engine only: internal/nativesched on feat/living-federation-v58; no handler for these five roles is registered, so none can be enabled",
+  "productionAuthorized": false,
+  "manifestSchema": "aift.schedule.v1",
+  "manifestSource": "Profiles copied unchanged from AIFT-OS PR #249 docs/architecture/native-federation-scheduler/task-profiles.example.json (head ea1e145); this file is the machine-readable binding of each Federation intelligence role to its schedule id.",
+  "leaseAuthority": "Monolithic0de ULP-001 (internal/monolithic0de), 600 second maximum, fenced",
+  "transitionalServices": "External ChatGPT and Claude scheduled tasks are transitional intelligence services. They are not native Federation workers and are not represented here as running schedules.",
+  "roles": [
+    {
+      "role": "ALIA",
+      "function": "Federation Observatory",
+      "scheduleId": "alia.observatory",
+      "enabled": false,
+      "handlerRegistered": false,
+      "nativeWorkerRunning": false
+    },
+    {
+      "role": "Hermes",
+      "function": "Independent acceptance",
+      "scheduleId": "monolithic0de.acceptance",
+      "enabled": false,
+      "handlerRegistered": false,
+      "nativeWorkerRunning": false
+    },
+    {
+      "role": "Mysterion",
+      "function": "Living Genome and integration intelligence",
+      "scheduleId": "living-genome.reconcile",
+      "enabled": false,
+      "handlerRegistered": false,
+      "nativeWorkerRunning": false
+    },
+    {
+      "role": "Booksmith",
+      "function": "Living Memory",
+      "scheduleId": "booksmith.memory.reconcile",
+      "enabled": false,
+      "handlerRegistered": false,
+      "nativeWorkerRunning": false
+    },
+    {
+      "role": "Aetherion",
+      "function": "Research and evolution",
+      "scheduleId": "aetherion.research",
+      "enabled": false,
+      "handlerRegistered": false,
+      "nativeWorkerRunning": false
+    }
+  ],
+  "schedules": [
+    {
+      "id": "alia.observatory",
+      "label": "ALIA",
+      "schema": "aift.schedule.v1",
+      "revision": 1,
+      "enabled": false,
+      "ownerModule": "alia",
+      "scope": "federation",
+      "risk": "read_only",
+      "handler": "aift.observatory.check",
+      "trigger": {
+        "type": "interval",
+        "seconds": 3600
+      },
+      "capabilities": [
+        "network.health.read"
+      ],
+      "dependsOn": [],
+      "execution": {
+        "provider": "native",
+        "timeoutSeconds": 300,
+        "leaseSecondsMax": 600,
+        "maxConcurrent": 1,
+        "resources": {
+          "cpuMillis": 1000,
+          "memoryMiB": 512,
+          "diskMiB": 1024,
+          "outputKiB": 128,
+          "networkPolicy": "allowlisted"
+        }
+      },
+      "recovery": {
+        "missedRuns": "coalesce",
+        "maxCatchUp": 1,
+        "maxAttempts": 3
+      },
+      "receiptRequired": true,
+      "acceptanceIds": [
+        "A04",
+        "A05",
+        "A07",
+        "A08",
+        "A12",
+        "A22"
+      ]
+    },
+    {
+      "id": "monolithic0de.acceptance",
+      "label": "Hermes",
+      "schema": "aift.schedule.v1",
+      "revision": 1,
+      "enabled": false,
+      "ownerModule": "monolithic0de",
+      "scope": "module",
+      "risk": "read_only",
+      "handler": "aift.acceptance.verify",
+      "trigger": {
+        "type": "interval",
+        "seconds": 14400
+      },
+      "capabilities": [
+        "source.read",
+        "acceptance.tests.run"
+      ],
+      "dependsOn": [],
+      "execution": {
+        "provider": "native",
+        "timeoutSeconds": 600,
+        "leaseSecondsMax": 600,
+        "maxConcurrent": 1,
+        "resources": {
+          "cpuMillis": 1000,
+          "memoryMiB": 512,
+          "diskMiB": 1024,
+          "outputKiB": 128,
+          "networkPolicy": "deny_by_default"
+        }
+      },
+      "recovery": {
+        "missedRuns": "coalesce",
+        "maxCatchUp": 1,
+        "maxAttempts": 3
+      },
+      "receiptRequired": true,
+      "acceptanceIds": [
+        "A08",
+        "A20",
+        "A21"
+      ]
+    },
+    {
+      "id": "living-genome.reconcile",
+      "label": "Mysterion",
+      "schema": "aift.schedule.v1",
+      "revision": 1,
+      "enabled": false,
+      "ownerModule": "living-genome",
+      "scope": "federation",
+      "risk": "read_only",
+      "handler": "aift.genome.reconcile",
+      "trigger": {
+        "type": "interval",
+        "seconds": 21600
+      },
+      "capabilities": [
+        "module.registry.read",
+        "source.read"
+      ],
+      "dependsOn": [],
+      "execution": {
+        "provider": "native",
+        "timeoutSeconds": 600,
+        "leaseSecondsMax": 600,
+        "maxConcurrent": 1,
+        "resources": {
+          "cpuMillis": 1000,
+          "memoryMiB": 512,
+          "diskMiB": 1024,
+          "outputKiB": 128,
+          "networkPolicy": "deny_by_default"
+        }
+      },
+      "recovery": {
+        "missedRuns": "coalesce",
+        "maxCatchUp": 1,
+        "maxAttempts": 3
+      },
+      "receiptRequired": true,
+      "acceptanceIds": [
+        "A01",
+        "A02",
+        "A06"
+      ]
+    },
+    {
+      "id": "booksmith.memory.reconcile",
+      "label": "Booksmith",
+      "schema": "aift.schedule.v1",
+      "revision": 1,
+      "enabled": false,
+      "ownerModule": "booksmith",
+      "scope": "module",
+      "risk": "read_only",
+      "handler": "aift.memory.reconcile",
+      "trigger": {
+        "type": "calendar",
+        "timezone": "America/Los_Angeles",
+        "localTime": "08:00",
+        "daysOfWeek": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "gapPolicy": "skip",
+        "foldPolicy": "first"
+      },
+      "capabilities": [
+        "documentation.read",
+        "source.read"
+      ],
+      "dependsOn": [],
+      "execution": {
+        "provider": "native",
+        "timeoutSeconds": 600,
+        "leaseSecondsMax": 600,
+        "maxConcurrent": 1,
+        "resources": {
+          "cpuMillis": 1000,
+          "memoryMiB": 512,
+          "diskMiB": 1024,
+          "outputKiB": 128,
+          "networkPolicy": "deny_by_default"
+        }
+      },
+      "recovery": {
+        "missedRuns": "coalesce",
+        "maxCatchUp": 1,
+        "maxAttempts": 3
+      },
+      "receiptRequired": true,
+      "acceptanceIds": [
+        "A12",
+        "A20"
+      ]
+    },
+    {
+      "id": "aetherion.research",
+      "label": "Aetherion",
+      "schema": "aift.schedule.v1",
+      "revision": 1,
+      "enabled": false,
+      "ownerModule": "aetherion",
+      "scope": "cognitive",
+      "risk": "read_only",
+      "handler": "aift.research.evaluate",
+      "trigger": {
+        "type": "calendar",
+        "timezone": "America/Los_Angeles",
+        "localTime": "09:00",
+        "daysOfWeek": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "gapPolicy": "skip",
+        "foldPolicy": "first"
+      },
+      "capabilities": [
+        "inference.native",
+        "knowledge.read"
+      ],
+      "dependsOn": [],
+      "execution": {
+        "provider": "native",
+        "timeoutSeconds": 600,
+        "leaseSecondsMax": 600,
+        "maxConcurrent": 1,
+        "resources": {
+          "cpuMillis": 1000,
+          "memoryMiB": 512,
+          "diskMiB": 1024,
+          "outputKiB": 128,
+          "networkPolicy": "deny_by_default"
+        }
+      },
+      "recovery": {
+        "missedRuns": "coalesce",
+        "maxCatchUp": 1,
+        "maxAttempts": 3
+      },
+      "receiptRequired": true,
+      "acceptanceIds": [
+        "A18",
+        "A19"
+      ]
+    }
+  ]
+}
