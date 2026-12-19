@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/nativerepo"
 )
 
 const maxBodyBytes = 64 << 10
@@ -19,6 +21,9 @@ const maxBodyBytes = 64 << 10
 // HTTPOptions configures the lease interface.
 type HTTPOptions struct {
 	Version string
+	// Repos is the operator-registered repository allowlist used by the
+	// native repository MCP tools. Nil disables those tools.
+	Repos *nativerepo.Registry
 	// OAuthAuthorizationServers, when set, are advertised through RFC 9728
 	// protected-resource metadata so OAuth-capable MCP clients can discover
 	// where to obtain a credential. Access tokens are still verified only
@@ -87,8 +92,9 @@ func mapError(err error) apiError {
 }
 
 type server struct {
-	s   *Store
-	opt HTTPOptions
+	s     *Store
+	opt   HTTPOptions
+	repos *nativerepo.Registry
 }
 
 // NewHTTPHandler returns the ULP-002 lease interface.
@@ -96,7 +102,7 @@ func NewHTTPHandler(s *Store, opt HTTPOptions) http.Handler {
 	if opt.Version == "" {
 		opt.Version = "0.2.0"
 	}
-	sv := &server{s: s, opt: opt}
+	sv := &server{s: s, opt: opt, repos: opt.Repos}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]any{"ok": true}) })
 	mux.HandleFunc("GET /.well-known/aift-ulp", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, sv.discovery()) })
@@ -555,6 +561,21 @@ func (sv *server) call(principal, tool string, a map[string]any) (any, error) {
 			return nil, err
 		}
 		return map[string]any{"acceptance": ac, "receipt": rc}, nil
+	case "ulp_repository_prepare_candidate":
+		if sv.repos == nil {
+			return nil, ErrNotFound
+		}
+		return sv.repositoryPrepare(principal, a)
+	case "ulp_repository_execute":
+		if sv.repos == nil {
+			return nil, ErrNotFound
+		}
+		return sv.repositoryExecute(principal, a)
+	case "ulp_repository_readback":
+		if sv.repos == nil {
+			return nil, ErrNotFound
+		}
+		return sv.repositoryReadback(principal, a)
 	}
 	return nil, ErrNotFound
 }
@@ -607,6 +628,22 @@ func mcpTools() []map[string]any {
 		t("ulp_acceptance_record", "Record an independent verdict on another principal's evidence.", obj(map[string]any{"evidenceId": pStr, "verdict": map[string]any{"type": "string", "enum": []string{"accept", "reject"}}, "note": pStr}, "evidenceId", "verdict"), false),
 		t("ulp_receipt_verify", "Verify an issuer-signed ULP-002 receipt.", obj(map[string]any{"receipt": map[string]any{"type": "object"}}, "receipt"), true),
 		t("ulp_index", "Read the Universal Living Index projection of delegations, leases, evidence and acceptances.", obj(map[string]any{}), true),
+		t("ulp_repository_prepare_candidate", "Prepare a candidate commit at the exact base revision under an active lease. Writes only a detached worktree; the target ref is not touched.",
+			obj(map[string]any{
+				"repo": pStr, "baseRevision": pStr, "candidateBranch": pStr, "message": pStr,
+				"files":   map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}},
+				"leaseId": pStr, "fencing": pInt, "scope": pStr,
+			}, "repo", "baseRevision", "candidateBranch", "files", "message", "leaseId", "fencing", "scope"), false),
+		t("ulp_repository_execute", "Publish a prepared candidate with a compare-and-swap push. A moved target aborts; nothing is forced.",
+			obj(map[string]any{
+				"repo": pStr, "targetBranch": pStr, "baseRevision": pStr, "candidateCommit": pStr,
+				"leaseId": pStr, "fencing": pInt, "scope": pStr,
+			}, "repo", "targetBranch", "baseRevision", "candidateCommit", "leaseId", "fencing", "scope"), false),
+		t("ulp_repository_readback", "Verify the remote target ref against the expected commit under the lease.",
+			obj(map[string]any{
+				"repo": pStr, "targetBranch": pStr, "expectedCommit": pStr, "baseRevision": pStr,
+				"leaseId": pStr, "fencing": pInt, "scope": pStr,
+			}, "repo", "targetBranch", "expectedCommit", "baseRevision", "leaseId", "fencing", "scope"), true),
 	}
 }
 

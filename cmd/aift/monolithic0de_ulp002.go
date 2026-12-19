@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/monolithic0de"
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/nativerepo"
 )
 
 func splitList(v string) []string {
@@ -269,6 +270,17 @@ func m0Serve(s *monolithic0de.Store, flags map[string]string) error {
 	opts := monolithic0de.HTTPOptions{Version: monolithic0deVersion, PublicBaseURL: strings.TrimRight(flags["--public-base-url"], "/"),
 		OAuthAuthorizationServers: splitList(flags["--oauth-authorization-server"]),
 		EnableOAuth:               flags["--oauth"] == "true", AllowLoopbackCIMD: flags["--oauth-allow-loopback-cimd"] == "true"}
+	if rf := flags["--repo-registry"]; rf != "" {
+		raw, err := os.ReadFile(rf)
+		if err != nil {
+			return fmt.Errorf("read repository registry: %w", err)
+		}
+		reg, err := nativerepo.LoadRegistry(string(raw))
+		if err != nil {
+			return err
+		}
+		opts.Repos = reg
+	}
 	if opts.EnableOAuth || opts.AllowLoopbackCIMD {
 		if opts.PublicBaseURL == "" {
 			return errors.New("--oauth requires --public-base-url (the issuer and resource URL)")

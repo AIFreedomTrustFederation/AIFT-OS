@@ -32,18 +32,37 @@
     "stale-holder and stale-fencing rejection",
     "hash-chained audit",
     "fail-closed mutation boundary",
-    "worker attempt leases as children of ULP engineering leases (240s cap, parent remaining/parent fencing/revision gating)"
+    "worker attempt leases as children of ULP engineering leases (240s cap, parent remaining/parent fencing/revision gating)",
+    "native OAuth 2.1 authorization server for enrolled agent principals (PKCE S256, refresh rotation, RFC 7009 revocation, issuer-keyed receipts)",
+    "standing revocable delegations with hierarchical scopes, operation binding, parent/child depth and lifetime caps",
+    "MCP Streamable HTTP tools for discovery, identity, delegations, lease acquire/renew/release/revoke, transaction authorization, evidence, independent acceptance, receipts and the Living Index",
+    "lease-bound native repository candidate prepare, conditional-push execute and exact-head readback (operator-registered repo allowlist; GitHub/HTTPS remotes refused unless registered)",
+    "Python native SDK (discovery, DCR, authorization code + PKCE, MCP calls, lease lifecycle, receipt verification)"
   ],
-  "docs": ["docs/monolithic0de-ulpl001.md"],
+  "docs": [
+    "docs/monolithic0de-ulpl001.md",
+    "docs/ULP-002-OAUTH-AS.md",
+    "docs/ULP-002-STANDING-DELEGATION.md",
+    "docs/HFS-10-native-mcp-execution.md"
+  ],
   "healthChecks": [
     "aift monolithic0de status",
-    "aift monolithic0de audit --limit 1"
+    "aift monolithic0de audit --limit 1",
+    "go test ./internal/monolithic0de/... ./internal/nativerepo/... ./tests/ulp002/...",
+    "python3 tests/hfs10/e2e.py --aift <built-aift>"
   ],
   "migrationLevel": "additive",
   "evidence": [
     "internal/monolithic0de/monolithic0de.go",
     "internal/monolithic0de/monolithic0de_test.go (12/12 pass)",
     "cmd/aift/monolithic0de.go",
-    "CLI smoke: acquire/check/renew/release/reaquire/recover/audit/expiry/corrupt-store fail-closed"
+    "CLI smoke: acquire/check/renew/release/reaquire/recover/audit/expiry/corrupt-store fail-closed",
+    "internal/monolithic0de/ulp002.go, ulp002_http.go, oauth.go, oauth_http.go (ULP-002 delegation/OAuth/MCP surface)",
+    "internal/nativerepo/nativerepo.go + nativerepo_test.go (3/3 pass: prepare/execute/readback, target-move abort without force, unsafe/secret rejection)",
+    "internal/monolithic0de/ulp002_repo.go + tests/ulp002/repo_mcp_test.go (lease binding, stale fencing, scope binding, undelegated op, concurrent acquisition, revocation)",
+    "tests/ulp002/acceptance_test.go (17 MCP tools; full real-server matrix including restart, expiry/partition, interruption, corrupt store)",
+    "sdk/python/aift_ulp (stdlib-only Python SDK)",
+    "tests/hfs10/e2e.py + agent.py (local end-to-end: DCR/PKCE OAuth, 600s lease, prepare/conditional execute/readback, evidence receipt verification, independent acceptance, revocation negative)",
+    "Last E2E: LOCAL_END_TO_END_ACCEPTED; candidate 47c4e4e2c27e8e551fdc92a2541bad94aea5c892 on a local bare remote; independent acceptance by fixture:verifier"
   ]
 }

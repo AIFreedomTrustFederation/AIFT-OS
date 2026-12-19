@@ -36,16 +36,17 @@ const (
 )
 
 type harness struct {
-	t      *testing.T
-	bin    string
-	dir    string
-	clock  string
-	offset int64
-	addr   string
-	cmd    *exec.Cmd
-	logs   *bytes.Buffer
-	secret []string // values that must never appear in any response
-	oauth  bool     // start the node with its native OAuth authorization server
+	t            *testing.T
+	bin          string
+	dir          string
+	clock        string
+	offset       int64
+	addr         string
+	cmd          *exec.Cmd
+	logs         *bytes.Buffer
+	secret       []string // values that must never appear in any response
+	oauth        bool     // start the node with its native OAuth authorization server
+	repoRegistry string   // optional --repo-registry JSON file for native repository tools
 
 	lastErrOutput string
 }
@@ -153,6 +154,9 @@ func (h *harness) start() {
 	}
 	h.logs = &bytes.Buffer{}
 	args := []string{"monolithic0de", "serve", "--addr", h.addr}
+	if h.repoRegistry != "" {
+		args = append(args, "--repo-registry", h.repoRegistry)
+	}
 	if h.oauth {
 		// Loopback issuer + loopback CIMD are accepted only for local emulation.
 		args = append(args, "--oauth", "--public-base-url", "http://"+h.addr, "--oauth-allow-loopback-cimd")
@@ -211,7 +215,11 @@ func (h *harness) enrollBearer(id string) *client {
 }
 
 func (h *harness) delegate(id string, ops ...string) string {
-	m := h.cli("delegation", "grant", "--principal", id, "--scope", hfsRepoScope, "--ops", strings.Join(ops, ","), "--by", "founder:acceptance-operator", "--authority", "ULP-002 acceptance fixture")
+	return h.delegateScope(id, hfsRepoScope, ops...)
+}
+
+func (h *harness) delegateScope(id, scope string, ops ...string) string {
+	m := h.cli("delegation", "grant", "--principal", id, "--scope", scope, "--ops", strings.Join(ops, ","), "--by", "founder:acceptance-operator", "--authority", "ULP-002 acceptance fixture")
 	return m["delegation"].(map[string]any)["id"].(string)
 }
 
@@ -489,8 +497,18 @@ func TestULP002AcceptanceRealServer(t *testing.T) {
 			t.Fatalf("initialize %s", r.raw)
 		}
 		r = rpc(mcpc, "tools/list", map[string]any{})
-		if n := len(r.body["result"].(map[string]any)["tools"].([]any)); n != 14 {
+		tools := r.body["result"].(map[string]any)["tools"].([]any)
+		if n := len(tools); n != 17 {
 			t.Fatalf("tools %d", n)
+		}
+		names := map[string]bool{}
+		for _, x := range tools {
+			names[x.(map[string]any)["name"].(string)] = true
+		}
+		for _, want := range []string{"ulp_repository_prepare_candidate", "ulp_repository_execute", "ulp_repository_readback"} {
+			if !names[want] {
+				t.Fatalf("missing tool %s", want)
+			}
 		}
 		r = rpc(mcpc, "tools/call", map[string]any{"name": "ulp_lease_acquire", "arguments": map[string]any{"scope": hfsRepoScope + "/branch:mcp-fixture", "revision": hfsRevision, "operations": []string{"test"}, "executing": true}})
 		res := r.body["result"].(map[string]any)
