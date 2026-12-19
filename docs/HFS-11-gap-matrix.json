@@ -1,0 +1,1159 @@
+{
+  "schema": "aift.federation.hfs11.gap-matrix.v1",
+  "directive": "HFS-11 \u2014 Universal Federation Sovereignty and Engineering Convergence",
+  "generated_at_utc": "2026-12-19T16:55:00Z",
+  "source": {
+    "census": "Founder authenticated GitHub organization census (25 repositories)",
+    "verification": "Default-branch heads resolved via authenticated GitHub API; cited PR heads/bases fetched via gh. This is a census/PR-level matrix, not an exhaustive source-level audit of all 25 repositories.",
+    "not_a_registry": "This matrix is a reconciliation projection, not a replacement for the generated AIFT-OS Living Genome registry."
+  },
+  "repositories": [
+    {
+      "name": ".github",
+      "full_name": "AIFreedomTrustFederation/.github",
+      "private": false,
+      "default_branch": "main",
+      "head": "94bf1c446588f4e4e4282829b449868584c5a3e3",
+      "engineering_focus": "Organization-wide engineering policies",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "AI-Freedom-Trust",
+      "full_name": "AIFreedomTrustFederation/AI-Freedom-Trust",
+      "private": false,
+      "default_branch": "main",
+      "head": "b72e3169f7856a45c2f8fe20b546be31894bd158",
+      "engineering_focus": "Foundational doctrine and specifications",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "AIFT-Forge",
+      "full_name": "AIFreedomTrustFederation/AIFT-Forge",
+      "private": false,
+      "default_branch": "main",
+      "head": "a31fd6bd24dfe3a6270cd4589fd81aa4c024e4b9",
+      "engineering_focus": "Native development and connector tooling",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "AIFT-Genesis",
+      "full_name": "AIFreedomTrustFederation/AIFT-Genesis",
+      "private": false,
+      "default_branch": "main",
+      "head": "722394d88ffec7a815ede64fb3f7ecb4f2902641",
+      "engineering_focus": "Universal contracts and Living Genome",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "AIFT-OS",
+      "full_name": "AIFreedomTrustFederation/AIFT-OS",
+      "private": false,
+      "default_branch": "main",
+      "head": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+      "engineering_focus": "Operating system, native authority, scheduling",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "AIFT-Runtime",
+      "full_name": "AIFreedomTrustFederation/AIFT-Runtime",
+      "private": false,
+      "default_branch": "main",
+      "head": "4ca70fa89fc11b65ff6b2fa6e060ff170bf37052",
+      "engineering_focus": "Distributed compute and execution",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "AIFT-Skills",
+      "full_name": "AIFreedomTrustFederation/AIFT-Skills",
+      "private": false,
+      "default_branch": "main",
+      "head": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+      "engineering_focus": "Portable agent capabilities",
+      "registry_entry": "missing_public",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "Aether_Coin_biozonecurrency",
+      "full_name": "AIFreedomTrustFederation/Aether_Coin_biozonecurrency",
+      "private": false,
+      "default_branch": "main",
+      "head": "b0ec4082d4c9efb41d2b572ca483d0de228722fc",
+      "engineering_focus": "CircleUnchain and monetary infrastructure",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "AetherianGovernance",
+      "full_name": "AIFreedomTrustFederation/AetherianGovernance",
+      "private": false,
+      "default_branch": "main",
+      "head": "d421c665befccbbe047591fadaf98333ec7ae338",
+      "engineering_focus": "Governance and decision protocols",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "BookSmith-Federation-OS",
+      "full_name": "AIFreedomTrustFederation/BookSmith-Federation-OS",
+      "private": false,
+      "default_branch": "main",
+      "head": "ff74d2c6a7df893b16c32f6fa192551e0bfd9817",
+      "engineering_focus": "Publishing infrastructure",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "OpenMontage",
+      "full_name": "AIFreedomTrustFederation/OpenMontage",
+      "private": false,
+      "default_branch": "main",
+      "head": "e8fd2ee70fb6c0bb563cc37365178c30d0e3b9eb",
+      "engineering_focus": "Multimedia creation",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "TheMindofAll",
+      "full_name": "AIFreedomTrustFederation/TheMindofAll",
+      "private": false,
+      "default_branch": "main",
+      "head": "c4d3aec7d254b8d8f418bbf6e79b6d6e3266606a",
+      "engineering_focus": "Collective intelligence integration",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "VPS",
+      "full_name": "AIFreedomTrustFederation/VPS",
+      "private": false,
+      "default_branch": "main",
+      "head": "13e22918d53af28c4713900d91f88b5c38d4ed4c",
+      "engineering_focus": "Sovereign Cloud, hosting and Mail",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "aifreedomtrustfederation.github.io",
+      "full_name": "AIFreedomTrustFederation/aifreedomtrustfederation.github.io",
+      "private": false,
+      "default_branch": "main",
+      "head": "b0916eba92582bec56f4e56354eec44256fc5217",
+      "engineering_focus": "Public documentation and hosting",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "biozone-harmony-boost",
+      "full_name": "AIFreedomTrustFederation/biozone-harmony-boost",
+      "private": false,
+      "default_branch": "main",
+      "head": "cb1e377c3bf52da7cbb4a958a8189d6ede0db38b",
+      "engineering_focus": "Biozoe ecosystem",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "booksmith-ai",
+      "full_name": "AIFreedomTrustFederation/booksmith-ai",
+      "private": false,
+      "default_branch": "main",
+      "head": "74c0307340b16d540c5472872d401da2209a025d",
+      "engineering_focus": "AI-assisted writing and publication",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "capital-city-provisions",
+      "full_name": "AIFreedomTrustFederation/capital-city-provisions",
+      "private": false,
+      "default_branch": "main",
+      "head": "67795050d2eb70b9d715670c0e0ffec99e8de190",
+      "engineering_focus": "Enterprise application integration",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "chktex",
+      "full_name": "AIFreedomTrustFederation/chktex",
+      "private": false,
+      "default_branch": "master",
+      "head": "0b3476600c9bb4a5570852ed92550765bf3103b5",
+      "engineering_focus": "LaTeX validation",
+      "registry_entry": "present",
+      "notes": "Forked/external tooling history retained, not an active AIFT product."
+    },
+    {
+      "name": "mobox",
+      "full_name": "AIFreedomTrustFederation/mobox",
+      "private": false,
+      "default_branch": "main",
+      "head": "6215aa525bcad157a598f3ef7a2f51336035a3a3",
+      "engineering_focus": "Android execution compatibility",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "www.aifreedomtrust.com",
+      "full_name": "AIFreedomTrustFederation/www.aifreedomtrust.com",
+      "private": false,
+      "default_branch": "main",
+      "head": "6e6f48685d38983e5873734a2bb358e98ec571af",
+      "engineering_focus": "Public portals, identity and UXI",
+      "registry_entry": "present",
+      "notes": "Public census repository."
+    },
+    {
+      "name": "AIFT-Sovereign-Server-Archive",
+      "full_name": "AIFreedomTrustFederation/AIFT-Sovereign-Server-Archive",
+      "private": true,
+      "default_branch": "snapshots/node-e7f2507db7754dca",
+      "head": "1627f2c1481b9cd44ba8a048e1688268854431e1",
+      "engineering_focus": "Infrastructure recovery and migration",
+      "registry_entry": "missing_private",
+      "notes": "Private repository; details retained in authorized private evidence storage."
+    },
+    {
+      "name": "Aetherion-Vision",
+      "full_name": "AIFreedomTrustFederation/Aetherion-Vision",
+      "private": true,
+      "default_branch": "main",
+      "head": "20e68fba858a1113779fa29dff8b08d42543a5de",
+      "engineering_focus": "Native intelligence and inference",
+      "registry_entry": "missing_private",
+      "notes": "Private repository; details retained in authorized private evidence storage."
+    },
+    {
+      "name": "c-848263",
+      "full_name": "AIFreedomTrustFederation/c-848263",
+      "private": true,
+      "default_branch": "main",
+      "head": "4a6d232b6de632e290da67e0de4a8775a5e36f48",
+      "engineering_focus": "Mysterion Cortex, DreamWeaver, ALO'ha",
+      "registry_entry": "missing_private",
+      "notes": "Private repository; details retained in authorized private evidence storage."
+    },
+    {
+      "name": "repo-brainstorm-backend-forge",
+      "full_name": "AIFreedomTrustFederation/repo-brainstorm-backend-forge",
+      "private": true,
+      "default_branch": "main",
+      "head": "29624492a7164ef4bb4a914544472e3a8284d99a",
+      "engineering_focus": "Backend generation and development",
+      "registry_entry": "missing_private",
+      "notes": "Private repository; details retained in authorized private evidence storage."
+    },
+    {
+      "name": "tastycutz",
+      "full_name": "AIFreedomTrustFederation/tastycutz",
+      "private": true,
+      "default_branch": "main",
+      "head": "d4b9aafc23c02b45692083a60efd2a03947087e5",
+      "engineering_focus": "Commercial application integration",
+      "registry_entry": "missing_private",
+      "notes": "Private repository; details retained in authorized private evidence storage."
+    }
+  ],
+  "registry_reconciliation": {
+    "registry_schema": "aift-federation-registry/2-public",
+    "registry_entries": 23,
+    "public_entries": 19,
+    "redacted_private_entries": 4,
+    "census_public": 20,
+    "census_private": 5,
+    "missing_public": [
+      "AIFT-Skills"
+    ],
+    "missing_private": [
+      "tastycutz"
+    ],
+    "note": "The registry is a generated 2026-12-07 projection and is stale/incomplete relative to the 2026-12-19 census. The matrix records current heads and gaps; regeneration must use the owner's AIFT-OS builder with the new evidence and the two missing entries. Do not hand-edit the generated registry.",
+    "stale_examples": [
+      {
+        "repository": "AIFT-OS",
+        "registry_head": "e58b0bab8a1a237f8f4bdf1222c2e79339a203ad",
+        "current_head": "8d00187bec3e2e0a52062695b6e550fb28efc3a4"
+      },
+      {
+        "repository": "VPS",
+        "registry_head": "ebc2ff6654a8c9c662bb40aafb264bc622b12ff2",
+        "current_head": "13e22918d53af28c4713900d91f88b5c38d4ed4c"
+      },
+      {
+        "repository": "www.aifreedomtrust.com",
+        "registry_head": "48a1ee6fdd1d6823747770e3936745a3d347a405",
+        "current_head": "6e6f48685d38983e5873734a2bb358e98ec571af"
+      },
+      {
+        "repository": "AIFT-Genesis",
+        "registry_head": "78f36a238a454138821a847b80c14011d6cd110a",
+        "current_head": "722394d88ffec7a815ede64fb3f7ecb4f2902641"
+      }
+    ]
+  },
+  "aift_os_pr_reconciliation": {
+    "branch_graph": {
+      "v58_base": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+      "main_head": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+      "local_hfs104_branch": {
+        "name": "feat/hfs10-native-mcp",
+        "head": "9a72593",
+        "contains": [
+          "24e750c",
+          "84ce1df",
+          "965ec12",
+          "381f398",
+          "167a7e0",
+          "9a72593"
+        ],
+        "note": "includes PR #243/#244 heads plus HFS-10.2/10.4; not a PR"
+      },
+      "ulp_stack": [
+        {
+          "pr": 243,
+          "head": "24e750c1150ffa0da6bec81d91662bb219ed801c",
+          "base": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+          "draft": false
+        },
+        {
+          "pr": 244,
+          "head": "84ce1df92df73c1b26e868f1dd9bbcb2c0d2add1",
+          "base": "24e750c1150ffa0da6bec81d91662bb219ed801c",
+          "draft": true
+        }
+      ],
+      "holographic_stack": [
+        {
+          "pr": 245,
+          "head": "d8ab360a3db3b44d2aad9ceca37f0d13c99a2ee7",
+          "base": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+          "draft": false
+        },
+        {
+          "pr": 246,
+          "head": "8f0958eeedfb7071687f906938396d87c78c7f94",
+          "base": "d8ab360a3db3b44d2aad9ceca37f0d13c99a2ee7",
+          "draft": false
+        },
+        {
+          "pr": 247,
+          "head": "5c4ab647fc731a9c26cababc4e19d392599d84ac",
+          "base": "8f0958eeedfb7071687f906938396d87c78c7f94",
+          "draft": false
+        }
+      ],
+      "scheduler_stack": [
+        {
+          "pr": 249,
+          "head": "ea1e145c296e59a7007bcc084894212b0f72a990",
+          "base": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+          "draft": false
+        },
+        {
+          "pr": 251,
+          "head": "dd3232dd25b6534253238a28d4c4b73e92cf5273",
+          "base": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+          "draft": false
+        },
+        {
+          "pr": 253,
+          "head": "f4d4b73fc343f486531709d21e3542be4a71efbc",
+          "base": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+          "draft": false
+        }
+      ],
+      "remediation": {
+        "pr": 252,
+        "head": "e748ad1c5e0db94040f5d0e597c48e582208a1be",
+        "base": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+        "draft": true
+      }
+    },
+    "convergence": "The open AIFT-OS stack is not a single linear branch: #243/#244 and #251/#253 are based on v58/main, #245-#247 are stacked on v58, #249 is based on main, and #252 is a draft remediation on main. #252's PR body cites V13/24e750c but the current base is main 8d00187. The local HFS-10.4 branch contains #243/#244 plus 381f398/167a7e0/9a72593, so it is ahead of the PR heads but still not a merged integration. Next increment: one integration branch from the owner-selected base, rebase/verify each stack, run the full matrix, and gate merges; do not merge parallel PRs without owner authorization."
+  },
+  "execution_evidence": {
+    "record_id": "HFS-10.4-REAL-VPS-20261219",
+    "status": "REAL_REPO_EXECUTION_ACCEPTED_LOCAL / PRODUCTION_NOT_AUTHORIZED",
+    "as": {
+      "binary": "/tmp/aift-hfs10-bin-new",
+      "build_source": "381f398 + dirty tree, now committed as 9a72593",
+      "store": "/opt/data/aift/hfs10-e2e-20261219e/store",
+      "registry": "/opt/data/aift/hfs10-real/repos.json"
+    },
+    "registry_entry": {
+      "repository": "AIFreedomTrustFederation/VPS",
+      "worktree": "/opt/data/aift/hfs10-real/vps-worktree",
+      "remote": "/opt/data/aift/hfs10-real/vps-remote.git",
+      "default_branch": "main"
+    },
+    "lease": {
+      "id": "f989044acbad863b200315cc0ca5a97e",
+      "fencing": 3,
+      "ttl_seconds": 600,
+      "scope": "repo:AIFreedomTrustFederation/VPS",
+      "base_revision": "b21a38757825ca7cd57c5c03c2a8e95b9cc90e3e",
+      "delegation": "dlg-24693babc9c207da",
+      "expires_at": "2026-12-19T16:54:47Z"
+    },
+    "session": {
+      "id": "lse-62b01f480eff93f5",
+      "deadline": "2026-12-19T18:44:47Z",
+      "state_after": "ended"
+    },
+    "prepare": {
+      "candidate_commit": "39b947e984fa3fc57ebd7a79127764988f0a12c1",
+      "tree": "be350acb2d1c182aa5f2f9c2e518b05e65b3f0b8",
+      "digest": "sha256:5129910e68b0e0256d813878e17c1cf25c7d5c342b6631ab7c97f32c07ec6e1a",
+      "parent": "b21a38757825ca7cd57c5c03c2a8e95b9cc90e3e",
+      "files": [
+        "docs/hfs11-authority-reconciliation.md"
+      ],
+      "authorization_audit_seq": 85
+    },
+    "execute": {
+      "state": "committed",
+      "commit": "39b947e984fa3fc57ebd7a79127764988f0a12c1",
+      "remote": "/opt/data/aift/hfs10-real/vps-remote.git",
+      "branch": "hfs104/real-execution",
+      "timestamp": "2026-12-19T16:49:36Z"
+    },
+    "readback": {
+      "expected_commit": "39b947e984fa3fc57ebd7a79127764988f0a12c1",
+      "matches": true,
+      "audit_seq": 87,
+      "readback_at": "2026-12-19T16:49:36Z"
+    },
+    "evidence": {
+      "id": "evd-1e3d6a962d3b4a88",
+      "audit_seq": 86,
+      "digest": "sha256:5129910e68b0e0256d813878e17c1cf25c7d5c342b6631ab7c97f32c07ec6e1a",
+      "matches_candidate": true
+    },
+    "receipt_verify": {
+      "valid": true,
+      "issuer": "ed25519",
+      "subject": "evd-1e3d6a962d3b4a88"
+    },
+    "session_end": {
+      "lease_state": "released",
+      "release_receipt_audit_seq": 87,
+      "release_receipt_hash": "9d20744d2d57eb27f0595e4bd5f7813b6d5c46ac283e127a56624d0bc0b650e5"
+    },
+    "schema_fix": "The successful call used the AS schema repo/baseRevision/candidateBranch/files/message/leaseId/fencing/scope. The earlier repeated invalid_request used repository instead of repo and omitted files/fencing.",
+    "non_claims": [
+      "Not a merge, deploy, Pages/Cloudflare change, DNS/TLS change, or production commissioning.",
+      "The AS binary is a temporary process; permanent infrastructure remains a separate gate.",
+      "No consumer broker/Cortex/Mail execution was performed in this slice."
+    ]
+  },
+  "platforms": [
+    {
+      "name": "DreamWeaver",
+      "external_equivalent": "Zapier, Make, n8n",
+      "status": "proposed/native foundation; not commissioned"
+    },
+    {
+      "name": "Monolithic0de",
+      "external_equivalent": "AI coding agents and engineering orchestration",
+      "status": "implemented candidate; not commissioned"
+    },
+    {
+      "name": "AIFT Forge",
+      "external_equivalent": "GitHub, GitLab, CI/CD",
+      "status": "partial; not commissioned"
+    },
+    {
+      "name": "Sovereign Cloud",
+      "external_equivalent": "AWS, Azure, Google Cloud",
+      "status": "partial; not commissioned"
+    },
+    {
+      "name": "Aetherion",
+      "external_equivalent": "AI inference and model platforms",
+      "status": "partial; not commissioned"
+    },
+    {
+      "name": "Mysterion Cortex",
+      "external_equivalent": "AI assistants and collaborative workspaces",
+      "status": "partial; not commissioned"
+    },
+    {
+      "name": "Federation Identity Center",
+      "external_equivalent": "Auth0, Keycloak-style identity",
+      "status": "proposed; not commissioned"
+    },
+    {
+      "name": "Federation Nervous System",
+      "external_equivalent": "Event buses and messaging infrastructure",
+      "status": "partial/open PRs; not commissioned"
+    },
+    {
+      "name": "Federation Mail",
+      "external_equivalent": "Gmail, Outlook",
+      "status": "partial/open PRs; not commissioned"
+    },
+    {
+      "name": "BookSmith",
+      "external_equivalent": "Google Docs, publishing platforms",
+      "status": "partial; not commissioned"
+    },
+    {
+      "name": "OpenMontage",
+      "external_equivalent": "Multimedia production platforms",
+      "status": "partial; not commissioned"
+    },
+    {
+      "name": "ALIA",
+      "external_equivalent": "Monitoring and observability platforms",
+      "status": "proposed; not commissioned"
+    },
+    {
+      "name": "Living Genome",
+      "external_equivalent": "Software catalogs and knowledge graphs",
+      "status": "generated registry + open PR; not fully reconciled"
+    },
+    {
+      "name": "Federation Artifact Gateway",
+      "external_equivalent": "Package and artifact registries",
+      "status": "proposed; not commissioned"
+    },
+    {
+      "name": "Federation Vault",
+      "external_equivalent": "Secrets and key management",
+      "status": "proposed; not commissioned"
+    },
+    {
+      "name": "Federation Mesh",
+      "external_equivalent": "Private networking and tunnels",
+      "status": "proposed; not commissioned"
+    },
+    {
+      "name": "Federation Archive",
+      "external_equivalent": "Distributed backup and disaster recovery",
+      "status": "proposed; not commissioned"
+    },
+    {
+      "name": "Federation Exchange",
+      "external_equivalent": "Application and skill distribution",
+      "status": "proposed; not commissioned"
+    },
+    {
+      "name": "CircleUnchain",
+      "external_equivalent": "Distributed provenance and ledger systems",
+      "status": "research-only draft; not commissioned"
+    },
+    {
+      "name": "Biozoe",
+      "external_equivalent": "Monetary and economic infrastructure",
+      "status": "research-only; not commissioned"
+    }
+  ],
+  "next_increments": [
+    {
+      "order": 1,
+      "title": "Freeze/reconcile the AIFT-OS candidate stack",
+      "detail": "Create one integration branch from the owner-selected base; rebase/verify #243/#244, #245-#247, #249/#251/#253, #252 and the HFS-10.4 branch 9a72593; run the full positive/negative matrix; gate merges.",
+      "dependency": "authority convergence"
+    },
+    {
+      "order": 2,
+      "title": "Consume the real VPS lease execution through broker/Cortex/Mail",
+      "detail": "Use the real AS/real VPS registry with the consumer delegations; exercise deploy:publish/vps, deploy:cortex/vps, mail:send/vps with fresh tokens; fix scope/rotation/receipt issues; produce receipts.",
+      "dependency": "authority convergence"
+    },
+    {
+      "order": 3,
+      "title": "Native nervous system integrated acceptance",
+      "detail": "Rebase #245/#246/#247, run offline multi-node acceptance, then online transport/revocation/partition/failover with exact-head receipts.",
+      "dependency": "native authority + transport primitives"
+    },
+    {
+      "order": 4,
+      "title": "Scheduler/worker handler and ULP-BRIDGE-001/002",
+      "detail": "Implement one real bounded DREAM-001 handler with durable occurrence, authenticated intake, 600s lease, repository execution/receipt, independent acceptance; add the five intelligence handlers in dependency order.",
+      "dependency": "nervous system + authority"
+    },
+    {
+      "order": 5,
+      "title": "Deployment commissioning and permanent infrastructure",
+      "detail": "Reconcile #123/#126/#129 and VPS #74/#78/#81; implement supervision/fail-closed, exact-head receipts, rollback/backup/partition; owner deployment authorization; then production acceptance.",
+      "dependency": "authority + scheduler + hosting"
+    },
+    {
+      "order": 6,
+      "title": "Platform convergence and Living Genome regeneration",
+      "detail": "Forge #63/Skills #2, Genesis #22, BookSmith #47/#103, Cortex #46, Biozoe #56/#65; regenerate the 25-repo Living Genome projection; add missing/stale registry entries via the owner builder; dependency/SBOM audit.",
+      "dependency": "all P0/P1 implementations"
+    },
+    {
+      "order": 7,
+      "title": "Production authorization and independent acceptance",
+      "detail": "Owner-authorized deploy/DNS/TLS/Pages changes; permanent infrastructure; production acceptance; no claims before evidence.",
+      "dependency": "owner decisions + all implementation gates"
+    }
+  ],
+  "non_claims": [
+    "No production deployment, DNS/TLS/Pages change, or owner-authorized commissioning was performed.",
+    "The matrix is a census/PR-level audit projection, not an exhaustive source-level audit of all 25 repositories.",
+    "The real VPS repo execution is a candidate commit under a Monolithic0de lease; it is not a merge/deploy and not production commissioning.",
+    "No monetary issuance, liquidity, financial transaction, or external agent connection is claimed.",
+    "The AS and tunnel are temporary processes; permanent infrastructure remains a separate gate.",
+    "No secrets, tokens, private keys, or private repository contents are included."
+  ],
+  "gaps": [
+    {
+      "id": "HFS11-P0-001",
+      "title": "Universal native authority convergence",
+      "priority": "P0",
+      "owner_repositories": [
+        "AIFT-OS"
+      ],
+      "existing_prs": [
+        {
+          "number": 243,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "head": "24e750c1150ffa0da6bec81d91662bb219ed801c",
+          "base": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+          "head_branch": "feat/ulp002-standing-delegation",
+          "state": "OPEN",
+          "draft": false,
+          "title": "ULP-002 increment 1: authenticated standing delegation and native lease interface on ULP-001",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/243"
+        },
+        {
+          "number": 244,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "head": "84ce1df92df73c1b26e868f1dd9bbcb2c0d2add1",
+          "base": "24e750c1150ffa0da6bec81d91662bb219ed801c",
+          "head_branch": "feat/ulp002-oauth-as",
+          "state": "OPEN",
+          "draft": true,
+          "title": "ULP-002 increment 2: native OAuth AS as FUIP agent-principal lane (draft)",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/244"
+        },
+        {
+          "number": 252,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "head": "e748ad1c5e0db94040f5d0e597c48e582208a1be",
+          "base": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+          "head_branch": "remediation/atomic-authority-v14",
+          "state": "OPEN",
+          "draft": true,
+          "title": "V14 atomic authority remediation candidate (protected, not merged)",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/252"
+        }
+      ],
+      "exact_source_revisions": {
+        "AIFT-OS_main": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+        "PR243_head": "24e750c1150ffa0da6bec81d91662bb219ed801c",
+        "PR243_base": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+        "PR244_head": "84ce1df92df73c1b26e868f1dd9bbcb2c0d2add1",
+        "PR244_base": "24e750c1150ffa0da6bec81d91662bb219ed801c",
+        "PR252_head": "e748ad1c5e0db94040f5d0e597c48e582208a1be",
+        "PR252_base": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+        "local_hfs104_branch_head": "9a72593"
+      },
+      "current_evidence": "ULP-001/ULP-002 leases, delegations, OAuth AS, MCP and audit exist in candidates; PR #243 is open, #244 is a draft stacked on #243, and #252 is a draft V14 atomic-authority remediation based on main. The HFS-10.2/10.4 session durability and lease-bound repository execution work is committed locally as 9a72593 but not merged. No production deployment or independent acceptance of the authority lane.",
+      "missing_functionality": "Reconcile ULP-002, OAuth and atomic authority into one acceptance contract; resolve FUIP issuance, consent/Identity Center, external-agent enrollment, token rotation/three-segment scope interoperability, SDK installation, and the local/PUBLISHED distinction; make the candidate lane production-ready under one gate.",
+      "missing_integrations": "AIFT-OS authority <-> VPS broker/Cortex/Mail consumers; AIFT-Runtime workers; Aetherion reasoning; Mysterion Cortex; BookSmith; Federation Mail; Sovereign Cloud; Identity Center; Federation Mesh/Archive; external agent clients.",
+      "dependency_requirements": "Existing Go toolchain, MCP/OAuth/OIDC stack, nativerepo allowlist, registry/operator credentials, Cloudflare/public HTTPS if deployed; no new duplicate issuer.",
+      "security_requirements": "Exact-revision binding, 600s leases, fencing, revocation, authorized renewal, replay/idempotency, PKCE S256, independent state/verifier, token file 0600, store 0700, no production ULP002_ALLOW_NO_LEASE, separate acceptance principal.",
+      "acceptance_criteria": "Real public AS + real VPS execution with prepare/execute/readback, signed receipt, independent acceptance, revocation/expiry/stale/moved-target negatives, restart/durable session, and owner-authorized deployment; exact-head evidence; no fixture acceptance.",
+      "responsible_engineering_role": "AIFT-OS owner/authority engineer; independent verifier principal; owner for deployment/issuer ratification.",
+      "blockers": "FUIP issuer ratification, consent/Identity Center approval, owner deployment authorization, independent external-agent enrollment, production DNS/TLS/origin, and the need to rebase/integrate the open candidate stack.",
+      "commissioning_evidence": "Local E2E accepted; real VPS repo execution candidate 39b947e9 with evidence evd-1e3d6a962d3b4a88 and receipt verified; production commissioning evidence not achieved.",
+      "status": "partial / uncommissioned",
+      "next_increment": "Freeze and rebase #243/#244/#251/#252/#253 and the HFS-10.4 branch onto one integration branch; run the full negative/positive matrix; add the real VPS execution to the acceptance evidence; owner gate for merge/deploy."
+    },
+    {
+      "id": "HFS11-P0-002",
+      "title": "Native Federation nervous system",
+      "priority": "P0",
+      "owner_repositories": [
+        "AIFT-OS"
+      ],
+      "existing_prs": [
+        {
+          "number": 245,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "head": "d8ab360a3db3b44d2aad9ceca37f0d13c99a2ee7",
+          "base": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+          "head_branch": "feat/holographic-h0-reconciliation",
+          "state": "OPEN",
+          "draft": false,
+          "title": "Holographic Federation H0: reconciliation ledger and offline multi-node acceptance slice",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/245"
+        },
+        {
+          "number": 246,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "head": "8f0958eeedfb7071687f906938396d87c78c7f94",
+          "base": "d8ab360a3db3b44d2aad9ceca37f0d13c99a2ee7",
+          "head_branch": "feat/holographic-h2-transport-content",
+          "state": "OPEN",
+          "draft": false,
+          "title": "Holographic Federation H2: audience-bound transport content, aift transport dial, pinned node-local identities",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/246"
+        },
+        {
+          "number": 247,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "head": "5c4ab647fc731a9c26cababc4e19d392599d84ac",
+          "base": "8f0958eeedfb7071687f906938396d87c78c7f94",
+          "head_branch": "feat/holographic-h3-trust",
+          "state": "OPEN",
+          "draft": false,
+          "title": "Holographic Federation H3: signed introductions, rotation, revocation propagation, signed announcements, owner grants",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/247"
+        }
+      ],
+      "exact_source_revisions": {
+        "PR245_head": "d8ab360a3db3b44d2aad9ceca37f0d13c99a2ee7",
+        "PR245_base": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+        "PR246_head": "8f0958eeedfb7071687f906938396d87c78c7f94",
+        "PR246_base": "d8ab360a3db3b44d2aad9ceca37f0d13c99a2ee7",
+        "PR247_head": "5c4ab647fc731a9c26cababc4e19d392599d84ac",
+        "PR247_base": "8f0958eeedfb7071687f906938396d87c78c7f94",
+        "AIFT-OS_main": "8d00187bec3e2e0a52062695b6e550fb28efc3a4"
+      },
+      "current_evidence": "Holographic H0 reconciliation/offline multi-node acceptance (#245), H2 audience-bound transport/pinned node identities (#246), and H3 signed introductions/rotation/revocation/announcements/owner grants (#247) are open and stacked; no merged distributed acceptance.",
+      "missing_functionality": "Integrated signed node discovery, authenticated transport, content delivery, revocation propagation, peer introductions, network partition recovery and authorized distributed failover; production-scale multi-node/replication/partition/failover/split-brain tests.",
+      "missing_integrations": "AIFT-Runtime nodes, Aetherion inference, Mysterion Cortex, VPS host nodes, AIFT-OS scheduler, Federation Mesh, Archive/recovery, external transport adapters.",
+      "dependency_requirements": "Native transport/identity/announcement primitives; deterministic replay; key rotation/revocation; optional external adapters preserved as transitional; no duplicate bus.",
+      "security_requirements": "Signed announcements/identity, audience binding, authenticated transport, revocation propagation, replay protection, partition behavior, authorized failover, independent acceptance, resource bounds.",
+      "acceptance_criteria": "Offline multi-node slice plus online transport/revocation/failover with exact-head evidence, signed receipts, independent acceptance, partition/restart/stale-node negatives, and owner-authorized deployment.",
+      "responsible_engineering_role": "AIFT-OS nervous-system engineer; independent verifier; owner for deployment.",
+      "blockers": "No merged H0-H3 slice; production multi-node/failover authorization; real host/node inventory; independent acceptance.",
+      "commissioning_evidence": "Open PR candidates only; no distributed acceptance evidence yet.",
+      "status": "proposed / partial / uncommissioned",
+      "next_increment": "Merge/rebase H0-H3 into one integration branch, run the offline multi-node acceptance, then add online transport, revocation propagation, partition recovery and authorized failover with exact-head receipts."
+    },
+    {
+      "id": "HFS11-P0-003",
+      "title": "Native scheduling and autonomous engineering",
+      "priority": "P0",
+      "owner_repositories": [
+        "AIFT-OS"
+      ],
+      "existing_prs": [
+        {
+          "number": 249,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "head": "ea1e145c296e59a7007bcc084894212b0f72a990",
+          "base": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+          "head_branch": "auto/chatgpt/native-federation-scheduler-docs",
+          "state": "OPEN",
+          "draft": false,
+          "title": "Native Federation Scheduler: holographic scheduling directive and integration contract",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/249"
+        },
+        {
+          "number": 251,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "head": "dd3232dd25b6534253238a28d4c4b73e92cf5273",
+          "base": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+          "head_branch": "claude/native-scheduler-leased-occurrences",
+          "state": "OPEN",
+          "draft": false,
+          "title": "Native Federation scheduler: leased, fenced occurrences with independent acceptance",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/251"
+        },
+        {
+          "number": 253,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "head": "f4d4b73fc343f486531709d21e3542be4a71efbc",
+          "base": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+          "head_branch": "feat/aloha-001-reasoning-contracts",
+          "state": "OPEN",
+          "draft": false,
+          "title": "feat(aloha): ALOHA-001.1 reusable reasoning contracts (proposed, zero authority duplication)",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/253"
+        }
+      ],
+      "exact_source_revisions": {
+        "PR249_head": "ea1e145c296e59a7007bcc084894212b0f72a990",
+        "PR249_base": "4091519872a7f7a63def8ebe98d1ff50b5f1b48e",
+        "PR251_head": "dd3232dd25b6534253238a28d4c4b73e92cf5273",
+        "PR251_base": "4519406c7a97aaa0c52d81de8feb7d0dbb4e6a2a",
+        "PR253_head": "f4d4b73fc343f486531709d21e3542be4a71efbc",
+        "PR253_base": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+        "AIFT-OS_main": "8d00187bec3e2e0a52062695b6e550fb28efc3a4"
+      },
+      "current_evidence": "Native scheduler with durable occurrences, fenced leases and independent acceptance exists; PR #249 documents the holographic scheduling directive/integration contract, #251 adds leased/fenced occurrences, and #253 adds ALOHA-001.1 reusable reasoning contracts. Five intelligence profiles remain registered but disabled pending operational handlers.",
+      "missing_functionality": "Operational handlers for Mysterion, Hermes, Aetherion, BookSmith and ALIA; durable request intake, authenticated claims, idempotency, bounded retries, recovery, cancellation; integrate DreamWeaver with the native scheduler/worker contract; process ULP-BRIDGE-001/002 from ledger #82.",
+      "missing_integrations": "DreamWeaver/Cortex, Aetherion inference, AIFT-Runtime workers, VPS/Mail/BookSmith/ALIA, ULP-002 leases, Federation Nervous System events, Forge/Runtime build pipeline.",
+      "dependency_requirements": "Existing scheduler/worker contract, durable queue/occurrence store, lease/revocation enforcement, connector isolation, resource limits, idempotency/replay, optional external adapters.",
+      "security_requirements": "Authenticated intake, claims binding, idempotency, bounded retries, cancellation, lease/fencing/revocation, resource exhaustion/partition/temporal rollback negatives, no reasoning-as-authority.",
+      "acceptance_criteria": "One real bounded DREAM-001 handler end-to-end: intake -> durable occurrence -> atomic claim -> 600s lease -> prepare/execute/readback -> signed receipt -> independent acceptance; plus handler matrix, restart/duplicate/partition/expired-lease/revocation negatives.",
+      "responsible_engineering_role": "AIFT-OS scheduler/worker engineer; Aetherion/Alia/Myst erion handlers; independent verifier.",
+      "blockers": "No merged operational handler slice; ULP-BRIDGE-001/002 pickup/authorization; five profile handlers; production worker/runtime resources; owner deployment authorization.",
+      "commissioning_evidence": "Scheduler candidates and ULP-BRIDGE-001/002 coordination exist; no end-to-end handler execution or independent acceptance yet.",
+      "status": "partial / uncommissioned",
+      "next_increment": "Implement one real bounded DREAM-001 handler in the existing scheduler/worker contract, with durable occurrence, authenticated intake, 600s lease, repository execution/receipt, and independent acceptance; then add the remaining five handlers in dependency order."
+    },
+    {
+      "id": "HFS11-P0-004",
+      "title": "Deployment commissioning",
+      "priority": "P0",
+      "owner_repositories": [
+        "www.aifreedomtrust.com",
+        "VPS"
+      ],
+      "existing_prs": [
+        {
+          "number": 123,
+          "repo": "AIFreedomTrustFederation/www.aifreedomtrust.com",
+          "head": "b3ac1c260bb970a8e1f67f581a683ffc938dce64",
+          "base": "8721f36fa78d313cafd97e87207f416309d0de87",
+          "head_branch": "feat/mcp-commissioning-in-repo",
+          "state": "OPEN",
+          "draft": false,
+          "title": "Read gateway commissioning from reviewed files instead of repository variables",
+          "url": "https://github.com/AIFreedomTrustFederation/www.aifreedomtrust.com/pull/123"
+        },
+        {
+          "number": 126,
+          "repo": "AIFreedomTrustFederation/www.aifreedomtrust.com",
+          "head": "6a8a07f0c3e5bf6fe7ec44a34c71f81b8d82ed49",
+          "base": "7939b4cf3f9237f258a6ff3a60fc056cf967d019",
+          "head_branch": "feat/cloudflare-option1-portable-adapter",
+          "state": "OPEN",
+          "draft": false,
+          "title": "Cloudflare Option 1: enforce cinematic-entry gate, 10m Monolithic0de lease receipts, and Living Genome infrastructure manifest",
+          "url": "https://github.com/AIFreedomTrustFederation/www.aifreedomtrust.com/pull/126"
+        },
+        {
+          "number": 129,
+          "repo": "AIFreedomTrustFederation/www.aifreedomtrust.com",
+          "head": "5ba7546fa2e954ec0046613b1938d9250dfb6d82",
+          "base": "1d43a2ae9e981e39ed015b53fb1a88ed46bc3600",
+          "head_branch": "feat/federation-mail-mcp-unified-commissioning",
+          "state": "OPEN",
+          "draft": false,
+          "title": "feat(mcp): separate core MCP from fail-closed optional email & unified mail commissioning",
+          "url": "https://github.com/AIFreedomTrustFederation/www.aifreedomtrust.com/pull/129"
+        }
+      ],
+      "exact_source_revisions": {
+        "Website_main": "6e6f48685d38983e5873734a2bb358e98ec571af",
+        "PR123_head": "b3ac1c260bb970a8e1f67f581a683ffc938dce64",
+        "PR123_base": "8721f36fa78d313cafd97e87207f416309d0de87",
+        "PR126_head": "6a8a07f0c3e5bf6fe7ec44a34c71f81b8d82ed49",
+        "PR126_base": "7939b4cf3f9237f258a6ff3a60fc056cf967d019",
+        "PR129_head": "5ba7546fa2e954ec0046613b1938d9250dfb6d82",
+        "PR129_base": "1d43a2ae9e981e39ed015b53fb1a88ed46bc3600",
+        "VPS_main": "13e22918d53af28c4713900d91f88b5c38d4ed4c",
+        "VPS_execution_branch_head": "39b947e984fa3fc57ebd7a79127764988f0a12c1"
+      },
+      "current_evidence": "Website #123 reads gateway commissioning from reviewed files instead of repository variables; #126 adds the cinematic-entry gate, 10m Monolithic0de lease receipts and Living Genome infrastructure manifest; #129 separates core MCP from fail-closed optional email/unified mail. VPS #74/#78/#81 are the Sovereign Cloud/Mail preview candidates. Production deployment is not authorized; current Cloudflare/Pages and tunnel processes are temporary, not permanent infrastructure.",
+      "missing_functionality": "Reconcile manual revision variables and replaceable Cloudflare infrastructure with native authority and persistent hosting; permanent supervision/fail-closed restart; real DNS/TLS/origin; deployment authorization; production acceptance across Website/VPS/mail/cortex.",
+      "missing_integrations": "Website Cloudflare/Pages Workers <-> VPS Sovereign Cloud/Mail <-> AIFT-OS authority/leases <-> AIFT-Runtime <-> Aetherion/ALIA; monitoring, backup, recovery.",
+      "dependency_requirements": "Cloudflare/Pages/Workers, DNS/TLS, native repo registry, lease/evidence stack, systemd/supervisor or equivalent, secrets management, backup/DR; external boundaries classified.",
+      "security_requirements": "Authorization before deployment, exact-head revision, lease/fencing/revocation, signed receipts, fail-closed on authority loss, secret handling, rollback/temporal recovery, no manual production secrets.",
+      "acceptance_criteria": "Owner-authorized deployment with exact-head, lease, receipt, independent readback, permanent supervision/restart, rollback/partition/security negatives, and production monitoring/backup evidence.",
+      "responsible_engineering_role": "Website/VPS deploy engineer; AIFT-OS authority engineer; independent verifier; owner for deployment authorization.",
+      "blockers": "No deployment authorization; permanent infrastructure/supervision not implemented; production DNS/TLS/origin; independent acceptance; rollback/backup/partition tests.",
+      "commissioning_evidence": "Local candidate PRs and temporary processes only; no production deployment or permanent-infrastructure evidence.",
+      "status": "partial / uncommissioned",
+      "next_increment": "Reconcile #123/#126/#129 and VPS #74/#78/#81 into one deployment contract; implement permanent supervision/fail-closed and exact-head lease receipt; owner gate, then deploy/accept with independent verification."
+    },
+    {
+      "id": "HFS11-P1-001",
+      "title": "Universal design and creation tools",
+      "priority": "P1",
+      "owner_repositories": [
+        "AIFT-Forge",
+        "AIFT-Skills"
+      ],
+      "existing_prs": [
+        {
+          "number": 63,
+          "repo": "AIFreedomTrustFederation/AIFT-Forge",
+          "head": "a93e693b4d65efa32895ebd030c3b952698d44a6",
+          "base": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+          "head_branch": "feat/uxi-001-integration-foundation",
+          "state": "OPEN",
+          "draft": false,
+          "title": "UXI-001 P0: central design-tool integration foundation and dependent inventory",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-Forge/pull/63"
+        },
+        {
+          "number": 2,
+          "repo": "AIFreedomTrustFederation/AIFT-Skills",
+          "head": "64e1c4940f3b73745ea959df6929b8253a77aa21",
+          "base": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+          "head_branch": "feat/uxi-001-native-skill-candidates",
+          "state": "OPEN",
+          "draft": false,
+          "title": "UXI-001 P1 prep: six original Federation design skill candidates",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-Skills/pull/2"
+        }
+      ],
+      "exact_source_revisions": {
+        "Forge_main": "a31fd6bd24dfe3a6270cd4589fd81aa4c024e4b9",
+        "PR63_head": "a93e693b4d65efa32895ebd030c3b952698d44a6",
+        "PR63_base": "cb44464f93beafbd0eaa76493d5ebea8b626a11e",
+        "Skills_main": "0f8a2104e39a1b0c62121e29805cf7d2dae94153",
+        "PR2_head": "64e1c4940f3b73745ea959df6929b8253a77aa21",
+        "PR2_base": "0f8a2104e39a1b0c62121e29805cf7d2dae94153"
+      },
+      "current_evidence": "Forge #63 is a UXI-001 P0 central design-tool integration foundation/dependent inventory; Skills #2 is six original portable design skill candidates. Both open; no usable capability inside DreamWeaver/Aetherion yet.",
+      "missing_functionality": "Usable Forge design integration, six portable skill candidates operationalized, DreamWeaver visual automation/natural-language compiler/Studio, dependency inventory/workflow/connector schemas, machine-readable creation capabilities.",
+      "missing_integrations": "DreamWeaver, Aetherion, Mysterion, Forge/Runtime, Skills registry, Genesis contracts, UXI-001.",
+      "dependency_requirements": "Existing Forge/Skills manifests, UXI contracts, React Flow/Rete/D3/ELK/Monaco candidates, Activepieces/Node-RED/OpenAPI/MCP adapters, licensing/SBOM verification.",
+      "security_requirements": "Connector isolation, capability/side-effect declarations, approval gates, resource limits, no secrets in exports/logs, licensing/provenance, independent acceptance.",
+      "acceptance_criteria": "At least one real creation workflow executed through native scheduler/lease with exact-head commit, signed receipt, independent acceptance, and reusable machine-readable schema; not a demo only.",
+      "responsible_engineering_role": "Forge/Skills/UXI engineers; independent verifier.",
+      "blockers": "Open PR candidates; no merged integration; external dependency licensing/SBOM; production runtime resources.",
+      "commissioning_evidence": "Open PR candidates only; no executed creation workflow yet.",
+      "status": "proposed / partial / uncommissioned",
+      "next_increment": "Merge/rebase #63/#2; implement one real Forge/Skills-backed creation workflow with schemas, dependency inventory and a lease-bound execution/receipt."
+    },
+    {
+      "id": "HFS11-P1-002",
+      "title": "Living Genome evidence integration",
+      "priority": "P1",
+      "owner_repositories": [
+        "AIFT-Genesis"
+      ],
+      "existing_prs": [
+        {
+          "number": 22,
+          "repo": "AIFreedomTrustFederation/AIFT-Genesis",
+          "head": "67b0de656ac44a3e95299e5e7db2156c66812dbd",
+          "base": "722394d88ffec7a815ede64fb3f7ecb4f2902641",
+          "head_branch": "claude/living-genome-element-stages",
+          "state": "OPEN",
+          "draft": false,
+          "title": "Living Genome: seven-stage element evidence index",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-Genesis/pull/22"
+        }
+      ],
+      "exact_source_revisions": {
+        "Genesis_main": "722394d88ffec7a815ede64fb3f7ecb4f2902641",
+        "PR22_head": "67b0de656ac44a3e95299e5e7db2156c66812dbd",
+        "PR22_base": "722394d88ffec7a815ede64fb3f7ecb4f2902641",
+        "AIFT-OS_registry": "aift-federation-registry/2-public"
+      },
+      "current_evidence": "Genesis #22 is a seven-stage element evidence index candidate; the AIFT-OS registry is a separate 2-public generated projection (23 entries, 19 public + 4 redacted private). The matrix should extend the existing element evidence index, not create another capability registry.",
+      "missing_functionality": "Extend the seven-stage element evidence index to the 25-repo census, PRs, exact heads, HFS-10.4 real VPS execution, acceptance/receipts, and Living Genome regeneration; reconcile missing/stale registry entries.",
+      "missing_integrations": "AIFT-OS registry/builder, AIFT-OS Living Genome docs, Genesis element contracts, BookSmith, evidence/audit store, matrix projection.",
+      "dependency_requirements": "Existing Genesis element evidence schema, AIFT-OS registry builder/private evidence storage, audit store, deterministic hashes, public/private boundaries.",
+      "security_requirements": "No competing registry; exact revisions/hashes; private redaction; append-only evidence; provenance; independent verification; public/private separation.",
+      "acceptance_criteria": "Regenerated Living Genome with 25-repo census, mapped heads/PRs, HFS-10.4 execution evidence, acceptance/receipt links, and no duplicate registry; owner/build gate.",
+      "responsible_engineering_role": "Genesis/Living Genome engineer; AIFT-OS registry builder; independent verifier.",
+      "blockers": "Open #22; registry staleness/missing entries; private evidence access; regeneration/build gate.",
+      "commissioning_evidence": "Open PR candidate and existing generated registry; no regenerated Living Genome with the 25-repo census yet.",
+      "status": "partial / uncommissioned",
+      "next_increment": "Extend #22 and regenerate the Living Genome projection with the 25-repo census, current heads, PR map, HFS-10.4 execution evidence, and missing/stale registry reconciliation; do not hand-edit the generated registry."
+    },
+    {
+      "id": "HFS11-P1-003",
+      "title": "Sovereign Cloud and Federation Mail",
+      "priority": "P1",
+      "owner_repositories": [
+        "VPS",
+        "www.aifreedomtrust.com"
+      ],
+      "existing_prs": [
+        {
+          "number": 74,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "error": "not found"
+        },
+        {
+          "number": 78,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "error": "not found"
+        },
+        {
+          "number": 81,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "error": "not found"
+        },
+        {
+          "number": 129,
+          "repo": "AIFreedomTrustFederation/www.aifreedomtrust.com",
+          "head": "5ba7546fa2e954ec0046613b1938d9250dfb6d82",
+          "base": "1d43a2ae9e981e39ed015b53fb1a88ed46bc3600",
+          "head_branch": "feat/federation-mail-mcp-unified-commissioning",
+          "state": "OPEN",
+          "draft": false,
+          "title": "feat(mcp): separate core MCP from fail-closed optional email & unified mail commissioning",
+          "url": "https://github.com/AIFreedomTrustFederation/www.aifreedomtrust.com/pull/129"
+        }
+      ],
+      "exact_source_revisions": {
+        "VPS_main": "13e22918d53af28c4713900d91f88b5c38d4ed4c",
+        "PR74_head": "bd32cf14a854b3fc0710965d3247b0ff8ea84628",
+        "PR74_base": "e6771a663306829203965df0487a5bc5ffb6c93d",
+        "PR78_head": "343c1935e361d7520c89bb354603b9f73f36c2bf",
+        "PR78_base": "13e22918d53af28c4713900d91f88b5c38d4ed4c",
+        "PR81_head": "2701023b0e215a39c400ea348b90bea8450da547",
+        "PR81_base": "343c1935e361d7520c89bb354603b9f73f36c2bf",
+        "Website_main": "6e6f48685d38983e5873734a2bb358e98ec571af",
+        "PR129_head": "5ba7546fa2e954ec0046613b1938d9250dfb6d82",
+        "PR129_base": "1d43a2ae9e981e39ed015b53fb1a88ed46bc3600"
+      },
+      "current_evidence": "VPS #74 remote-first Android/operator preview (draft), #78 private IMAPS/S0.5 physical acceptance integration (draft), #81 unified commissioning with DNS RFC fixes, 600s lease Ed25519 receipts and Aetherion PDF/EPUB; Website #129 separates core MCP from fail-closed optional email. Actual public deployment and service interoperability lack evidence.",
+      "missing_functionality": "Native compute/storage/identity/networking/secrets/deployment/monitoring/backup/DR; Android/desktop/server interoperability; Seed/Grove/Forest profiles; real Mail delivery evidence; DNS RFC fixes; unified commissioning; Aetherion PDF/EPUB.",
+      "missing_integrations": "AIFT-OS authority/leases, AIFT-Runtime, Aetherion, BookSmith, Federation Mail relay, VPS hosting, Website Cloudflare/Pages, ALIA monitoring.",
+      "dependency_requirements": "Existing VPS/Website stacks, mail IMAP/SMTP/DNS, native lease/Ed25519 receipt stack, Aetherion PDF/EPUB, Cloudflare/Pages, systemd/supervision, secrets/backup.",
+      "security_requirements": "Mail delivery/privacy, DNS/DKIM/SPF/DMARC RFC correctness, lease/receipt integrity, fail-closed optional email, secret handling, backup/DR, physical device acceptance where relevant.",
+      "acceptance_criteria": "Real Mail delivery with headers/receipts, unified commissioning, 600s lease/Ed25519 receipts, Aetherion PDF/EPUB, Android/desktop/server interoperability, independent acceptance; owner-authorized deployment.",
+      "responsible_engineering_role": "VPS sovereign-cloud/mail engineer; Website deploy engineer; Aetherion PDF/EPUB engineer; independent verifier.",
+      "blockers": "Open candidates; no public deployment; real mail delivery/device acceptance; permanent infrastructure; owner authorization.",
+      "commissioning_evidence": "Open PR candidates and temporary processes; no production delivery/deployment evidence.",
+      "status": "partial / uncommissioned",
+      "next_increment": "Rebase #74/#78/#81/#129; implement real Mail delivery and unified commissioning with lease/Ed25519 receipts, Aetherion PDF/EPUB, device/Android checks; independent acceptance; owner deployment gate."
+    },
+    {
+      "id": "HFS11-P1-004",
+      "title": "BookSmith publication authority and privacy",
+      "priority": "P1",
+      "owner_repositories": [
+        "booksmith-ai",
+        "www.aifreedomtrust.com"
+      ],
+      "existing_prs": [
+        {
+          "number": 47,
+          "repo": "AIFreedomTrustFederation/booksmith-ai",
+          "head": "82323defaf48100c31c77702e7fadc1ebce15783",
+          "base": "6346af34bc9245c7bd6e55ee45e3c79d3fbc9e82",
+          "head_branch": "claude/isbnative-signing-authority",
+          "state": "OPEN",
+          "draft": true,
+          "title": "ISBNative signing authority: key rotation, recovery, revocation, receipt v2 and independent verifier",
+          "url": "https://github.com/AIFreedomTrustFederation/booksmith-ai/pull/47"
+        },
+        {
+          "number": 103,
+          "repo": "AIFreedomTrustFederation/www.aifreedomtrust.com",
+          "head": "a48804d7a7206d35aaae9546a1258cf819f6a28a",
+          "base": "463fc96944cb9e469480c4df641dcaf47d94d83d",
+          "head_branch": "fix/booksmith-durable-erasure-on-main",
+          "state": "OPEN",
+          "draft": false,
+          "title": "Booksmith privacy: durable erasure on current main (successor to #101)",
+          "url": "https://github.com/AIFreedomTrustFederation/www.aifreedomtrust.com/pull/103"
+        }
+      ],
+      "exact_source_revisions": {
+        "BookSmith_main": "ff74d2c6a7df893b16c32f6fa192551e0bfd9817",
+        "PR47_head": "82323defaf48100c31c77702e7fadc1ebce15783",
+        "PR47_base": "6346af34bc9245c7bd6e55ee45e3c79d3fbc9e82",
+        "Website_main": "6e6f48685d38983e5873734a2bb358e98ec571af",
+        "PR103_head": "a48804d7a7206d35aaae9546a1258cf819f6a28a",
+        "PR103_base": "463fc96944cb9e469480c4df641dcaf47d94d83d"
+      },
+      "current_evidence": "BookSmith #47 is a draft ISBNative signing authority (key rotation, recovery, revocation, receipt v2, independent verifier) based on a docs branch; Website #103 is durable erasure on current main (open at census; author-side evidence). ISBNative signing/rotation/recovery/revocation/durable erasure are being developed but not part of the universal artifact lifecycle.",
+      "missing_functionality": "Integrate ISBNative signing/key rotation/recovery/revocation with the universal artifact lifecycle; durable privacy erasure; publication library/PDF/EPUB/source provenance/independent artifact verification; connect accepted engineering evidence to Living Genome/BookSmith.",
+      "missing_integrations": "BookSmith-Federation-OS, AIFT-Genesis Living Genome, AIFT-OS authority/leases, Aetherion PDF/EPUB, Website publication/library, Federation Archive/Vault.",
+      "dependency_requirements": "Existing BookSmith/Website stacks, ISBNative signing/verifier, Ed25519/keys, PDF/EPUB generation, privacy erasure store, evidence/audit, independent verifier.",
+      "security_requirements": "Signing key rotation/recovery/revocation, durable erasure, privacy boundaries, artifact integrity/provenance, independent verification, secret handling, legal/compliance review.",
+      "acceptance_criteria": "Real signed artifact with rotation/recovery/revocation and erasure tests, independent verifier, PDF/EPUB, source provenance, exact-head evidence, owner deployment gate.",
+      "responsible_engineering_role": "BookSmith/ISBNative engineer; Website privacy/erasure engineer; independent verifier.",
+      "blockers": "Open #47; no merged signing/lifecycle integration; erasure/privacy review; independent verification; owner deployment authorization.",
+      "commissioning_evidence": "Open PR candidates and author-side evidence; no universal artifact lifecycle commissioning.",
+      "status": "partial / uncommissioned",
+      "next_increment": "Rebase #47/#103; integrate ISBNative signing/lifecycle with durable erasure, PDF/EPUB, provenance and independent verifier; run negative rotation/revocation/erasure tests; owner gate."
+    },
+    {
+      "id": "HFS11-P1-005",
+      "title": "ALO'ha reasoning convergence",
+      "priority": "P1",
+      "owner_repositories": [
+        "c-848263",
+        "AIFT-OS"
+      ],
+      "existing_prs": [
+        {
+          "number": 46,
+          "repo": "AIFreedomTrustFederation/c-848263",
+          "head": "34d2a5c7099166c8ab78a91ac06c7f88c4e02875",
+          "base": "4a6d232b6de632e290da67e0de4a8775a5e36f48",
+          "head_branch": "feat/aloha-001-transcendent-intelligence",
+          "state": "OPEN",
+          "draft": false,
+          "title": "feat(aloha): ALOHA-001 Transcendent Intelligence Architecture, Adversarial Suite & Dreamweaver Integration",
+          "url": "https://github.com/AIFreedomTrustFederation/c-848263/pull/46"
+        },
+        {
+          "number": 253,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "head": "f4d4b73fc343f486531709d21e3542be4a71efbc",
+          "base": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+          "head_branch": "feat/aloha-001-reasoning-contracts",
+          "state": "OPEN",
+          "draft": false,
+          "title": "feat(aloha): ALOHA-001.1 reusable reasoning contracts (proposed, zero authority duplication)",
+          "url": "https://github.com/AIFreedomTrustFederation/AIFT-OS/pull/253"
+        }
+      ],
+      "exact_source_revisions": {
+        "Cortex_main": "4a6d232b6de632e290da67e0de4a8775a5e36f48",
+        "PR46_head": "34d2a5c7099166c8ab78a91ac06c7f88c4e02875",
+        "PR46_base": "4a6d232b6de632e290da67e0de4a8775a5e36f48",
+        "AIFT-OS_main": "8d00187bec3e2e0a52062695b6e550fb28efc3a4",
+        "PR253_head": "f4d4b73fc343f486531709d21e3542be4a71efbc",
+        "PR253_base": "8d00187bec3e2e0a52062695b6e550fb28efc3a4"
+      },
+      "current_evidence": "Cortex #46 is ALOHA-001 Transcendent Intelligence Architecture, Adversarial Suite & Dreamweaver Integration; AIFT-OS #253 is ALOHA-001.1 reusable reasoning contracts. Separate candidates need reasoning-contract interoperability with Aetherion, DreamWeaver and the existing authority; reasoning must never substitute for execution authority.",
+      "missing_functionality": "Shared ALOHA-001 reasoning contracts, tool discovery, agent coordination, memory, planning, evaluation, model lifecycle; local/distributed/resource-constrained inference; adversarial suite integration; DreamWeaver/Cortex/Aetherion interoperability.",
+      "missing_integrations": "Aetherion-Vision inference, DreamWeaver/Cortex, AIFT-OS scheduler/authority, AIFT-Runtime, Skills/Forge, evaluation harness.",
+      "dependency_requirements": "Existing Cortex/AIFT-OS/Aetherion reasoning contracts, model runtimes, tool/MCP discovery, evaluation harness, optional local models; no duplicate authority.",
+      "security_requirements": "Reasoning is not authority; tool/plan approval; resource bounds; model lifecycle/provenance; adversarial tests; independent evaluation; no simulated intelligence presented as autonomous.",
+      "acceptance_criteria": "One reasoning contract executed with tool/plan review, authority/lease binding for any mutation, evaluation/adversarial results, independent acceptance; no execution authority from reasoning alone.",
+      "responsible_engineering_role": "Cortex/AIFT-OS/Aetherion reasoning engineers; independent evaluator.",
+      "blockers": "Open #46/#253; no shared contract/interoperability; model/resource constraints; independent evaluation; production inference authorization.",
+      "commissioning_evidence": "Open PR candidates; no executed cross-repo reasoning contract or independent evaluation.",
+      "status": "proposed / partial / uncommissioned",
+      "next_increment": "Rebase #46/#253; define one ALOHA-001 reasoning contract, integrate tool/plan review and authority binding, run the adversarial suite and independent evaluation; report uncommissioned model dependencies."
+    },
+    {
+      "id": "HFS11-P1-006",
+      "title": "CircleUnchain and Biozoe",
+      "priority": "P1",
+      "owner_repositories": [
+        "Aether_Coin_biozonecurrency"
+      ],
+      "existing_prs": [
+        {
+          "number": 56,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "error": "not found"
+        },
+        {
+          "number": 65,
+          "repo": "AIFreedomTrustFederation/AIFT-OS",
+          "error": "not found"
+        }
+      ],
+      "exact_source_revisions": {
+        "Coin_main": "b0ec4082d4c9efb41d2b572ca483d0de228722fc",
+        "PR56_head": "e060fdd4d365b52d0bd90c2a7a2a4631ed9d5e2d",
+        "PR56_base": "05360c400ecf908f62a59707bc4701a11a037506",
+        "PR65_head": "41703ac1e5b6d90c445cc0363256e804e7cffb39",
+        "PR65_base": "b0ec4082d4c9efb41d2b572ca483d0de228722fc"
+      },
+      "current_evidence": "Aether_Coin #56 is a draft CircleUnchain native foundation/sovereign package migration; #65 reviews WinNation as a research-only Polygon asset with issuance disabled. Distributed consensus, persistence and monetary commissioning remain separate acceptance milestones; no issuance/liquidity/financial transactions.",
+      "missing_functionality": "Distributed consensus/persistence for CircleUnchain; research-only/nonmonetary boundaries; WinNation asset registry review; monetary governance/legal acceptance only if independently accepted; no issuance/liquidity/transactions from tests.",
+      "missing_integrations": "AetherianGovernance, Biozoe, Aetherion, AIFT-OS authority/leases, Archive/recovery, external Polygon adapter (transitional).",
+      "dependency_requirements": "Existing Coin stack, consensus/persistence primitives, governance rules, research-only boundaries, external adapter; legal/compliance review.",
+      "security_requirements": "Nonmonetary/research-only enforcement, no issuance/liquidity, consensus/finality/persistence, key/asset governance, independent acceptance, legal review; preserve research boundaries.",
+      "acceptance_criteria": "Native CircleUnchain consensus/persistence slice with independent acceptance; WinNation research-only review; monetary commissioning remains separate and legally gated; no financial activation.",
+      "responsible_engineering_role": "Coin/Biozoe engineer; governance/legal reviewer; independent verifier.",
+      "blockers": "Open drafts; no consensus/persistence acceptance; legal/compliance; monetary governance; production resources.",
+      "commissioning_evidence": "Open draft candidates; research-only boundaries; no monetary commissioning.",
+      "status": "proposed / partial / uncommissioned",
+      "next_increment": "Rebase #56/#65; implement native CircleUnchain consensus/persistence with research-only enforcement and independent acceptance; keep monetary commissioning separate and legally gated."
+    }
+  ],
+  "gap_count": 10
+}

@@ -55,3 +55,12 @@ AIFT-OS uses this phrase as a governance and interaction principle:
 - **Causal history** remains append-only. The current projection does not erase the past; it coherently derives the present from recorded events.
 
 Every repository receives a stable toroidal identity phase derived from its canonical ID. Its coherence phase derives from observed growth. Neither coordinate depends on wall-clock time.
+
+## HFS-11 gap matrix
+
+The 2026-12-19 authenticated 25-repository census and cited PR heads are reconciled in
+[`HFS-11-gap-matrix.json`](HFS-11-gap-matrix.json) (human summary: [`HFS-11-gap-matrix.md`](HFS-11-gap-matrix.md)).
+This is a reconciliation projection, not a replacement for the generated registry. It records the
+P0/P1 gaps, the AIFT-OS PR branch graph, the real VPS lease-bound execution evidence, and the
+next increments. Regeneration/entries must go through the owner's AIFT-OS registry builder;
+the generated registry is not hand-edited here.
