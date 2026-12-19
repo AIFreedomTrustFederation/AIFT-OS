@@ -209,6 +209,27 @@ crash recovery (quarantine vs clean retry), event/manual/dependency triggers,
 and durable Nervous System events. Tests use a real Monolithic0de store and a
 real Nervous outbox in temporary directories.
 
+### V14 authority reconciliation (required before commissioning)
+
+AIFT-OS PR #252 (V14 atomic authority, open draft against `main`) establishes
+that an authorization decision is not a commit. Against that standard, this
+increment stands as follows. The scheduler merges onto the #252 head (e748ad1)
+without conflict and its tests pass there; that is a compatibility check, not a
+reconciliation.
+
+| V14 requirement | This increment | Gap |
+|---|---|---|
+| Atomic protected mutation | `Guard.Mutate` calls `CheckMutation`, then the effect | Check-then-effect: a revocation between the check and the effect is not caught. Route `Guard.Mutate` through `ExecuteTransaction` (native or external-conditional) and use `ReconcileTransaction` for prepared intents |
+| Durable temporal integrity | Cursor never moves backwards; lease expiry is Monolithic0de's | The occurrence store has no separate high-water anchor; adopt the V14 `maxSeenAt` / anchor discipline or read it from the lease store |
+| Fencing | Fenced leases, fencing in every idempotency key | None known |
+| Revocation | Renewal failure cancels the handler; delegation rechecked per mutation | Revoked delegation is only seen at the next mutation; transaction execution closes this |
+| Restart recovery | Orphans quarantined or retried by intent record | Map prepared V14 transactions into the quarantine decision |
+| Idempotent occurrence identity | Deterministic occurrence ids | None known |
+| Independent acceptance | Verifier must differ from every attempt holder, exact receipt hash | None known |
+| Signed receipts | Unsigned | Carry the signed V14 transaction receipts and sign the attempt receipt |
+
+No existing schedule, native or external, is disabled by this change.
+
 ### Known limits and next eligible steps
 
 1. Wire ULP-002 standing delegation into `Delegation` once PR #243 is integrated.
@@ -219,3 +240,4 @@ real Nervous outbox in temporary directories.
 4. Sign receipts with the production identity once it exists.
 5. Bound retention of terminal occurrences (currently kept indefinitely).
 6. Integrate into `main` through the normal v58 integration review.
+7. Complete the V14 reconciliation above once #252 is independently accepted.
