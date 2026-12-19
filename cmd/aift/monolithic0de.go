@@ -60,7 +60,7 @@ func m0Flags(args []string) (map[string]string, []string) {
 
 func m0Open(args []string) (*monolithic0de.Store, string, error) {
 	dir, _ := m0SplitDir(args)
-	s, err := monolithic0de.Open(dir, nil)
+	s, err := monolithic0de.Open(dir, monolithic0de.ServerClock())
 	if err != nil {
 		return nil, dir, err
 	}
@@ -122,8 +122,8 @@ func runMonolithic0de(args []string) error {
 			"ulpStandardSeconds":        int(monolithic0de.StandardLease / time.Second),
 			"storePath":                 dir,
 			"status":                    st,
-			"capabilities":              []string{"lease acquire", "lease inspect", "lease renew", "lease release", "lease check", "recover", "audit"},
-			"notEnabledInThisIncrement": []string{"distributed consensus/replication", "work queue", "identity integration", "UXI", "Compose install/upgrade/rollback"},
+			"capabilities":              []string{"lease acquire", "lease inspect", "lease renew", "lease release", "lease check", "lease revoke", "recover", "audit", "ULP-002 principals/delegations", "ULP-002 authenticated REST+MCP interface (serve)", "Living Index projection (index)"},
+			"notEnabledInThisIncrement": []string{"distributed consensus/replication", "work queue", "OAuth authorization server", "UXI", "Compose install/upgrade/rollback"},
 		})
 	case "node":
 		if len(rest) == 0 || rest[0] != "list" {
@@ -191,6 +191,8 @@ func runMonolithic0de(args []string) error {
 			}(),
 			"entries": entries,
 		})
+	case "issuer", "principal", "delegation", "serve", "index":
+		return m0ULP002(sub, rest)
 	case "work":
 		return fmt.Errorf("work queue is not enabled in this increment (ULP-001 leases are); see the increment ledger")
 	case "help", "--help", "-h":
@@ -215,6 +217,14 @@ func m0Usage() error {
 			"lease check --id ID --holder H --fencing N --scope S --revision R",
 			"recover [--dir DIR]",
 			"audit [--limit N] [--dir DIR]",
+			"lease revoke --id ID --by OPERATOR [--reason R]   (ULP-002 operator revocation, cascades to children)",
+			"issuer init|show                                  (ULP-002 store-local Ed25519 receipt issuer; explicit operator action)",
+			"principal enroll --id kind:name --kind K --by OPERATOR [--public-key B64|--public-key-file F] [--token-file F|--token-sha256 HEX] [--display-name N]",
+			"principal list | principal revoke --id ID --by OPERATOR [--reason R]",
+			"delegation grant --principal ID --scope S[,S] --ops OP[,OP] --by OPERATOR [--authority REF] [--max-lifetime 8h] [--max-child-depth 2]",
+			"delegation list [--principal ID] | delegation revoke --id ID --by OPERATOR [--reason R]",
+			"serve [--addr 127.0.0.1:8790] [--tls-cert F --tls-key F] [--public-base-url URL] [--oauth-authorization-server URL]",
+			"index                                             (Universal Living Index projection, public view)",
 			"work discover|claim|execute|verify|complete (not enabled in this increment)",
 		},
 		"note": "Read-only commands (status, node list, inspect, audit) do not require a lease. Every protected mutation must pass lease check at the mutation boundary.",
@@ -324,6 +334,21 @@ func m0Lease(sub string, args []string) error {
 			return err
 		}
 		return printJSON(map[string]any{"module": "monolithic0de", "version": monolithic0deVersion, "lease": l})
+	case "revoke":
+		id, err := m0Need(flags, "id")
+		if err != nil {
+			return err
+		}
+		by, err := m0Need(flags, "by")
+		if err != nil {
+			return err
+		}
+		n, err := s.RevokeLease(id, by, flags["--reason"])
+		if err != nil {
+			return err
+		}
+		l, _ := s.Inspect(id)
+		return printJSON(map[string]any{"module": "monolithic0de", "version": monolithic0deVersion, "revoked": n, "lease": l})
 	case "check":
 		id, err := m0Need(flags, "id")
 		if err != nil {
