@@ -31,6 +31,18 @@ func v2Store(t *testing.T) (*Store, *v2Clock) {
 	if _, _, err := s.InitIssuer(); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		s.sessionsMu.Lock()
+		var sessions []*LeaseSession
+		for _, sess := range s.sessions {
+			sessions = append(sessions, sess)
+			sess.cancel()
+		}
+		s.sessionsMu.Unlock()
+		for _, sess := range sessions {
+			<-sess.done
+		}
+	})
 	return s, clk
 }
 

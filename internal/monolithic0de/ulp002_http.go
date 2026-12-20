@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/AIFreedomTrustFederation/AIFT-OS/internal/nativerepo"
 )
 
 const maxBodyBytes = 64 << 10
@@ -19,12 +21,21 @@ const maxBodyBytes = 64 << 10
 // HTTPOptions configures the lease interface.
 type HTTPOptions struct {
 	Version string
+	// Repos is the operator-registered repository allowlist used by the
+	// native repository MCP tools. Nil disables those tools.
+	Repos *nativerepo.Registry
 	// OAuthAuthorizationServers, when set, are advertised through RFC 9728
 	// protected-resource metadata so OAuth-capable MCP clients can discover
 	// where to obtain a credential. Access tokens are still verified only
 	// against enrolled credential digests; no token is minted here.
 	OAuthAuthorizationServers []string
 	PublicBaseURL             string
+	// EnableOAuth turns on this node's native OAuth 2.1 authorization server
+	// (oauth.go), issuing tokens only for enrolled ULP-002 principals.
+	EnableOAuth bool
+	// AllowLoopbackCIMD permits http://127.0.0.1 client metadata documents and
+	// redirect URIs. For local emulation/acceptance only.
+	AllowLoopbackCIMD bool
 }
 
 type apiError struct {
@@ -81,8 +92,9 @@ func mapError(err error) apiError {
 }
 
 type server struct {
-	s   *Store
-	opt HTTPOptions
+	s     *Store
+	opt   HTTPOptions
+	repos *nativerepo.Registry
 }
 
 // NewHTTPHandler returns the ULP-002 lease interface.
@@ -90,7 +102,7 @@ func NewHTTPHandler(s *Store, opt HTTPOptions) http.Handler {
 	if opt.Version == "" {
 		opt.Version = "0.2.0"
 	}
-	sv := &server{s: s, opt: opt}
+	sv := &server{s: s, opt: opt, repos: opt.Repos}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]any{"ok": true}) })
 	mux.HandleFunc("GET /.well-known/aift-ulp", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, sv.discovery()) })
@@ -114,6 +126,9 @@ func NewHTTPHandler(s *Store, opt HTTPOptions) http.Handler {
 	mux.HandleFunc("POST /ulp/v2/transactions/execute", sv.authed("ulp_transaction_execute"))
 	mux.HandleFunc("POST /ulp/v2/evidence", sv.authed("ulp_evidence_publish"))
 	mux.HandleFunc("POST /ulp/v2/acceptances", sv.authed("ulp_acceptance_record"))
+	if opt.EnableOAuth {
+		sv.registerOAuth(mux)
+	}
 	mux.HandleFunc("POST /mcp", sv.mcp)
 	mux.HandleFunc("GET /mcp", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Allow", "POST")
@@ -146,20 +161,29 @@ func (sv *server) writeErr(w http.ResponseWriter, err error) {
 
 func (sv *server) challenge() string {
 	c := `Bearer realm="aift-ulp"`
-	if len(sv.opt.OAuthAuthorizationServers) > 0 && sv.opt.PublicBaseURL != "" {
-		c += `, resource_metadata="` + strings.TrimRight(sv.opt.PublicBaseURL, "/") + `/.well-known/oauth-protected-resource"`
+	if (sv.opt.EnableOAuth || len(sv.opt.OAuthAuthorizationServers) > 0) && sv.opt.PublicBaseURL != "" {
+		c += `, resource_metadata="` + strings.TrimRight(sv.opt.PublicBaseURL, "/") + `/.well-known/oauth-protected-resource/mcp"`
 	}
 	return c
 }
 
 func (sv *server) protectedResource(w http.ResponseWriter, r *http.Request) {
-	if len(sv.opt.OAuthAuthorizationServers) == 0 || sv.opt.PublicBaseURL == "" {
+	resource := strings.TrimRight(sv.opt.PublicBaseURL, "/")
+	if strings.HasSuffix(r.URL.Path, "/mcp") {
+		resource += "/mcp"
+	}
+	servers := append([]string(nil), sv.opt.OAuthAuthorizationServers...)
+	if sv.opt.EnableOAuth {
+		servers = append([]string{sv.issuerURL()}, servers...)
+	}
+	if len(servers) == 0 || sv.opt.PublicBaseURL == "" {
 		writeJSON(w, 404, map[string]any{"error": "not_found", "message": "no OAuth authorization server is configured for this node"})
 		return
 	}
 	writeJSON(w, 200, map[string]any{
-		"resource":                 strings.TrimRight(sv.opt.PublicBaseURL, "/") + "/mcp",
-		"authorization_servers":    sv.opt.OAuthAuthorizationServers,
+		"resource":                 resource,
+		"authorization_servers":    servers,
+		"scopes_supported":         []string{OAuthScope},
 		"bearer_methods_supported": []string{"header"},
 		"resource_name":            "AIFT Monolithic0de ULP-002 lease interface",
 	})
@@ -177,6 +201,15 @@ func (sv *server) discovery() map[string]any {
 		"version":   sv.opt.Version,
 		"issuer":    issuer,
 		"testClock": TestClockBuild,
+		"oauth": map[string]any{
+			"enabled": sv.opt.EnableOAuth,
+			"metadata": func() string {
+				if sv.opt.EnableOAuth {
+					return sv.issuerURL() + "/.well-known/oauth-authorization-server"
+				}
+				return ""
+			}(),
+		},
 		"policy": map[string]any{
 			"leaseSeconds":             int(ULP002LeaseTTL / time.Second),
 			"renewAfterSeconds":        int(ULP002RenewAfter / time.Second),
@@ -230,7 +263,7 @@ func hasAuth(r *http.Request) bool {
 
 func (sv *server) authenticate(r *http.Request, digest string) (string, error) {
 	c := Credentials{Principal: r.Header.Get("X-ULP-Principal"), Timestamp: r.Header.Get("X-ULP-Timestamp"), Nonce: r.Header.Get("X-ULP-Nonce"),
-		Signature: r.Header.Get("X-ULP-Signature"), Method: r.Method, Path: r.URL.RequestURI(), BodyDigest: digest}
+		Signature: r.Header.Get("X-ULP-Signature"), Method: r.Method, Path: r.URL.RequestURI(), BodyDigest: digest, Resources: sv.resources()}
 	if a := r.Header.Get("Authorization"); a != "" {
 		if !strings.HasPrefix(a, "Bearer ") {
 			return "", ErrUnauthenticated
@@ -524,7 +557,27 @@ func (sv *server) call(principal, tool string, a map[string]any) (any, error) {
 			return nil, err
 		}
 		return map[string]any{"lease": l, "receipt": rc}, nil
-	case "ulp_transaction_validate":
+	case "ulp_lease_session_begin":
+		l, sess, rc, err := sv.s.BeginSession(principal, AcquireV2Request{RequestID: str(a, "requestId"),
+			Scope: str(a, "scope"), Revision: str(a, "revision"), Operations: strs(a, "operations"),
+			ParentLeaseID: str(a, "parentLeaseId"), Executing: boolean(a, "executing")})
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"lease": l, "session": sv.s.sessionView(sess), "receipt": rc}, nil
+	case "ulp_lease_session_end":
+		l, rc, err := sv.s.EndSession(principal, str(a, "sessionId"), str(a, "reason"))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"lease": l, "receipt": rc}, nil
+	case "ulp_lease_session_status":
+		st, err := sv.s.SessionStatus(str(a, "sessionId"))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"session": st.Session, "lease": st.Lease}, nil
+	case "ulp_transaction_validate", "ulp_transaction_authorize":
 		d, _, err := sv.s.AuthorizeTransaction(principal, TransactionRequest{LeaseID: str(a, "leaseId"), Fencing: integer(a, "fencing"), Scope: str(a, "scope"),
 			Revision: str(a, "revision"), Operation: str(a, "operation")})
 		if err != nil {
@@ -565,6 +618,21 @@ func (sv *server) call(principal, tool string, a map[string]any) (any, error) {
 			return nil, err
 		}
 		return map[string]any{"acceptance": ac, "receipt": rc}, nil
+	case "ulp_repository_prepare_candidate":
+		if sv.repos == nil {
+			return nil, ErrNotFound
+		}
+		return sv.repositoryPrepare(principal, a)
+	case "ulp_repository_execute":
+		if sv.repos == nil {
+			return nil, ErrNotFound
+		}
+		return sv.repositoryExecute(principal, a)
+	case "ulp_repository_readback":
+		if sv.repos == nil {
+			return nil, ErrNotFound
+		}
+		return sv.repositoryReadback(principal, a)
 	}
 	return nil, ErrNotFound
 }
@@ -609,7 +677,13 @@ func mcpTools() []map[string]any {
 		t("ulp_lease_renew", "Renew a held lease during active execution (allowed after 300 seconds).", obj(map[string]any{"leaseId": pStr, "fencing": pInt, "executing": pBool, "requestId": pStr}, "leaseId", "fencing", "executing"), false),
 		t("ulp_lease_release", "Release a held lease.", obj(map[string]any{"leaseId": pStr, "fencing": pInt, "requestId": pStr}, "leaseId", "fencing"), false),
 		t("ulp_lease_revoke", "Revoke a held lease (or one within a revoke-any delegation).", obj(map[string]any{"leaseId": pStr, "reason": pStr}, "leaseId"), false),
-		t("ulp_transaction_authorize", "Ask the mutation boundary to authorize one operation under a lease.",
+		t("ulp_lease_session_begin", "Acquire a 600s lease and start automatic renewal/release supervision (renew after 300s).",
+			obj(map[string]any{"scope": pStr, "revision": pStr, "operations": pArr, "parentLeaseId": pStr, "executing": pBool, "requestId": pStr}, "scope", "revision", "operations"), false),
+		t("ulp_lease_session_end", "End a lease session, stop renewal and release the lease and its children.",
+			obj(map[string]any{"sessionId": pStr, "reason": pStr}, "sessionId"), false),
+		t("ulp_lease_session_status", "Inspect a lease session and its current lease.",
+			obj(map[string]any{"sessionId": pStr}, "sessionId"), true),
+		t("ulp_transaction_authorize", "Validate a lease-bound operation (decision only; not reusable authorization).",
 			obj(map[string]any{"leaseId": pStr, "fencing": pInt, "scope": pStr, "revision": pStr, "operation": pStr}, "leaseId", "fencing", "scope", "revision", "operation"), false),
 		t("ulp_transaction_execute", "Commit a protected mutation under a lease with atomic native execution or a resource-enforced conditional external write.", obj(map[string]any{"leaseId": pStr, "fencing": pInt, "scope": pStr, "revision": pStr, "operation": pStr, "resourceId": pStr, "expectedRevision": pInt, "idempotencyKey": pStr, "driver": pStr}, "leaseId", "fencing", "scope", "revision", "operation", "resourceId", "expectedRevision", "idempotencyKey", "driver"), false),
 		t("ulp_evidence_publish", "Publish content-addressed evidence (sha256) under an active lease. Never include credentials.",
@@ -618,6 +692,22 @@ func mcpTools() []map[string]any {
 		t("ulp_acceptance_record", "Record an independent verdict on another principal's evidence.", obj(map[string]any{"evidenceId": pStr, "verdict": map[string]any{"type": "string", "enum": []string{"accept", "reject"}}, "note": pStr}, "evidenceId", "verdict"), false),
 		t("ulp_receipt_verify", "Verify an issuer-signed ULP-002 receipt.", obj(map[string]any{"receipt": map[string]any{"type": "object"}}, "receipt"), true),
 		t("ulp_index", "Read the Universal Living Index projection of delegations, leases, evidence and acceptances.", obj(map[string]any{}), true),
+		t("ulp_repository_prepare_candidate", "Prepare a candidate commit at the exact base revision under an active lease. Writes only a detached worktree; the target ref is not touched.",
+			obj(map[string]any{
+				"repo": pStr, "baseRevision": pStr, "candidateBranch": pStr, "message": pStr,
+				"files":   map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}},
+				"leaseId": pStr, "fencing": pInt, "scope": pStr,
+			}, "repo", "baseRevision", "candidateBranch", "files", "message", "leaseId", "fencing", "scope"), false),
+		t("ulp_repository_execute", "Publish a prepared candidate with a compare-and-swap push. A moved target aborts; nothing is forced.",
+			obj(map[string]any{
+				"repo": pStr, "targetBranch": pStr, "baseRevision": pStr, "candidateCommit": pStr,
+				"leaseId": pStr, "fencing": pInt, "scope": pStr,
+			}, "repo", "targetBranch", "baseRevision", "candidateCommit", "leaseId", "fencing", "scope"), false),
+		t("ulp_repository_readback", "Verify the remote target ref against the expected commit under the lease.",
+			obj(map[string]any{
+				"repo": pStr, "targetBranch": pStr, "expectedCommit": pStr, "baseRevision": pStr,
+				"leaseId": pStr, "fencing": pInt, "scope": pStr,
+			}, "repo", "targetBranch", "expectedCommit", "baseRevision", "leaseId", "fencing", "scope"), true),
 	}
 }
 

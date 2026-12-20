@@ -67,12 +67,13 @@ metadata, an authorization server with OAuth/OIDC discovery, authorization-code 
 or a predefined client. ULP-002 already serves the MCP endpoint, a `WWW-Authenticate` challenge with
 `resource_metadata` and `/.well-known/oauth-protected-resource` when `--public-base-url` and
 `--oauth-authorization-server` are configured. What does not exist yet: (1) a public HTTPS deployment of a
-ULP-002 node; (2) an OAuth authorization server whose access tokens the node accepts as `agent:chatgpt`.
-"No authentication" is not acceptable for a lease authority. See the PR description for the exact founder steps.
+ULP-002 node; (2) a real ChatGPT connection. The native authorization server (`serve --oauth`) now exists; see
+[ULP-002-OAUTH-AS.md](ULP-002-OAUTH-AS.md), whose acceptance test is a LOCAL EMULATION, not a ChatGPT request.
+"No authentication" is not acceptable for a lease authority.
 
 ## Not implemented / not claimed
 
-OAuth authorization server and JWT/introspection validation; public deployment; distributed/replicated authority
+Web-based OAuth owner consent, JWT/introspection validation (see ULP-002-OAUTH-AS.md); public deployment; distributed/replicated authority
 (single-store authority only); continuous execution scheduler integration (existing federation_automation queue
 still uses ULP-001 leases); Nervous System outbox events for lease transitions; wiring of ULP-002 receipts into
 `tools/federation-index`; modulectl consumption of `CheckMutationAuthenticated`; enrollment of real

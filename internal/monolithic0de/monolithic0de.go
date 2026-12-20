@@ -83,6 +83,17 @@ type State struct {
 	MutationSeq      int64                   `json:"mutationSeq,omitempty"`
 	Restricted       bool                    `json:"restricted,omitempty"`
 	RestrictedReason string                  `json:"restrictedReason,omitempty"`
+	// ULP-002.4 durable lease sessions. Sessions are persisted alongside the
+	// leases they own so a process restart can restore renewal supervision
+	// instead of dropping the holder's session context. Optional for ULP-001
+	// stores written before this field existed.
+	Sessions map[string]*SessionRecord `json:"sessions,omitempty"`
+
+	// ULP-002 native OAuth authorization server state (digests only).
+	OAuthClients  map[string]*OAuthClient  `json:"oauthClients,omitempty"`
+	OAuthRequests map[string]*OAuthRequest `json:"oauthRequests,omitempty"`
+	OAuthGrants   map[string]*OAuthGrant   `json:"oauthGrants,omitempty"`
+	OAuthTokens   map[string]*OAuthToken   `json:"oauthTokens,omitempty"`
 }
 
 type Lease struct {
@@ -226,6 +237,13 @@ type Store struct {
 	witnessPath    string
 	requireWitness bool
 	initializing   bool
+
+	// sessions holds in-memory automatic renewal/release sessions for this
+	// process. Durable lease state remains in state.json; a process restart
+	// stops renewal, so the 600s lease expires rather than being silently
+	// extended by a dead process.
+	sessionsMu sync.Mutex
+	sessions   map[string]*LeaseSession
 }
 
 func Open(dir string, now func() time.Time) (*Store, error) {
@@ -271,6 +289,7 @@ func OpenWithOptions(dir string, now func() time.Time, opts OpenOptions) (*Store
 		anchorPath:     filepath.Join(dir, "temporal.json"),
 		witnessPath:    opts.WitnessPath,
 		requireWitness: opts.RequireWitness,
+		sessions:       map[string]*LeaseSession{},
 	}
 	if _, err := os.Stat(s.statePath); errors.Is(err, os.ErrNotExist) {
 		s.initializing = true
@@ -298,6 +317,10 @@ func OpenWithOptions(dir string, now func() time.Time, opts OpenOptions) (*Store
 	if _, err := s.readState(); err != nil {
 		return nil, err
 	}
+	// Restore renewal ownership for durable sessions before serving. A
+	// restart must not leave an active lease without a supervisor or a
+	// supervisor without a durable record.
+	s.restoreSessions()
 	return s, nil
 }
 
@@ -331,6 +354,9 @@ func (s *Store) readState() (*State, error) {
 	}
 	if st.Audit == nil {
 		st.Audit = []AuditEntry{}
+	}
+	if st.Sessions == nil {
+		st.Sessions = map[string]*SessionRecord{}
 	}
 	return &st, nil
 }

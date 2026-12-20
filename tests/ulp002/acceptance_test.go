@@ -36,16 +36,20 @@ const (
 )
 
 type harness struct {
-	t      *testing.T
-	bin    string
-	dir    string
-	clock  string
-	offset int64
-	epoch  time.Time
-	addr   string
-	cmd    *exec.Cmd
-	logs   *bytes.Buffer
-	secret []string // values that must never appear in any response
+	t            *testing.T
+	bin          string
+	dir          string
+	clock        string
+	offset       int64
+	epoch        time.Time
+	addr         string
+	cmd          *exec.Cmd
+	logs         *bytes.Buffer
+	secret       []string // values that must never appear in any response
+	oauth        bool     // start the node with its native OAuth authorization server
+	repoRegistry string   // optional --repo-registry JSON file for native repository tools
+
+	lastErrOutput string
 }
 
 func repoRoot(t *testing.T) string {
@@ -57,7 +61,9 @@ var buildOnce sync.Once
 var builtBin string
 var buildErr error
 
-func newHarness(t *testing.T) *harness {
+func newHarness(t *testing.T) *harness { return newHarnessOpts(t, false) }
+
+func newHarnessOpts(t *testing.T, oauth bool) *harness {
 	t.Helper()
 	buildOnce.Do(func() {
 		out := filepath.Join(os.TempDir(), fmt.Sprintf("aift-ulp002-acc-%d", os.Getpid()))
@@ -71,7 +77,7 @@ func newHarness(t *testing.T) *harness {
 	if buildErr != nil {
 		t.Fatal(buildErr)
 	}
-	h := &harness{t: t, bin: builtBin, dir: filepath.Join(t.TempDir(), "store"), clock: filepath.Join(t.TempDir(), "clock")}
+	h := &harness{t: t, bin: builtBin, dir: filepath.Join(t.TempDir(), "store"), clock: filepath.Join(t.TempDir(), "clock"), oauth: oauth}
 	h.epoch = time.Now().UTC()
 	h.setClock(0)
 	h.cli("issuer", "init")
@@ -108,6 +114,36 @@ func (h *harness) cli(args ...string) map[string]any {
 	return m
 }
 
+// cliErr runs a CLI command expected to fail and returns its error.
+func (h *harness) cliErr(args ...string) error {
+	cmd := exec.Command(h.bin, append([]string{"monolithic0de"}, args...)...)
+	cmd.Env = h.env()
+	var out strings.Builder
+	cmd.Stdout, cmd.Stderr = &out, &out
+	done := make(chan error, 1)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err := <-done:
+		if err != nil {
+			h.lastErrOutput = out.String()
+			h.t.Logf("expected refusal: %s", strings.TrimSpace(out.String()))
+		}
+		return err
+	case <-time.After(3 * time.Second):
+		_ = cmd.Process.Kill()
+		<-done
+		return nil // still running: it did not refuse
+	}
+}
+
+func pkceChallenge(v string) string {
+	sum := sha256.Sum256([]byte(v))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}
+
 func (h *harness) start() {
 	h.t.Helper()
 	if h.addr == "" {
@@ -119,7 +155,15 @@ func (h *harness) start() {
 		ln.Close()
 	}
 	h.logs = &bytes.Buffer{}
-	h.cmd = exec.Command(h.bin, "monolithic0de", "serve", "--addr", h.addr)
+	args := []string{"monolithic0de", "serve", "--addr", h.addr}
+	if h.repoRegistry != "" {
+		args = append(args, "--repo-registry", h.repoRegistry)
+	}
+	if h.oauth {
+		// Loopback issuer + loopback CIMD are accepted only for local emulation.
+		args = append(args, "--oauth", "--public-base-url", "http://"+h.addr, "--oauth-allow-loopback-cimd")
+	}
+	h.cmd = exec.Command(h.bin, args...)
 	h.cmd.Env = h.env()
 	h.cmd.Stderr = h.logs
 	if err := h.cmd.Start(); err != nil {
@@ -175,7 +219,11 @@ func (h *harness) enrollBearer(id string) *client {
 }
 
 func (h *harness) delegate(id string, ops ...string) string {
-	m := h.cli("delegation", "grant", "--principal", id, "--scope", hfsRepoScope, "--ops", strings.Join(ops, ","), "--by", "founder:acceptance-operator", "--authority", "ULP-002 acceptance fixture")
+	return h.delegateScope(id, hfsRepoScope, ops...)
+}
+
+func (h *harness) delegateScope(id, scope string, ops ...string) string {
+	m := h.cli("delegation", "grant", "--principal", id, "--scope", scope, "--ops", strings.Join(ops, ","), "--by", "founder:acceptance-operator", "--authority", "ULP-002 acceptance fixture")
 	return m["delegation"].(map[string]any)["id"].(string)
 }
 
@@ -453,8 +501,19 @@ func TestULP002AcceptanceRealServer(t *testing.T) {
 			t.Fatalf("initialize %s", r.raw)
 		}
 		r = rpc(mcpc, "tools/list", map[string]any{})
-		if n := len(r.body["result"].(map[string]any)["tools"].([]any)); n != 15 {
+		tools := r.body["result"].(map[string]any)["tools"].([]any)
+		if n := len(tools); n != 21 {
 			t.Fatalf("tools %d", n)
+		}
+		names := map[string]bool{}
+		for _, x := range tools {
+			names[x.(map[string]any)["name"].(string)] = true
+		}
+		for _, want := range []string{"ulp_repository_prepare_candidate", "ulp_repository_execute", "ulp_repository_readback",
+			"ulp_lease_session_begin", "ulp_lease_session_end", "ulp_lease_session_status"} {
+			if !names[want] {
+				t.Fatalf("missing tool %s", want)
+			}
 		}
 		r = rpc(mcpc, "tools/call", map[string]any{"name": "ulp_lease_acquire", "arguments": map[string]any{"scope": hfsRepoScope + "/branch:mcp-fixture", "revision": hfsRevision, "operations": []string{"test"}, "executing": true}})
 		res := r.body["result"].(map[string]any)
@@ -469,6 +528,89 @@ func TestULP002AcceptanceRealServer(t *testing.T) {
 		r = rpc(mcpc, "tools/call", map[string]any{"name": "ulp_lease_acquire", "arguments": map[string]any{"scope": hfsRepoScope + "/branch:mcp-fixture", "revision": hfsRevision, "operations": []string{"deploy"}}})
 		if r.body["result"].(map[string]any)["isError"] != true {
 			t.Fatalf("mcp undelegated %s", r.raw)
+		}
+	})
+	t.Run("13b_lease_session_auto_renew", func(t *testing.T) {
+		sc := h.enrollBearer("fixture:session-agent")
+		h.delegate("fixture:session-agent", "test")
+		rpc := func(c *client, method string, params any) resp {
+			return c.do("POST", "/mcp", map[string]any{"jsonrpc": "2.0", "id": 2, "method": method, "params": params}, "")
+		}
+		tool := func(c *client, name string, args map[string]any) resp {
+			return rpc(c, "tools/call", map[string]any{"name": name, "arguments": args})
+		}
+		if r := rpc(sc, "initialize", map[string]any{"protocolVersion": "2025-06-18"}); r.status != 200 {
+			t.Fatalf("session initialize %d %s", r.status, r.raw)
+		}
+		sessionStart := h.offset
+		h.setClock(sessionStart)
+		r := tool(sc, "ulp_lease_session_begin", map[string]any{
+			"scope":      hfsRepoScope + "/branch:session",
+			"revision":   hfsRevision,
+			"operations": []string{"test"},
+			"executing":  true,
+		})
+		resultObj, ok := r.body["result"].(map[string]any)
+		if !ok {
+			t.Fatalf("session begin rpc error: %s", r.raw)
+		}
+		if resultObj["isError"] != false {
+			t.Fatalf("session begin %s", r.raw)
+		}
+		res, ok := resultObj["structuredContent"].(map[string]any)
+		if !ok {
+			t.Fatalf("session begin no structuredContent: %s", r.raw)
+		}
+		lease := res["lease"].(map[string]any)
+		sess := res["session"].(map[string]any)
+		sid := sess["id"].(string)
+		if lease["id"] == nil || sess["leaseId"] != lease["id"] {
+			t.Fatalf("session/lease mismatch: %s", r.raw)
+		}
+		// Before 300s the supervisor must not renew.
+		h.setClock(sessionStart + 299)
+		time.Sleep(300 * time.Millisecond)
+		st := tool(sc, "ulp_lease_session_status", map[string]any{"sessionId": sid})
+		sres := st.body["result"].(map[string]any)["structuredContent"].(map[string]any)
+		if sres["session"].(map[string]any)["renewals"].(float64) != 0 {
+			t.Fatalf("renewed before 300s: %s", st.raw)
+		}
+		// At/after 300s Monolithic0de renews automatically.
+		h.setClock(sessionStart + 301)
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			st = tool(sc, "ulp_lease_session_status", map[string]any{"sessionId": sid})
+			sres = st.body["result"].(map[string]any)["structuredContent"].(map[string]any)
+			if sres["session"].(map[string]any)["renewals"].(float64) >= 1 {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		if sres["session"].(map[string]any)["renewals"].(float64) < 1 {
+			t.Fatalf("session did not auto-renew: %s", st.raw)
+		}
+		cur := sres["lease"].(map[string]any)
+		// Ending the session stops renewal and releases the lease.
+		r = tool(sc, "ulp_lease_session_end", map[string]any{"sessionId": sid, "reason": "work_complete"})
+		if r.body["result"].(map[string]any)["isError"] != false {
+			t.Fatalf("session end %s", r.raw)
+		}
+		st = tool(sc, "ulp_lease_session_status", map[string]any{"sessionId": sid})
+		sres = st.body["result"].(map[string]any)["structuredContent"].(map[string]any)
+		sessState := sres["session"].(map[string]any)["state"]
+		if sessState != "ended" {
+			t.Fatalf("session state = %v, want ended: %s", sessState, st.raw)
+		}
+		if sres["lease"].(map[string]any)["state"] == "active" {
+			t.Fatalf("lease still active after session end: %s", st.raw)
+		}
+		r = tool(sc, "ulp_transaction_authorize", map[string]any{
+			"leaseId": cur["id"], "fencing": cur["fencing"], "scope": hfsRepoScope + "/branch:session",
+			"revision": hfsRevision, "operation": "test",
+		})
+		ares := r.body["result"].(map[string]any)["structuredContent"].(map[string]any)
+		if ares["allowed"] != false {
+			t.Fatalf("mutation authorized after session end: %s", r.raw)
 		}
 	})
 	t.Run("14_living_index_visibility_and_journal", func(t *testing.T) {
