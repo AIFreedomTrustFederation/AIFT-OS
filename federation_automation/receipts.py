@@ -59,6 +59,13 @@ SECRET = re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
 MAX_BYTES = 262144
 CLOCK_SKEW = 120
 
+# Sealed authorization records share this ledger with execution receipts. They
+# are not execution receipts: acceptance skips them, receipts.verify dispatches
+# them to the authorization module so they still inherit the append-only
+# triggers, the per-worker hash chain and replay protection.
+DECISION_SCHEMA = "aift.authorization-decision/v1"
+REVOCATION_SCHEMA = "aift.authorization-revocation/v1"
+
 
 class EvidenceUnavailable(Exception):
     """The evidence source could not answer; the receipt is not yet decidable."""
@@ -419,6 +426,28 @@ class Ledger:
             heads[worker] = digest
         return True
 
+    def contains(self, digest):
+        return self.db.execute("SELECT 1 FROM receipts WHERE digest=? LIMIT 1",
+                              (digest,)).fetchone() is not None
+
+    def authorization_records(self):
+        """Sealed authorization/revocation records in this ledger, oldest first.
+
+        These live in the same append-only table as execution receipts; this
+        reader only exposes them so the gate can enforce replay and revocation
+        without a second store.
+        """
+        from .authorization import DECISION_SCHEMA, REVOCATION_SCHEMA
+        out = []
+        for (body,) in self.db.execute("SELECT body FROM receipts ORDER BY rowid"):
+            try:
+                record = json.loads(body)
+            except ValueError:
+                continue
+            if isinstance(record, dict) and record.get("schema") in (DECISION_SCHEMA, REVOCATION_SCHEMA):
+                out.append(record)
+        return out
+
 
 def verify(receipt, source=None, ledger=None, now=None, max_age=72 * 3600, record=True,
            evidence=None, trusted=None, verifier_id=None, verifier_attestation=None):
@@ -431,6 +460,12 @@ def verify(receipt, source=None, ledger=None, now=None, max_age=72 * 3600, recor
     """
     now = time.time() if now is None else now
     out = {"verdict": "REJECTED", "credit": False, "errors": [], "pending": []}
+    if isinstance(receipt, dict) and receipt.get("schema") in (DECISION_SCHEMA, REVOCATION_SCHEMA):
+        # Sealed authorization records: same ledger, same chain, separate rules.
+        from . import authorization
+        if receipt["schema"] == DECISION_SCHEMA:
+            return authorization.verify_decision(receipt, ledger=ledger, now=now)
+        return authorization.verify_revocation(receipt, ledger=ledger, now=now)
     out["errors"] = structure(receipt)
     if out["errors"]:
         return out
@@ -505,40 +540,64 @@ def job_receipt(job, state, outcome, error, worker, prev_digest, started, finish
                       provider, "engine handoff dispatch (not executed)")
         if error is None and kind == "tool_invocation" and not executed:
             error = Blocked("Local inference did not report execution")
+    elif job["kind"] == "fixture_task":
+        kind, action = "repo_modification", "lease-mediated fixture change and independent verification"
     else:
         kind, action = "proposal", "doc_format draft PR"
     if error is not None:
         unavailable = ((isinstance(error, ApiError) and error.status >= 500) or
                        (isinstance(error, Blocked) and "network" in str(error).lower()))
         cls = "UNAVAILABLE" if unavailable else ("BLOCKED" if isinstance(error, Blocked) else "FAIL")
+    elif job["kind"] == "fixture_task":
+        if (isinstance(outcome, dict) and outcome.get("outcome") == "verified" and
+                outcome.get("result_sha") and outcome.get("changed_files")):
+            cls = "PASS"
+        else:
+            cls = "FAIL"
     elif job["kind"] == "source_verify" and (
-            not isinstance(outcome, dict) or outcome.get("outcome") != "verified"
-            or outcome.get("actual_sha256") != payload.get("sha256")
-            or outcome.get("source_sha") != head or outcome.get("path") != payload.get("path")):
+            not isinstance(outcome, dict) or outcome.get("outcome") != "verified" or
+            outcome.get("actual_sha256") != payload.get("sha256") or
+            outcome.get("source_sha") != head or outcome.get("path") != payload.get("path")):
         cls = "FAIL"
     elif isinstance(outcome, dict) and outcome.get("outcome") in ("no_change", "already_proposed"):
         cls = "NO_ELIGIBLE_WORK"
     else:
         cls = "PASS"
+    changed_files = []
+    result_sha = None
+    tests = None
+    artifacts = []
+    attestations = []
+    exit_code = None
+    if job["kind"] == "fixture_task" and isinstance(outcome, dict):
+        changed_files = list(outcome.get("changed_files") or [])
+        result_sha = outcome.get("result_sha")
+        tests = outcome.get("tests")
+        artifacts = [dict(item) for item in (outcome.get("artifacts") or [])
+                     if isinstance(item, dict) and isinstance(item.get("name"), str)
+                     and isinstance(item.get("sha256"), str)]
+        attestations = []
+        exit_code = 0 if cls == "PASS" else 1
     recovery = {"state": "exhausted" if state == "dead" else
                 ("retried" if state == "retry" else ("recovered" if attempt > 1 else "none")),
                 "attempts": min(100, attempt)}
     if recovery["state"] == "exhausted" and cls == "PASS":
         cls = "FAIL"
-    return seal({
+    receipt = {
         "schema": SCHEMA, "execution_id": f"{job['id']}:attempt-{attempt}"[-200:].lstrip(":/.@+-"),
         "workflow_id": "worker:" + job["kind"], "engine": engine, "provider": provider,
         "worker": worker, "scheduled_window": None, "started_at": stamp(started),
         "completed_at": stamp(max(started, finished)), "repository": payload["repo"],
         "source_sha": head if isinstance(head, str) and SHA.fullmatch(head) else None,
-        "operation": {"kind": kind, "action": action}, "exit_code": None, "tests": None,
-        "changed_files": [], "result_sha": None, "ci": None, "artifacts": [], "attestations": [],
+        "operation": {"kind": kind, "action": action}, "exit_code": exit_code,
+        "tests": tests, "changed_files": changed_files, "result_sha": result_sha,
+        "ci": None, "artifacts": artifacts, "attestations": attestations,
         "coordination": None,
         "permission_policy": {"decision": "allow",
                               "policy": "federation-automation/" + job["kind"]},
         "recovery": recovery, "classification": cls, "claims_completion": False,
-        "prev_digest": prev_digest, "digest": None})
-
+        "prev_digest": prev_digest, "digest": None}
+    return seal(receipt)
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Verify AIFT execution receipts.")

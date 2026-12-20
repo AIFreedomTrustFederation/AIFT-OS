@@ -24,7 +24,7 @@ from federation_automation.core import Blocked, Queue, READ, WRITE
 from federation_automation.evidence import Signer, TrustedKeys, verify_statement
 from federation_automation.hostkey import generate as generate_key
 from federation_automation.remote_controller import RemoteController, make_server
-from federation_automation.remote_protocol import RemoteError
+from federation_automation.remote_protocol import RemoteError, make_signature
 from federation_automation.remote_worker import Worker
 from federation_automation.receipts import Ledger
 
@@ -84,6 +84,15 @@ class RemoteWorkerTests(unittest.TestCase):
         (self.trusted / "worker-a.pem").write_bytes(self.key["public_pem"].encode())
         self.clock = FakeClock()
         self.github = FakeGitHub()
+        self.ulp_state = TemporaryDirectory()
+        self.addCleanup(self.ulp_state.cleanup)
+        cli = os.environ.get("AIFT_MONOLITHIC0DE_CLI") or (
+            "/opt/data/aift/monolithic0de-cli"
+            if Path("/opt/data/aift/monolithic0de-cli").exists() else None)
+        if cli is None:
+            self.skipTest("monolithic0de CLI not available for the ULP-001 lease gate")
+        os.environ["AIFT_MONOLITHIC0DE_CLI"] = cli
+        os.environ["AIFT_MONOLITHIC0DE_DIR"] = self.ulp_state.name
         self.controller = RemoteController(
             str(self.root / "controller.db"), str(self.trusted),
             github_factory=lambda repo: self.github, job_kinds=("source_verify",),
@@ -243,6 +252,49 @@ class RemoteWorkerTests(unittest.TestCase):
         self.assertEqual(worker.run_once(), 2)
         os.unlink(self.trusted / "worker-a.pem")
         self.assertEqual(self.worker(), 2)
+
+    def test_reenrollment_cannot_reactivate_revoked_worker(self):
+        self.assertEqual(self.worker(), 0)
+        with self.controller.queue.db:
+            self.controller.queue.db.execute(
+                "UPDATE workers SET status='revoked' WHERE worker_id='worker-a'")
+        body = json.dumps({"worker_id": "worker-a",
+                           "public_key": self.key["public_pem"]}).encode()
+        timestamp = int(self.clock())
+        nonce = "c" * 64
+        signature = make_signature(str(self.keys / "worker-a.pem"),
+                                  "POST", "/v1/enroll", timestamp, nonce, body)
+        headers = {"X-AIFT-Timestamp": str(timestamp),
+                   "X-AIFT-Nonce": nonce,
+                   "X-AIFT-Signature": signature}
+        with self.assertRaises(RemoteError) as caught:
+            self.controller.handle("POST", "/v1/enroll", body, headers)
+        self.assertEqual(caught.exception.status, 403)
+        self.assertEqual(caught.exception.code, "worker_revoked")
+        row = self.controller.queue.db.execute(
+            "SELECT status FROM workers WHERE worker_id='worker-a'").fetchone()
+        self.assertEqual(row["status"], "revoked")
+
+    def test_signature_is_bound_to_the_request_path(self):
+        worker = Worker(self.url, "worker-a", str(self.keys / "worker-a.pem"),
+                        repos=(REPO,), job_kinds=("source_verify",),
+                        lease_seconds=240, renew_seconds=30, timeout=10,
+                        allow_http=True, interval=1, once=True, clock=self.clock)
+        response, error = worker.enroll()
+        self.assertIsNone(error, error and error.message)
+        body = json.dumps({"worker_id": "worker-a",
+                           "public_key": self.key["public_pem"]}).encode()
+        timestamp = int(self.clock())
+        nonce = "d" * 64
+        signature = make_signature(str(self.keys / "worker-a.pem"),
+                                  "POST", "/v1/enroll", timestamp, nonce, body)
+        headers = {"X-AIFT-Timestamp": str(timestamp),
+                   "X-AIFT-Nonce": nonce,
+                   "X-AIFT-Signature": signature}
+        with self.assertRaises(RemoteError) as caught:
+            self.controller.handle("POST", "/v1/claim", body, headers)
+        self.assertEqual(caught.exception.status, 401)
+        self.assertEqual(caught.exception.code, "invalid_signature")
 
     def test_renew_extends_lease(self):
         response, error = self._claim_for_worker()

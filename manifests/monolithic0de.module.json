@@ -1,0 +1,72 @@
+{
+  "id": "monolithic0de",
+  "repo": "AIFT-OS",
+  "name": "Monolithic0de",
+  "version": "0.1.0",
+  "status": "active",
+  "kind": "native-module",
+  "description": "Native Federation coordination module implementing ULP-001 Universal Lease Protocol leases: durable, scope-bound, fenced leases with bounded renewal, expiry/recovery, idempotent acquisition, replay resistance, a hash-chained audit and a fail-closed mutation boundary.",
+  "dependsOn": [],
+  "provides": ["monolithic0de", "ulp-001", "leases"],
+  "consumes": [],
+  "publishes": ["lease-authorization"],
+  "commands": {
+    "status": "aift monolithic0de status",
+    "node list": "aift monolithic0de node list",
+    "lease acquire": "aift monolithic0de lease acquire --holder H --scope S --revision R [--request-id ID] [--ttl 600s] [--parent PARENT_ID] [--max-renewals N] [--max-lifetime 1h]",
+    "lease inspect": "aift monolithic0de lease inspect --id ID",
+    "lease renew": "aift monolithic0de lease renew --id ID --holder H --fencing N [--request-id ID] [--ttl 600s]",
+    "lease release": "aift monolithic0de lease release --id ID --holder H --fencing N [--request-id ID]",
+    "lease check": "aift monolithic0de lease check --id ID --holder H --fencing N --scope S --revision R",
+    "recover": "aift monolithic0de recover [--dir DIR]",
+    "audit": "aift monolithic0de audit [--limit N]"
+  },
+  "capabilities": [
+    "durable leases",
+    "exclusive scopes",
+    "monotonic fencing tokens",
+    "600s standard lease",
+    "bounded renewal and lifetime",
+    "automatic expiry and recovery",
+    "idempotent acquisition and replay resistance",
+    "stale-holder and stale-fencing rejection",
+    "hash-chained audit",
+    "fail-closed mutation boundary",
+    "worker attempt leases as children of ULP engineering leases (240s cap, parent remaining/parent fencing/revision gating)",
+    "native OAuth 2.1 authorization server for enrolled agent principals (PKCE S256, refresh rotation, RFC 7009 revocation, issuer-keyed receipts)",
+    "standing revocable delegations with hierarchical scopes, operation binding, parent/child depth and lifetime caps",
+    "automatic 600s lease sessions: renewal after 300s, max lifetime/renewal bounds, revocation/expiry stop, release and child revocation",
+    "MCP Streamable HTTP tools for discovery, identity, delegations, lease acquire/renew/release/revoke, transaction authorization, evidence, independent acceptance, receipts and the Living Index",
+    "lease-bound native repository candidate prepare, conditional-push execute and exact-head readback (operator-registered repo allowlist; GitHub/HTTPS remotes refused unless registered)",
+    "Python native SDK (discovery, DCR, authorization code + PKCE, MCP calls, lease lifecycle, receipt verification)"
+  ],
+  "docs": [
+    "docs/monolithic0de-ulpl001.md",
+    "docs/ULP-002-OAUTH-AS.md",
+    "docs/ULP-002-STANDING-DELEGATION.md",
+    "docs/ULP-002-LEASE-CONTRACT.md",
+    "docs/HFS-10-native-mcp-execution.md"
+  ],
+  "healthChecks": [
+    "aift monolithic0de status",
+    "aift monolithic0de audit --limit 1",
+    "go test ./internal/monolithic0de/... ./internal/nativerepo/... ./tests/ulp002/...",
+    "python3 tests/hfs10/e2e.py --aift <built-aift>"
+  ],
+  "migrationLevel": "additive",
+  "evidence": [
+    "internal/monolithic0de/monolithic0de.go",
+    "internal/monolithic0de/monolithic0de_test.go (12/12 pass)",
+    "cmd/aift/monolithic0de.go",
+    "CLI smoke: acquire/check/renew/release/reaquire/recover/audit/expiry/corrupt-store fail-closed",
+    "internal/monolithic0de/ulp002.go, ulp002_http.go, oauth.go, oauth_http.go (ULP-002 delegation/OAuth/MCP surface)",
+    "internal/nativerepo/nativerepo.go + nativerepo_test.go (3/3 pass: prepare/execute/readback, target-move abort without force, unsafe/secret rejection)",
+    "internal/monolithic0de/ulp002_repo.go + tests/ulp002/repo_mcp_test.go (lease binding, stale fencing, scope binding, undelegated op, concurrent acquisition, revocation)",
+    "tests/ulp002/acceptance_test.go (20 MCP tools including lease sessions; full real-server matrix including restart, expiry/partition, interruption, corrupt store)",
+    "sdk/python/aift_ulp (stdlib-only Python SDK; lease_session context manager)",
+    "internal/monolithic0de/ulp002_session.go + ulp002_session_test.go (auto-renew 300s, max lifetime, revocation stop, end/release)",
+    "tests/ulp002/acceptance_test.go/13b (real MCP session auto-renew/end/deny-after-release)",
+    "tests/hfs10/e2e.py + agent.py (local end-to-end: DCR/PKCE OAuth, 600s lease, prepare/conditional execute/readback, evidence receipt verification, independent acceptance, revocation negative)",
+    "Last E2E: LOCAL_END_TO_END_ACCEPTED; session lse-99c83b45b3c4b373 ended/work_complete; lease 600s; candidate 7c0419b75c080f4effc3b561cb84852f26baabc1 on a local bare remote; independent acceptance acc-8f65f46af3c16682 by fixture:verifier"
+  ]
+}

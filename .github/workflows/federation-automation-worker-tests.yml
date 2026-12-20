@@ -6,7 +6,15 @@ on:
   pull_request:
     paths:
       - 'federation_automation/**'
+      - 'go.mod'
+      - 'cmd/aift/**'
+      - 'internal/**'
+      - 'tests/test_fixture_lifecycle.py'
       - 'tests/test_remote_worker.py'
+      - 'tests/test_remote_transport.py'
+      - 'tests/authorization_support.py'
+      - 'tests/test_federation_automation_authorization.py'
+      - 'tests/test_federation_automation_authorization_controls.py'
       - 'tests/hosted_remote_worker_smoke.py'
       - 'tests/test_federation_automation_core.py'
       - 'tests/test_source_verify.py'
@@ -26,7 +34,15 @@ on:
     branches: [main]
     paths:
       - 'federation_automation/**'
+      - 'go.mod'
+      - 'cmd/aift/**'
+      - 'internal/**'
+      - 'tests/test_fixture_lifecycle.py'
       - 'tests/test_remote_worker.py'
+      - 'tests/test_remote_transport.py'
+      - 'tests/authorization_support.py'
+      - 'tests/test_federation_automation_authorization.py'
+      - 'tests/test_federation_automation_authorization_controls.py'
       - 'tests/hosted_remote_worker_smoke.py'
       - 'tests/test_federation_automation_core.py'
       - 'tests/test_source_verify.py'
@@ -47,6 +63,25 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build exact-source native lease CLI
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GOPROXY: off
+          GOSUMDB: off
+          GOTOOLCHAIN: local
+          CGO_ENABLED: '0'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          state="$(mktemp -d "$RUNNER_TEMP/aift-ulp.XXXXXXXX")"
+          go build -o "$state/aift" ./cmd/aift
+          "$state/aift" monolithic0de status --dir "$state/state"
+          printf 'AIFT_MONOLITHIC0DE_CLI=%s\nAIFT_MONOLITHIC0DE_DIR=%s\n' "$state/aift" "$state/state" >> "$GITHUB_ENV"
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
@@ -64,11 +99,41 @@ jobs:
       - run: python -B -m unittest discover -s tests -p test_source_verify.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_supervisor.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_v101.py -v
+      - run: python -B -m unittest discover -s tests -p test_remote_transport.py -v
+      - run: python -B -m unittest discover -s tests -p test_federation_automation_authorization.py -v
+      - run: python -B -m unittest discover -s tests -p test_federation_automation_authorization_controls.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_platform.py -v
       - run: python -B -m unittest discover -s tests -p test_execution_receipts.py -v
       - run: python -B -m unittest discover -s tests -p test_bootstrap_local_app_key.py -v
-      - name: Run existing signed remote-worker protocol regression suite
-        run: python -B -m unittest discover -s tests -p test_remote_worker.py -v
+      - name: Run native ULP lease regression suite
+        env:
+          GOPROXY: off
+          GOSUMDB: off
+          GOTOOLCHAIN: local
+          CGO_ENABLED: '0'
+        run: go test -count=1 -timeout=120s ./internal/monolithic0de/
+      - name: Run existing signed remote-worker protocol regression suite (no skips)
+        run: |
+          python -B - <<'PY'
+          import unittest
+          suite = unittest.defaultTestLoader.discover("tests", pattern="test_remote_worker.py")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.testsRun == 0 or result.skipped:
+              raise SystemExit(1)
+          PY
+      - name: Run native lease-gate and fixture lifecycle suites (no skips)
+        run: |
+          python -B - <<'PY'
+          import unittest
+          loader = unittest.TestLoader()
+          suite = unittest.TestSuite([
+              loader.loadTestsFromName("federation_automation.test_ulp_gate"),
+              loader.discover("tests", pattern="test_fixture_lifecycle.py"),
+          ])
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.testsRun < 10 or result.skipped:
+              raise SystemExit(1)
+          PY
       - name: Run real hosted source verification via signed worker subprocess
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
@@ -89,6 +154,25 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build exact-source native lease CLI
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GOPROXY: off
+          GOSUMDB: off
+          GOTOOLCHAIN: local
+          CGO_ENABLED: '0'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          state="$(mktemp -d "$RUNNER_TEMP/aift-ulp.XXXXXXXX")"
+          go build -o "$state/aift" ./cmd/aift
+          "$state/aift" monolithic0de status --dir "$state/state"
+          printf 'AIFT_MONOLITHIC0DE_CLI=%s\nAIFT_MONOLITHIC0DE_DIR=%s\n' "$state/aift" "$state/state" >> "$GITHUB_ENV"
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
