@@ -28,7 +28,9 @@
     "provides": [
       "federation:capability:aift.os.registry.index",
       "federation:capability:aift.os.registry.reconcile",
-      "federation:capability:aift.os.acceptance.baseline"
+      "federation:capability:aift.os.acceptance.baseline",
+      "federation:capability:aift.os.temporal.witness",
+      "federation:capability:aift.os.crash.recovery"
     ],
     "requires": [],
     "dependencies": {
@@ -93,7 +95,7 @@
     },
     "offline": {
       "operable": "partial",
-      "detail": "`make verify` is local once Go modules and pnpm packages are cached; evidence collection and publishing need GitHub/Cloudflare."
+      "detail": "`make verify` is local once Go modules and pnpm packages are cached; evidence collection and publishing need GitHub/Cloudflare. Temporal witness and process-termination recovery tests run offline in the monolithic0de package."
     },
     "recovery": {
       "source": "Re-clone the default branch from GitHub or any federation git mirror; all source is in git.",
@@ -104,6 +106,16 @@
         {
           "id": "verify",
           "command": "lifecycle.verify",
+          "kind": "executable"
+        },
+        {
+          "id": "temporal-witness",
+          "command": "go test ./internal/monolithic0de -run TestTemporalWitness",
+          "kind": "executable"
+        },
+        {
+          "id": "process-crash-recovery",
+          "command": "go test ./internal/monolithic0de -run TestRealProcessTerminationRecovery",
           "kind": "executable"
         }
       ],
