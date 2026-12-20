@@ -35,7 +35,7 @@ import sqlite3
 import sys
 
 from .evidence import TrustedKeys, verifier_errors, verify_statement
-from .receipts import seal, structure
+from .receipts import DECISION_SCHEMA, REVOCATION_SCHEMA, seal, structure
 
 
 def accept(db_path, trusted, verifier_id=None, attestations=()):
@@ -50,7 +50,8 @@ def accept(db_path, trusted, verifier_id=None, attestations=()):
                 by_execution[stmt["execution_id"]] = item
     out = {"verdict": "FAIL", "scope": "offline evidence acceptance; not live host, deployment "
            "or physical acceptance", "claimed_verifier": verifier_id,
-           "errors": [], "authenticated": [], "unverified": [], "producers": []}
+           "errors": [], "authenticated": [], "unverified": [], "producers": [],
+           "decisions": []}
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     if "receipts" not in tables:
         out["errors"].append("no receipt ledger")
@@ -62,6 +63,18 @@ def accept(db_path, trusted, verifier_id=None, attestations=()):
             r = json.loads(body)
         except ValueError:
             out["errors"].append("unreadable receipt row")
+            continue
+        if r.get("schema") in (DECISION_SCHEMA, REVOCATION_SCHEMA):
+            # Authorization/revocation records share the ledger but are not
+            # execution receipts; list them without treating them as executions.
+            out["decisions"].append({
+                "execution_id": r.get("execution_id"),
+                "record_type": r.get("record_type"),
+                "decision": r.get("decision"),
+                "target_type": r.get("target_type"),
+                "target": r.get("target"),
+                "level": r.get("level"),
+            })
             continue
         if structure(r) or seal(r)["digest"] != digest or prev != heads.get(worker) \
                 or r.get("worker") != worker or r.get("prev_digest") != prev:

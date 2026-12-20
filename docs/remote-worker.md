@@ -98,9 +98,10 @@ Worker:
 # On the worker host, as the worker user:
 python3 -m federation_automation.hostkey generate \
   --out /var/lib/aift-remote-worker/evidence-ed25519.pem --host-id worker-01
+# Example only: set AIFT_CONTROLLER_URL to the authorized verified HTTPS origin.
 # Publish only the public key through the operator's enrollment PR, then:
 python3 -m federation_automation.remote_worker \
-  --controller-url https://controller.aifreedomtrust.com \
+  --controller-url "${AIFT_CONTROLLER_URL:?set the verified controller origin}" \
   --worker-id worker-01 \
   --key /var/lib/aift-remote-worker/evidence-ed25519.pem \
   --repo AIFreedomTrustFederation/AIFT-OS \
@@ -127,7 +128,12 @@ controller offers a job outside its local allowlist.
 - Renewal lost: the child is aborted and the lease expires; no false completion
   is recorded.
 - Revocation: removing the enrolled public key rejects every new and in-flight
-  authenticated request; existing leases are not a bypass.
+  authenticated request; existing leases are not a bypass. A revoked worker row
+  is likewise rejected by `/v1/enroll`; resubmitting the same key cannot
+  reactivate it. Reinstatement requires an explicit operator action.
+- Transport: the client does not follow redirects, caps controller responses at
+  1 MiB, and rejects malformed JSON; the internal controller listener stays on
+  loopback behind authorized TLS.
 
 ## Offline verification
 
@@ -138,7 +144,7 @@ python3 -B -m unittest tests.test_remote_worker -v
 python3 -B -m unittest discover -s tests -p 'test_federation_automation_*.py'
 ```
 
-`tests/test_remote_worker.py` exercises over HTTP: enrollment, claim, renew,
+`tests/test_remote_worker.py` and `tests/test_remote_transport.py` exercise over HTTP: enrollment, claim, renew,
 finish, receipt chain across two jobs, independent verifier acceptance via a
 second enrolled key, attempt-cap dead-lettering, lease expiry/reclaim, stale
 finish rejection, replayed nonces, unenrolled/revoked workers, tampered results,
