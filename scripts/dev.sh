@@ -173,6 +173,10 @@ verify_fast() {
   python3 -B -m unittest discover -s tests -p test_upgrade_inventory.py -v
   say "Testing Runtime/Forge offline evidence contracts"
   python3 -B -m unittest discover -s tests -p test_upgrade_evidence_contract.py -v
+  say "Testing HFS17 dependency census and historical snapshot normalization"
+  python3 -B -m unittest discover -s tests/hfs17 -p 'test_*.py' -v
+  say "Checking HFS17 snapshot normalization and SBOM exposure"
+  python3 -B tools/hfs17_dependency_census.py check --repo "$REPO_ROOT" --sbom security/hfs17/aift-os.cyclonedx.json --advisories security/hfs17/aift-os-dependency-census.json
   say "Testing fresh CLI launcher"
   bash tests/test-aift-launcher.sh
   test_all

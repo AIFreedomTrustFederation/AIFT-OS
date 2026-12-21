@@ -2,7 +2,9 @@ version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
-    # Preserve historical evidence; maintain dependencies in their source repositories.
+    # HFS17: reports/** package.json snapshots are archived as
+    # .snapshot.txt and inventoried; they are not AIFT-OS installable
+    # manifests. Active workspace surfaces remain scanned.
     exclude-paths:
       - "reports/introspection/**"
       - "reports/diagnostics/**"

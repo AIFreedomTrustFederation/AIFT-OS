@@ -140,9 +140,13 @@ overrides:
   "@expo/ngrok-bin>@expo/ngrok-bin-sunos-x64": "-"
   "@expo/ngrok-bin>@expo/ngrok-bin-win32-ia32": "-"
   "@expo/ngrok-bin>@expo/ngrok-bin-win32-x64": "-"
-  # drizzle-kit uses esbuild internally on an older version that's vulnerable, this overrides it
+  # HFS17: esbuild 0.28.1 fixes GHSA-g7r4-m6w7-qqqr (Windows dev-server path traversal).
   "@esbuild-kit/esm-loader": "npm:tsx@^4.21.0"
-  esbuild: "0.27.3"
+  esbuild: "0.28.1"
+  # HFS17: semver 6.3.2 fixes GHSA-rfgr-cjwv-66j6 (ReDoS in range parsing).
+  semver: "6.3.2"
+  # HFS17: zod 4.6.7 fixes GHSA-mrhx-c7xc-m3w5 (memory exhaustion in array validation).
+  zod: "4.6.7"
   # AIFT-SECURITY-01: @tailwindcss/typography pins 6.0.10 (GHSA, fixed in 6.1.5); same major.
   "postcss-selector-parser@<6.1.5": "^6.1.5"
 

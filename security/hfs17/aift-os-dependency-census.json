@@ -1,0 +1,2888 @@
+{
+  "schema": "aift.hfs17.dependency-census.v1",
+  "generated_at": "2026-12-21T12:44:04Z",
+  "tool": {
+    "name": "hfs17-dependency-census",
+    "version": "1.0.0"
+  },
+  "source": {
+    "alert_records": 2295,
+    "open_alert_records": 498,
+    "fixed_alert_records": 1797,
+    "private_identifiers_redacted": true
+  },
+  "summary": {
+    "open_alert_instances": 498,
+    "open_unique_advisories": 88,
+    "open_critical_high_instances": 217,
+    "open_critical_high_unique_advisories": 39,
+    "active": {
+      "open_alert_instances": 3,
+      "unique_advisories": 3
+    },
+    "historical": {
+      "open_alert_instances": 495,
+      "unique_advisories": 86
+    },
+    "by_severity_open_instances": {
+      "critical": 60,
+      "high": 157,
+      "low": 31,
+      "medium": 250
+    },
+    "by_severity_open_unique_advisories": {
+      "critical": 8,
+      "high": 31,
+      "low": 7,
+      "medium": 42
+    }
+  },
+  "advisories": [
+    {
+      "ghsa_id": "GHSA-2464-fhr4-w9xw",
+      "cve_id": null,
+      "summary": "Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used",
+      "severity": "critical",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 10.0.0, <= 15.5.27",
+        ">= 16.0.0, <= 16.4.0"
+      ],
+      "first_patched_versions": [
+        "15.5.28",
+        "16.4.1"
+      ],
+      "published_at": "2026-10-22T15:52:53Z",
+      "updated_at": "2026-10-22T15:52:56Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-2xp9-vwfh-vxw4",
+      "cve_id": null,
+      "summary": "Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used",
+      "severity": "critical",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 10.0.0, < 15.5.24",
+        ">= 16.0.0, < 16.3.3"
+      ],
+      "first_patched_versions": [
+        "15.5.24",
+        "16.3.3"
+      ],
+      "published_at": "2026-09-08T21:21:12Z",
+      "updated_at": "2026-09-08T21:21:13Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-5xrq-8626-4rwp",
+      "cve_id": "CVE-2026-47429",
+      "summary": "When Vitest UI server is listening, arbitrary file can be read and executed",
+      "severity": "critical",
+      "ecosystem": "npm",
+      "package": "vitest",
+      "vulnerable_ranges": [
+        "< 3.2.6",
+        ">= 4.0.0, < 4.1.0"
+      ],
+      "first_patched_versions": [
+        "3.2.6",
+        "4.1.0"
+      ],
+      "published_at": "2026-06-01T14:09:53Z",
+      "updated_at": "2026-08-13T18:19:30Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/AIFT-Forge/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/AIFT-Forge/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/AIFT-Forge/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-673q-mjm6-r5xr",
+      "cve_id": null,
+      "summary": "Next.js: Unauthenticated Remote Code Execution in `use cache` functions returning typed arrays",
+      "severity": "critical",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 16.0.0, <= 16.4.0"
+      ],
+      "first_patched_versions": [
+        "16.4.1"
+      ],
+      "published_at": "2026-10-22T16:42:31Z",
+      "updated_at": "2026-10-22T16:42:32Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-p293-qw3h-jr36",
+      "cve_id": "CVE-2026-75604",
+      "summary": "Next.js: Unauthenticated Remote Code Execution on windows-hosted servers",
+      "severity": "critical",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 13.4.0, < 15.5.24",
+        ">= 16.0.0, < 16.3.3"
+      ],
+      "first_patched_versions": [
+        "15.5.24",
+        "16.3.3"
+      ],
+      "published_at": "2026-09-08T20:51:40Z",
+      "updated_at": "2026-09-08T20:51:43Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-p4f5-76q4-ffq7",
+      "cve_id": "CVE-2026-140097",
+      "summary": "Vite: Network-exposed development server permits remote code execution",
+      "severity": "critical",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "< 1.5.1",
+        ">= 4.0.0, < 6.4.6",
+        ">= 7.0.0, < 7.3.8",
+        ">= 8.0.0, < 8.1.7",
+        ">= 8.2.0, < 8.2.5",
+        ">= 8.3.0, < 8.3.7"
+      ],
+      "first_patched_versions": [
+        "1.5.1",
+        "6.4.6",
+        "7.3.8",
+        "8.1.7",
+        "8.2.5",
+        "8.3.7"
+      ],
+      "published_at": "2026-12-16T17:26:37Z",
+      "updated_at": "2026-12-16T17:26:42Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 0,
+      "instances": 9,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-vcvr-r3jv-pc5j",
+      "cve_id": null,
+      "summary": "Next.js: Remote Code Execution in next/og ImageResponse",
+      "severity": "critical",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 16.2.0, < 16.3.6"
+      ],
+      "first_patched_versions": [
+        "16.3.6"
+      ],
+      "published_at": "2026-09-30T14:48:30Z",
+      "updated_at": "2026-09-30T14:48:31Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-wfv2-pwc8-crg5",
+      "cve_id": "CVE-2026-31938",
+      "summary": "jsPDF has HTML Injection in New Window paths",
+      "severity": "critical",
+      "ecosystem": "npm",
+      "package": "jspdf",
+      "vulnerable_ranges": [
+        "<= 4.2.0"
+      ],
+      "first_patched_versions": [
+        "4.2.1"
+      ],
+      "published_at": "2026-03-17T17:07:59Z",
+      "updated_at": "2026-03-19T21:00:35Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-mrhx-c7xc-m3w5",
+      "cve_id": "CVE-2023-54404",
+      "summary": "Zod can exhaust memory while validating oversized constrained collections",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "zod",
+      "vulnerable_ranges": [
+        "< 4.6.6"
+      ],
+      "first_patched_versions": [
+        "4.6.6"
+      ],
+      "published_at": "2026-10-01T18:32:46Z",
+      "updated_at": "2026-10-23T18:26:52Z",
+      "classification": "mixed",
+      "open_active_instances": 1,
+      "open_historical_instances": 12,
+      "fixed_instances": 18,
+      "instances": 31,
+      "active_manifest_paths": [
+        "pnpm-lock.yaml"
+      ],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/diagnostics/20260627-174933/repos/biozone-harmony-boost/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/biozone-harmony-boost/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/biozone-harmony-boost/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-2x7j-588g-ccc2",
+      "cve_id": null,
+      "summary": "Nodemailer: Quadratic (O(n\u00b2)) time complexity in addressparser allows remote denial of service via a crafted address list",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        "< 9.1.0"
+      ],
+      "first_patched_versions": [
+        "9.1.0"
+      ],
+      "published_at": "2026-09-08T21:33:17Z",
+      "updated_at": "2026-09-08T21:33:19Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-44fp-w29j-9vj5",
+      "cve_id": "CVE-2025-47935",
+      "summary": "Multer vulnerable to Denial of Service via memory leaks from unclosed streams",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "multer",
+      "vulnerable_ranges": [
+        "< 2.0.0"
+      ],
+      "first_patched_versions": [
+        "2.0.0"
+      ],
+      "published_at": "2025-05-19T22:04:17Z",
+      "updated_at": "2025-06-08T07:19:19Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-4pg4-qvpc-4q3h",
+      "cve_id": "CVE-2025-47944",
+      "summary": "Multer vulnerable to Denial of Service from maliciously crafted requests",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "multer",
+      "vulnerable_ranges": [
+        ">= 1.4.4-lts.1, < 2.0.0"
+      ],
+      "first_patched_versions": [
+        "2.0.0"
+      ],
+      "published_at": "2025-05-19T22:16:30Z",
+      "updated_at": "2025-05-21T20:37:35Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-535w-7cp7-47q4",
+      "cve_id": "CVE-2026-82333",
+      "summary": "multer vulnerable to Denial of Service via oversized array index in field names",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "multer",
+      "vulnerable_ranges": [
+        "< 2.3.0"
+      ],
+      "first_patched_versions": [
+        "2.3.0"
+      ],
+      "published_at": "2026-09-08T21:28:43Z",
+      "updated_at": "2026-09-08T21:28:45Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-5528-5vmv-3xc2",
+      "cve_id": "CVE-2026-3520",
+      "summary": "Multer Vulnerable to Denial of Service via Uncontrolled Recursion",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "multer",
+      "vulnerable_ranges": [
+        "< 2.1.1"
+      ],
+      "first_patched_versions": [
+        "2.1.1"
+      ],
+      "published_at": "2026-03-05T00:27:50Z",
+      "updated_at": "2026-03-05T00:27:52Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-587h-7wmj-h5pm",
+      "cve_id": "CVE-2026-112942",
+      "summary": "launch-editor: `fs.existsSync()` existence check can be bypassed on Windows",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "<= 1.0.0",
+        "<= 2.14.1",
+        "<= 6.4.3",
+        ">= 7.0.0, <= 7.3.6",
+        ">= 8.0.0, <= 8.1.5",
+        ">= 8.2.0, <= 8.2.3",
+        ">= 8.3.0, <= 8.3.2"
+      ],
+      "first_patched_versions": [
+        "1.1.0",
+        "2.14.2",
+        "6.4.4",
+        "7.3.7",
+        "8.1.6",
+        "8.2.4",
+        "8.3.3"
+      ],
+      "published_at": "2026-10-20T19:48:25Z",
+      "updated_at": "2026-10-20T19:48:26Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 13,
+      "instances": 22,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-67pg-wm7f-q7fj",
+      "cve_id": "CVE-2026-25535",
+      "summary": "jsPDF Affected by Client-Side/Server-Side Denial of Service via Malicious GIF Dimensions",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "jspdf",
+      "vulnerable_ranges": [
+        "< 4.2.0"
+      ],
+      "first_patched_versions": [
+        "4.2.0"
+      ],
+      "published_at": "2026-02-19T15:25:48Z",
+      "updated_at": "2026-02-19T20:58:09Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-6g55-p6wh-862q",
+      "cve_id": "CVE-2026-45623",
+      "summary": "PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "postcss",
+      "vulnerable_ranges": [
+        "<= 8.5.11"
+      ],
+      "first_patched_versions": [
+        "8.5.12"
+      ],
+      "published_at": "2026-07-23T15:06:16Z",
+      "updated_at": "2026-07-23T15:06:17Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 15,
+      "instances": 24,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-6gpp-xcg3-4w24",
+      "cve_id": "CVE-2026-64642",
+      "summary": "Next.js: Middleware / Proxy bypass in App Router applications using Turbopack and single locale",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 16.0.0, < 16.2.11"
+      ],
+      "first_patched_versions": [
+        "16.2.11"
+      ],
+      "published_at": "2026-07-22T22:59:38Z",
+      "updated_at": "2026-07-22T22:59:39Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-72gw-mp4g-v24j",
+      "cve_id": "CVE-2026-5079",
+      "summary": "Multer vulnerable to Denial of Service via deeply nested field names",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "multer",
+      "vulnerable_ranges": [
+        ">= 1.0.0, < 2.2.0",
+        ">= 3.0.0-alpha.1, < 3.0.0-alpha.2"
+      ],
+      "first_patched_versions": [
+        "2.2.0",
+        "3.0.0-alpha.2"
+      ],
+      "published_at": "2026-06-17T18:12:27Z",
+      "updated_at": "2026-06-17T18:12:28Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-7x6v-j9x4-qf24",
+      "cve_id": "CVE-2026-31898",
+      "summary": "jsPDF has a PDF Object Injection via FreeText color",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "jspdf",
+      "vulnerable_ranges": [
+        "<= 4.2.0"
+      ],
+      "first_patched_versions": [
+        "4.2.1"
+      ],
+      "published_at": "2026-03-17T17:07:51Z",
+      "updated_at": "2026-03-19T19:01:36Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-89xv-2m56-2m9x",
+      "cve_id": "CVE-2026-64649",
+      "summary": "Next.js: Server-Side Request Forgery in Server Actions on custom servers",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 14.1.1, < 15.5.21",
+        ">= 16.0.0, < 16.2.11"
+      ],
+      "first_patched_versions": [
+        "15.5.21",
+        "16.2.11"
+      ],
+      "published_at": "2026-07-22T23:09:48Z",
+      "updated_at": "2026-07-22T23:09:50Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-95fx-jjr5-f39c",
+      "cve_id": "CVE-2026-24133",
+      "summary": "jsPDF Vulnerable to Denial of Service (DoS) via Unvalidated BMP Dimensions in BMPDecoder",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "jspdf",
+      "vulnerable_ranges": [
+        "<= 4.0.0"
+      ],
+      "first_patched_versions": [
+        "4.1.0"
+      ],
+      "published_at": "2026-02-02T18:29:13Z",
+      "updated_at": "2026-02-03T16:12:58Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-9vjf-qc39-jprp",
+      "cve_id": "CVE-2026-25755",
+      "summary": "jsPDF has a PDF Object Injection via Unsanitized Input in addJS Method",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "jspdf",
+      "vulnerable_ranges": [
+        "< 4.2.0"
+      ],
+      "first_patched_versions": [
+        "4.2.0"
+      ],
+      "published_at": "2026-02-19T19:32:36Z",
+      "updated_at": "2026-02-19T19:32:37Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-cjq9-62q9-8jv4",
+      "cve_id": "CVE-2026-94483",
+      "summary": "Next.js has Server-Side Request Forgery in Image Optimization",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 16.0.0, < 16.3.8"
+      ],
+      "first_patched_versions": [
+        "16.3.8"
+      ],
+      "published_at": "2026-10-07T20:30:55Z",
+      "updated_at": "2026-10-07T20:30:56Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-fjgf-rc76-4x9p",
+      "cve_id": "CVE-2025-7338",
+      "summary": "Multer vulnerable to Denial of Service via unhandled exception from malformed request",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "multer",
+      "vulnerable_ranges": [
+        ">= 1.4.4-lts.1, < 2.0.2"
+      ],
+      "first_patched_versions": [
+        "2.0.2"
+      ],
+      "published_at": "2025-07-17T21:01:54Z",
+      "updated_at": "2025-07-17T21:01:55Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-g5hg-p3ph-g8qg",
+      "cve_id": "CVE-2025-48997",
+      "summary": "Multer vulnerable to Denial of Service via unhandled exception",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "multer",
+      "vulnerable_ranges": [
+        ">= 1.4.4-lts.1, < 2.0.1"
+      ],
+      "first_patched_versions": [
+        "2.0.1"
+      ],
+      "published_at": "2025-06-05T01:09:35Z",
+      "updated_at": "2025-06-05T01:09:36Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-gpj5-g38j-94v9",
+      "cve_id": "CVE-2026-39356",
+      "summary": "Drizzle ORM has SQL injection via improperly escaped SQL identifiers",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "drizzle-orm",
+      "vulnerable_ranges": [
+        "< 0.45.2",
+        ">= 1.0.0-beta.2, < 1.0.0-beta.20"
+      ],
+      "first_patched_versions": [
+        "0.45.2",
+        "1.0.0-beta.20"
+      ],
+      "published_at": "2026-04-08T00:14:58Z",
+      "updated_at": "2026-04-08T00:14:59Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-m99w-x7hq-7vfj",
+      "cve_id": "CVE-2026-64641",
+      "summary": "Next.js: Denial of Service in App Router using Server Actions",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 13.0.0, < 15.5.21",
+        ">= 16.0.0, < 16.2.11"
+      ],
+      "first_patched_versions": [
+        "15.5.21",
+        "16.2.11"
+      ],
+      "published_at": "2026-07-22T22:59:01Z",
+      "updated_at": "2026-07-22T22:59:03Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-p3m5-59mp-jv5r",
+      "cve_id": "CVE-2026-94482",
+      "summary": "Next.js: Denial of Service in App Router using Server Actions",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 13.0.0, <= 15.5.27",
+        ">= 16.0.0, <= 16.4.0"
+      ],
+      "first_patched_versions": [
+        "15.5.28",
+        "16.4.1"
+      ],
+      "published_at": "2026-10-22T15:50:34Z",
+      "updated_at": "2026-10-22T15:50:35Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-p5xg-68wr-hm3m",
+      "cve_id": "CVE-2026-25940",
+      "summary": "jsPDF has a PDF Injection in AcroForm module allows Arbitrary JavaScript Execution (RadioButton.createOption and \"AS\" property)",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "jspdf",
+      "vulnerable_ranges": [
+        "< 4.2.0"
+      ],
+      "first_patched_versions": [
+        "4.2.0"
+      ],
+      "published_at": "2026-02-19T19:32:48Z",
+      "updated_at": "2026-03-11T20:34:00Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-p6gq-j5cr-w38f",
+      "cve_id": "CVE-2026-82659",
+      "summary": "Nodemailer: Message-level raw option bypasses disableFileAccess/disableUrlAccess, enabling arbitrary file read and full-response SSRF in the delivered message",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        "<= 9.0.0"
+      ],
+      "first_patched_versions": [
+        "9.0.1"
+      ],
+      "published_at": "2026-06-18T14:28:05Z",
+      "updated_at": "2026-09-02T14:47:23Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-p9ff-h696-f583",
+      "cve_id": "CVE-2026-39363",
+      "summary": "Vite Vulnerable to Arbitrary File Read via Vite Dev Server WebSocket",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        ">= 6.0.0, <= 6.4.1",
+        ">= 7.0.0, <= 7.3.1",
+        ">= 8.0.0, <= 8.0.4"
+      ],
+      "first_patched_versions": [
+        "6.4.2",
+        "7.3.2",
+        "8.0.5"
+      ],
+      "published_at": "2026-04-06T18:03:24Z",
+      "updated_at": "2026-04-07T22:16:11Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-p9j2-gv94-2wf4",
+      "cve_id": "CVE-2026-64645",
+      "summary": "Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 12.0.0, < 15.5.21",
+        ">= 16.0.0, < 16.2.11"
+      ],
+      "first_patched_versions": [
+        "15.5.21",
+        "16.2.11"
+      ],
+      "published_at": "2026-07-22T23:02:23Z",
+      "updated_at": "2026-07-22T23:02:25Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-pqxr-3g65-p328",
+      "cve_id": "CVE-2026-24737",
+      "summary": "jsPDF has PDF Injection in AcroFormChoiceField that allows Arbitrary JavaScript Execution",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "jspdf",
+      "vulnerable_ranges": [
+        "<= 4.0.0"
+      ],
+      "first_patched_versions": [
+        "4.1.0"
+      ],
+      "published_at": "2026-02-02T18:29:49Z",
+      "updated_at": "2026-02-03T16:13:02Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-r28c-9q8g-f849",
+      "cve_id": "CVE-2026-73646",
+      "summary": "PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "postcss",
+      "vulnerable_ranges": [
+        "<= 8.5.17"
+      ],
+      "first_patched_versions": [
+        "8.5.18"
+      ],
+      "published_at": "2026-07-24T16:24:55Z",
+      "updated_at": "2026-08-13T17:55:56Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 22,
+      "instances": 31,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-v52c-386h-88mc",
+      "cve_id": "CVE-2026-2359",
+      "summary": "Multer vulnerable to Denial of Service via resource exhaustion",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "multer",
+      "vulnerable_ranges": [
+        "< 2.1.0"
+      ],
+      "first_patched_versions": [
+        "2.1.0"
+      ],
+      "published_at": "2026-03-01T01:18:27Z",
+      "updated_at": "2026-03-01T01:19:07Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-v53p-9fqp-m79j",
+      "cve_id": null,
+      "summary": "Nodemailer: Quadratic backtracking in the addressparser free-text fallback allows remote denial of service",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        "<= 10.0.5"
+      ],
+      "first_patched_versions": [
+        "10.0.6"
+      ],
+      "published_at": "2026-09-29T23:43:36Z",
+      "updated_at": "2026-09-29T23:43:38Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-wc9g-mqfw-jrwm",
+      "cve_id": "CVE-2026-77078",
+      "summary": "multer vulnerable to Denial of Service via crafted multipart field names",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "multer",
+      "vulnerable_ranges": [
+        "< 2.3.0"
+      ],
+      "first_patched_versions": [
+        "2.3.0"
+      ],
+      "published_at": "2026-09-08T21:30:20Z",
+      "updated_at": "2026-09-08T21:30:22Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-xf7r-hgr6-v32p",
+      "cve_id": "CVE-2026-3304",
+      "summary": "Multer vulnerable to Denial of Service via incomplete cleanup",
+      "severity": "high",
+      "ecosystem": "npm",
+      "package": "multer",
+      "vulnerable_ranges": [
+        "< 2.1.0"
+      ],
+      "first_patched_versions": [
+        "2.1.0"
+      ],
+      "published_at": "2026-03-01T01:18:50Z",
+      "updated_at": "2026-03-01T01:18:51Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-rfgr-cjwv-66j6",
+      "cve_id": "CVE-2026-137201",
+      "summary": "node-semver has Regular Expression Denial of Service (ReDoS) in range parsing",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "semver",
+      "vulnerable_ranges": [
+        "< 5.7.3",
+        ">= 6.0.0, < 6.3.2",
+        ">= 7.0.0, < 7.8.6"
+      ],
+      "first_patched_versions": [
+        "5.7.3",
+        "6.3.2",
+        "7.8.6"
+      ],
+      "published_at": "2026-12-15T21:16:58Z",
+      "updated_at": "2026-12-15T21:17:04Z",
+      "classification": "active",
+      "open_active_instances": 1,
+      "open_historical_instances": 0,
+      "fixed_instances": 0,
+      "instances": 1,
+      "active_manifest_paths": [
+        "pnpm-lock.yaml"
+      ],
+      "historical_manifest_paths": [],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-356w-63v5-8wf4",
+      "cve_id": "CVE-2025-32395",
+      "summary": "Vite has an `server.fs.deny` bypass with an invalid `request-target`",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "< 4.5.13",
+        ">= 5.0.0, < 5.4.18",
+        ">= 6.0.0, < 6.0.15",
+        ">= 6.1.0, < 6.1.5",
+        ">= 6.2.0, < 6.2.6"
+      ],
+      "first_patched_versions": [
+        "4.5.13",
+        "5.4.18",
+        "6.0.15",
+        "6.1.5",
+        "6.2.6"
+      ],
+      "published_at": "2025-04-11T14:06:03Z",
+      "updated_at": "2025-04-11T14:06:06Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 6,
+      "instances": 9,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-39m8-27wv-hr27",
+      "cve_id": "CVE-2026-110871",
+      "summary": "Nodemailer: Quadratic (O(n^2)) DKIM header unfolding lets a large folded header cause remote denial of service during signing",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        ">= 3.0.0, <= 10.0.9"
+      ],
+      "first_patched_versions": [
+        "10.0.10"
+      ],
+      "published_at": "2026-10-22T16:07:04Z",
+      "updated_at": "2026-10-22T16:07:06Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-3g3m-2fjr-6pw4",
+      "cve_id": "CVE-2026-118773",
+      "summary": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "glob",
+      "vulnerable_ranges": [
+        ">= 14.0.0, <= 14.0.1",
+        ">= 9.0.0, < 13.0.7"
+      ],
+      "first_patched_versions": [
+        "13.0.7",
+        "14.0.2"
+      ],
+      "published_at": "2026-10-30T23:09:11Z",
+      "updated_at": "2026-11-30T15:53:23Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 12,
+      "instances": 15,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-4633-3j49-mh5q",
+      "cve_id": "CVE-2026-64647",
+      "summary": "Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 13.0.0, < 15.5.21",
+        ">= 16.0.0, < 16.2.11"
+      ],
+      "first_patched_versions": [
+        "15.5.21",
+        "16.2.11"
+      ],
+      "published_at": "2026-07-22T23:06:12Z",
+      "updated_at": "2026-07-22T23:06:14Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-4c39-4ccg-62r3",
+      "cve_id": "CVE-2026-64646",
+      "summary": "Next.js: Unbounded Server Action payload in Edge runtime",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 13.0.0, < 15.5.21",
+        ">= 16.0.0, < 16.2.11"
+      ],
+      "first_patched_versions": [
+        "15.5.21",
+        "16.2.11"
+      ],
+      "published_at": "2026-07-22T23:02:43Z",
+      "updated_at": "2026-07-22T23:02:45Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-4ffr-jq9g-5ffx",
+      "cve_id": null,
+      "summary": "Nodemailer: Quadratic backtracking in SMTP AUTH mechanism detection regexes allows pre-auth remote denial of service",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        ">= 3.0.0, <= 10.0.12"
+      ],
+      "first_patched_versions": [
+        "10.0.13"
+      ],
+      "published_at": "2026-10-27T15:04:39Z",
+      "updated_at": "2026-10-27T15:04:41Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-4g23-2xm8-66gc",
+      "cve_id": null,
+      "summary": "Nodemailer: Quadratic (O(n^2)) SMTP client reply parsing lets a malicious server or MITM cause a pre-auth remote denial of service",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        ">= 3.0.0, <= 10.0.9"
+      ],
+      "first_patched_versions": [
+        "10.0.10"
+      ],
+      "published_at": "2026-10-27T15:04:33Z",
+      "updated_at": "2026-10-27T15:04:35Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-4jqv-mc3x-m676",
+      "cve_id": "CVE-2026-94543",
+      "summary": "Next.js has cache poisoning of SSG and ISR pages in self-hosted applications",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 15.0.0, < 15.5.27",
+        ">= 16.0.0, < 16.3.8"
+      ],
+      "first_patched_versions": [
+        "15.5.27",
+        "16.3.8"
+      ],
+      "published_at": "2026-10-07T20:32:06Z",
+      "updated_at": "2026-10-07T20:32:07Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-4w7w-66w2-5vf9",
+      "cve_id": "CVE-2026-39365",
+      "summary": "Vite Vulnerable to Path Traversal in Optimized Deps `.map` Handling",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "<= 6.4.1",
+        ">= 7.0.0, <= 7.3.1",
+        ">= 8.0.0, <= 8.0.4"
+      ],
+      "first_patched_versions": [
+        "6.4.2",
+        "7.3.2",
+        "8.0.5"
+      ],
+      "published_at": "2026-04-06T18:03:46Z",
+      "updated_at": "2026-04-07T22:16:29Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-68g3-v927-f742",
+      "cve_id": "CVE-2026-64648",
+      "summary": "Next.js: Cache confusion of response bodies for requests with bodies",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 13.0.0, < 15.5.21",
+        ">= 16.0.0, < 16.2.11"
+      ],
+      "first_patched_versions": [
+        "15.5.21",
+        "16.2.11"
+      ],
+      "published_at": "2026-07-22T23:08:17Z",
+      "updated_at": "2026-07-22T23:08:20Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-698v-4r3x-3vcv",
+      "cve_id": "CVE-2026-112943",
+      "summary": "launch-editor: escapeCmdArgs() omits % escaping on Windows",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "<= 1.0.0",
+        "<= 2.14.1",
+        "<= 6.4.3",
+        ">= 7.0.0, <= 7.3.6",
+        ">= 8.0.0, <= 8.1.5",
+        ">= 8.2.0, <= 8.2.3",
+        ">= 8.3.0, <= 8.3.2"
+      ],
+      "first_patched_versions": [
+        "1.1.0",
+        "2.14.2",
+        "6.4.4",
+        "7.3.7",
+        "8.1.6",
+        "8.2.4",
+        "8.3.3"
+      ],
+      "published_at": "2026-10-20T18:30:24Z",
+      "updated_at": "2026-10-20T18:30:25Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 13,
+      "instances": 22,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-6vj9-mwq6-2f5v",
+      "cve_id": null,
+      "summary": "Nodemailer: Process-global DNS cache reuses TLS `servername` across transports, enabling cross-tenant SMTP credential disclosure",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        ">= 5.0.0, < 10.0.2"
+      ],
+      "first_patched_versions": [
+        "10.0.2"
+      ],
+      "published_at": "2026-09-28T21:56:05Z",
+      "updated_at": "2026-09-28T21:57:00Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-7qx7-33qx-rqx2",
+      "cve_id": "CVE-2026-119347",
+      "summary": "Next.js: SVG rejection bypass in the image optimization",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 15.0.0, <= 15.5.28",
+        ">= 16.0.0, <= 16.4.4"
+      ],
+      "first_patched_versions": [
+        "15.5.29",
+        "16.4.5"
+      ],
+      "published_at": "2026-11-19T22:23:06Z",
+      "updated_at": "2026-11-19T22:23:37Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-859w-5945-r5v3",
+      "cve_id": "CVE-2025-46565",
+      "summary": "Vite's server.fs.deny bypassed with /. for files under project root",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "<= 4.5.13",
+        ">= 5.0.0, <= 5.4.18",
+        ">= 6.0.0, <= 6.1.5",
+        ">= 6.2.0, <= 6.2.6",
+        ">= 6.3.0, <= 6.3.3"
+      ],
+      "first_patched_versions": [
+        "4.5.14",
+        "5.4.19",
+        "6.1.6",
+        "6.2.7",
+        "6.3.4"
+      ],
+      "published_at": "2025-04-30T17:40:27Z",
+      "updated_at": "2025-05-02T15:33:48Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 6,
+      "instances": 9,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-85x2-q946-cp5h",
+      "cve_id": null,
+      "summary": "Nodemailer: A \">\" inside a quoted local part ends an angle-addr early in addressparser, delivering to a domain the header does not name",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        ">= 3.0.0, < 10.1.4"
+      ],
+      "first_patched_versions": [
+        "10.1.4"
+      ],
+      "published_at": "2026-10-23T21:51:18Z",
+      "updated_at": "2026-10-23T21:51:19Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-8c8m-p3m8-cjg8",
+      "cve_id": null,
+      "summary": "Nodemailer: A nested comment ends early in addressparser, releasing the rest of the comment as a recipient",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        ">= 3.0.0, < 10.1.4"
+      ],
+      "first_patched_versions": [
+        "10.1.4"
+      ],
+      "published_at": "2026-10-23T21:53:04Z",
+      "updated_at": "2026-10-23T21:53:05Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-8m3c-c648-2xjj",
+      "cve_id": null,
+      "summary": "Nodemailer: resolveContent() on a MailMessage bypasses disableFileAccess/disableUrlAccess when called with the legacy signature",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        "<= 9.1.0"
+      ],
+      "first_patched_versions": [
+        "9.1.1"
+      ],
+      "published_at": "2026-09-08T21:16:00Z",
+      "updated_at": "2026-09-08T21:16:03Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-8vvx-rff5-p5rq",
+      "cve_id": null,
+      "summary": "Nodemailer: Nested structured recipient arrays bypass the parser depth limit and cause stack exhaustion DoS",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        "< 10.0.2"
+      ],
+      "first_patched_versions": [
+        "10.0.2"
+      ],
+      "published_at": "2026-09-29T18:23:50Z",
+      "updated_at": "2026-09-29T18:25:05Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-93m4-6634-74q7",
+      "cve_id": "CVE-2025-62522",
+      "summary": "vite allows server.fs.deny bypass via backslash on Windows",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        ">= 2.9.18, < 3.0.0",
+        ">= 3.2.9, < 4.0.0",
+        ">= 4.5.3, < 5.0.0",
+        ">= 5.2.6, <= 5.4.20",
+        ">= 6.0.0, <= 6.4.0",
+        ">= 7.0.0, <= 7.0.7",
+        ">= 7.1.0, <= 7.1.10"
+      ],
+      "first_patched_versions": [
+        "5.4.21",
+        "6.4.1",
+        "7.0.8",
+        "7.1.11"
+      ],
+      "published_at": "2025-10-20T19:54:28Z",
+      "updated_at": "2025-10-21T14:51:26Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 6,
+      "instances": 9,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-955p-x3mx-jcvp",
+      "cve_id": "CVE-2026-64643",
+      "summary": "Next.js: Unauthenticated disclosure of internal Server Function endpoints",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 13.0.0, < 15.5.21",
+        ">= 16.0.0, < 16.2.11"
+      ],
+      "first_patched_versions": [
+        "15.5.21",
+        "16.2.11"
+      ],
+      "published_at": "2026-07-22T23:00:34Z",
+      "updated_at": "2026-07-22T23:00:35Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-c6wh-w8c3-cv3g",
+      "cve_id": "CVE-2026-144291",
+      "summary": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "glob",
+      "vulnerable_ranges": [
+        "<= 14.0.5"
+      ],
+      "first_patched_versions": [
+        "14.0.6"
+      ],
+      "published_at": "2026-12-04T21:47:55Z",
+      "updated_at": "2026-12-04T21:47:58Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 12,
+      "instances": 15,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-cc9r-2j5m-2m83",
+      "cve_id": null,
+      "summary": "Nodemailer: Recipient-domain validation bypass via RFC 5322 comment mis-parsing leads to email delivery to an attacker-controlled domain",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        ">= 6.9.16, < 9.1.0"
+      ],
+      "first_patched_versions": [
+        "9.1.0"
+      ],
+      "published_at": "2026-09-08T21:32:51Z",
+      "updated_at": "2026-09-08T21:32:53Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-cjw8-79x6-5cj4",
+      "cve_id": "CVE-2026-24040",
+      "summary": "jsPDF has Shared State Race Condition in addJS Plugin",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "jspdf",
+      "vulnerable_ranges": [
+        "<= 4.0.0"
+      ],
+      "first_patched_versions": [
+        "4.1.0"
+      ],
+      "published_at": "2026-02-02T18:20:02Z",
+      "updated_at": "2026-02-03T16:12:27Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-f3mh-rxg3-f5g2",
+      "cve_id": "CVE-2026-119346",
+      "summary": "Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 15.0.0, <= 15.5.28",
+        ">= 16.0.0, <= 16.4.4"
+      ],
+      "first_patched_versions": [
+        "15.5.29",
+        "16.4.5"
+      ],
+      "published_at": "2026-11-19T22:23:21Z",
+      "updated_at": "2026-11-19T22:23:37Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-f87g-xv8r-7p7x",
+      "cve_id": "CVE-2026-94485",
+      "summary": "Next.js has information disclosure in App Router metadata image routes via dynamicParams bypass",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 16.0.0, < 16.3.8"
+      ],
+      "first_patched_versions": [
+        "16.3.8"
+      ],
+      "published_at": "2026-10-07T20:31:33Z",
+      "updated_at": "2026-10-07T20:31:35Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-fx2h-pf6j-xcff",
+      "cve_id": "CVE-2026-53571",
+      "summary": "vite: `server.fs.deny` bypass on Windows alternate paths",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "<= 0.1.23",
+        "<= 6.4.2",
+        ">= 7.0.0, <= 7.3.4",
+        ">= 8.0.0, <= 8.0.15"
+      ],
+      "first_patched_versions": [
+        "0.1.24",
+        "6.4.3",
+        "7.3.5",
+        "8.0.16"
+      ],
+      "published_at": "2026-06-15T17:17:45Z",
+      "updated_at": "2026-10-27T14:58:31Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-fxqj-rqcc-2cmp",
+      "cve_id": "CVE-2026-69153",
+      "summary": "PostCSS: incomplete fix of GHSA-6g55-p6wh-862q \u2014 attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "postcss",
+      "vulnerable_ranges": [
+        "<= 8.5.22"
+      ],
+      "first_patched_versions": [
+        "8.5.23"
+      ],
+      "published_at": "2026-08-03T17:11:39Z",
+      "updated_at": "2026-08-03T17:11:40Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 22,
+      "instances": 31,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-g73g-hqqh-jr95",
+      "cve_id": null,
+      "summary": "Nodemailer: RFC 5322 comment inside an angle-bracket address is never stripped",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        ">= 3.0.0, <= 10.0.12"
+      ],
+      "first_patched_versions": [
+        "10.0.13"
+      ],
+      "published_at": "2026-10-27T15:04:36Z",
+      "updated_at": "2026-10-27T15:04:36Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-m943-m63m-w62w",
+      "cve_id": null,
+      "summary": "Nodemailer: A \";\" inside a quoted string or comment ends an address group early in addressparser, turning display text into a recipient",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        ">= 3.0.0, < 10.1.4"
+      ],
+      "first_patched_versions": [
+        "10.1.4"
+      ],
+      "published_at": "2026-10-23T21:51:52Z",
+      "updated_at": "2026-10-23T21:51:54Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-mcj8-r9mp-w47p",
+      "cve_id": "CVE-2026-94484",
+      "summary": "Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 15.0.0, < 15.5.27",
+        ">= 16.0.0, < 16.3.8"
+      ],
+      "first_patched_versions": [
+        "15.5.27",
+        "16.3.8"
+      ],
+      "published_at": "2026-10-07T20:31:13Z",
+      "updated_at": "2026-10-07T20:31:15Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-mp7c-m3rh-r56v",
+      "cve_id": "CVE-2025-59160",
+      "summary": "matrix-js-sdk has insufficient validation when considering a room to be upgraded by another",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "matrix-js-sdk",
+      "vulnerable_ranges": [
+        "< 38.2.0"
+      ],
+      "first_patched_versions": [
+        "38.2.0"
+      ],
+      "published_at": "2025-09-16T20:18:57Z",
+      "updated_at": "2025-09-22T22:59:25Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-pc58-hwjq-p385",
+      "cve_id": "CVE-2026-119348",
+      "summary": "Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        "<= 15.5.28",
+        ">= 16.0.0, <= 16.4.4"
+      ],
+      "first_patched_versions": [
+        "15.5.29",
+        "16.4.5"
+      ],
+      "published_at": "2026-11-19T22:20:34Z",
+      "updated_at": "2026-11-19T22:20:35Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-q8wf-6r8g-63ch",
+      "cve_id": "CVE-2026-64644",
+      "summary": "Next.js: Denial of Service in the Image Optimization API using SVGs",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 15.5.0, < 15.5.21",
+        ">= 16.0.0, < 16.2.11"
+      ],
+      "first_patched_versions": [
+        "15.5.21",
+        "16.2.11"
+      ],
+      "published_at": "2026-07-22T23:02:05Z",
+      "updated_at": "2026-07-22T23:02:06Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-qx2v-qp2m-jg93",
+      "cve_id": "CVE-2026-41305",
+      "summary": "PostCSS has XSS via Unescaped </style> in its CSS Stringify Output",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "postcss",
+      "vulnerable_ranges": [
+        "< 8.5.10"
+      ],
+      "first_patched_versions": [
+        "8.5.10"
+      ],
+      "published_at": "2026-04-24T15:31:42Z",
+      "updated_at": "2026-04-24T15:31:44Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 15,
+      "instances": 24,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-r825-w8mm-5pxw",
+      "cve_id": "CVE-2026-112944",
+      "summary": "launch-editor: Editor CLI flag misinterpretation causing arbitrary command execution for some editors",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "<= 1.0.0",
+        "<= 2.14.1",
+        "<= 6.4.3",
+        ">= 7.0.0, <= 7.3.6",
+        ">= 8.0.0, <= 8.1.5",
+        ">= 8.2.0, <= 8.2.3",
+        ">= 8.3.0, <= 8.3.2"
+      ],
+      "first_patched_versions": [
+        "1.1.0",
+        "2.14.2",
+        "6.4.4",
+        "7.3.7",
+        "8.1.6",
+        "8.2.4",
+        "8.3.3"
+      ],
+      "published_at": "2026-10-20T19:51:52Z",
+      "updated_at": "2026-10-20T19:51:54Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 13,
+      "instances": 22,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-rhh4-g77r-r9qj",
+      "cve_id": "CVE-2026-119349",
+      "summary": "Next.js: Cross-user cache disclosure and poisoning in Next.js use cache with binary arguments",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 16.0.0, <= 16.4.4"
+      ],
+      "first_patched_versions": [
+        "16.4.5"
+      ],
+      "published_at": "2026-11-19T22:20:11Z",
+      "updated_at": "2026-11-19T22:20:14Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-rq7h-c2jc-7f22",
+      "cve_id": "CVE-2026-112946",
+      "summary": "Vite: Files outside `server.fs.allow` could be served when project paths match system paths on non-Windows machine",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "<= 1.0.0",
+        "<= 6.4.3",
+        ">= 7.0.0, <= 7.3.6",
+        ">= 8.0.0, <= 8.1.5",
+        ">= 8.2.0, <= 8.2.3",
+        ">= 8.3.0, <= 8.3.2"
+      ],
+      "first_patched_versions": [
+        "1.1.0",
+        "6.4.4",
+        "7.3.7",
+        "8.1.6",
+        "8.2.4",
+        "8.3.3"
+      ],
+      "published_at": "2026-10-21T16:47:42Z",
+      "updated_at": "2026-10-21T16:47:43Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 13,
+      "instances": 22,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-v6wh-96g9-6wx3",
+      "cve_id": "CVE-2026-53632",
+      "summary": "launch-editor: NTLMv2 hash disclosure via UNC path handling on Windows",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "<= 0.1.23",
+        "<= 2.14.0",
+        "<= 6.4.2",
+        ">= 7.0.0, <= 7.3.4",
+        ">= 8.0.0, <= 8.0.15"
+      ],
+      "first_patched_versions": [
+        "0.1.24",
+        "2.14.1",
+        "6.4.3",
+        "7.3.5",
+        "8.0.16"
+      ],
+      "published_at": "2026-06-15T17:18:31Z",
+      "updated_at": "2026-06-15T17:18:32Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-vc7v-qv4w-wrv8",
+      "cve_id": "CVE-2026-119351",
+      "summary": "Next.js: Cache leak across root param values in nested 'use cache' functions via delayed inner stream metadata",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 16.2.0, <= 16.4.4"
+      ],
+      "first_patched_versions": [
+        "16.4.5"
+      ],
+      "published_at": "2026-11-17T16:13:26Z",
+      "updated_at": "2026-11-17T16:13:27Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-vm32-vv63-w422",
+      "cve_id": "CVE-2026-24043",
+      "summary": "jsPDF Vulnerable to Stored XMP Metadata Injection (Spoofing & Integrity Violation)",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "jspdf",
+      "vulnerable_ranges": [
+        "<= 4.0.0"
+      ],
+      "first_patched_versions": [
+        "4.1.0"
+      ],
+      "published_at": "2026-02-02T18:28:29Z",
+      "updated_at": "2026-02-03T16:12:32Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-wmmp-3585-3rmp",
+      "cve_id": null,
+      "summary": "Nodemailer: IDN/Punycode domain allow-list bypass leads to email delivery to an attacker-controlled domain",
+      "severity": "medium",
+      "ecosystem": "npm",
+      "package": "nodemailer",
+      "vulnerable_ranges": [
+        "< 9.1.0"
+      ],
+      "first_patched_versions": [
+        "9.1.0"
+      ],
+      "published_at": "2026-09-08T21:33:32Z",
+      "updated_at": "2026-09-08T21:33:33Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 3,
+      "instances": 6,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-g7r4-m6w7-qqqr",
+      "cve_id": null,
+      "summary": "esbuild allows arbitrary file read when running the development server on Windows",
+      "severity": "low",
+      "ecosystem": "npm",
+      "package": "esbuild",
+      "vulnerable_ranges": [
+        ">= 0.27.3, < 0.28.1"
+      ],
+      "first_patched_versions": [
+        "0.28.1"
+      ],
+      "published_at": "2026-06-12T20:08:53Z",
+      "updated_at": "2026-06-12T20:08:54Z",
+      "classification": "active",
+      "open_active_instances": 1,
+      "open_historical_instances": 0,
+      "fixed_instances": 4,
+      "instances": 5,
+      "active_manifest_paths": [
+        "pnpm-lock.yaml"
+      ],
+      "historical_manifest_paths": [],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-39w2-rjm5-chcv",
+      "cve_id": "CVE-2026-94486",
+      "summary": "Next.js has information disclosure in development server's Model Context Protocol endpoint",
+      "severity": "low",
+      "ecosystem": "npm",
+      "package": "next",
+      "vulnerable_ranges": [
+        ">= 16.0.0, < 16.3.8"
+      ],
+      "first_patched_versions": [
+        "16.3.8"
+      ],
+      "published_at": "2026-10-07T20:31:51Z",
+      "updated_at": "2026-10-07T20:31:52Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 9,
+      "instances": 18,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-73rr-hh4g-fpgx",
+      "cve_id": "CVE-2026-24001",
+      "summary": "jsdiff has a Denial of Service vulnerability in parsePatch and applyPatch",
+      "severity": "low",
+      "ecosystem": "npm",
+      "package": "diff",
+      "vulnerable_ranges": [
+        "< 3.5.1",
+        ">= 4.0.0, < 4.0.4",
+        ">= 5.0.0, < 5.2.2",
+        ">= 6.0.0, < 8.0.3"
+      ],
+      "first_patched_versions": [
+        "3.5.1",
+        "4.0.4",
+        "5.2.2",
+        "8.0.3"
+      ],
+      "published_at": "2026-01-14T21:34:12Z",
+      "updated_at": "2026-01-30T17:13:36Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    },
+    {
+      "ghsa_id": "GHSA-9jrq-w75r-8gcw",
+      "cve_id": "CVE-2026-112945",
+      "summary": "Vite: Cross origin script execution through Vite custom middleware",
+      "severity": "low",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "<= 1.0.0",
+        "<= 6.4.3",
+        ">= 7.0.0, <= 7.3.6",
+        ">= 8.0.0, <= 8.1.5",
+        ">= 8.2.0, <= 8.2.3",
+        ">= 8.3.0, <= 8.3.2"
+      ],
+      "first_patched_versions": [
+        "1.1.0",
+        "6.4.4",
+        "7.3.7",
+        "8.1.6",
+        "8.2.4",
+        "8.3.3"
+      ],
+      "published_at": "2026-10-21T16:48:14Z",
+      "updated_at": "2026-10-21T16:48:15Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 9,
+      "fixed_instances": 13,
+      "instances": 22,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-g4jq-h2w9-997c",
+      "cve_id": "CVE-2025-58751",
+      "summary": "Vite middleware may serve files starting with the same name with the public directory",
+      "severity": "low",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "<= 5.4.19",
+        ">= 6.0.0, <= 6.3.5",
+        ">= 7.0.0, <= 7.0.6",
+        ">= 7.1.0, <= 7.1.4"
+      ],
+      "first_patched_versions": [
+        "5.4.20",
+        "6.3.6",
+        "7.0.7",
+        "7.1.5"
+      ],
+      "published_at": "2025-09-09T20:55:56Z",
+      "updated_at": "2025-09-09T20:55:57Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 6,
+      "instances": 9,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-jqfw-vq24-v9c3",
+      "cve_id": "CVE-2025-58752",
+      "summary": "Vite's `server.fs` settings were not applied to HTML files",
+      "severity": "low",
+      "ecosystem": "npm",
+      "package": "vite",
+      "vulnerable_ranges": [
+        "<= 5.4.19",
+        ">= 6.0.0, <= 6.3.5",
+        ">= 7.0.0, <= 7.0.6",
+        ">= 7.1.0, <= 7.1.4"
+      ],
+      "first_patched_versions": [
+        "5.4.20",
+        "6.3.6",
+        "7.0.7",
+        "7.1.5"
+      ],
+      "published_at": "2025-09-09T20:54:42Z",
+      "updated_at": "2025-09-09T20:54:43Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 6,
+      "instances": 9,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": true
+    },
+    {
+      "ghsa_id": "GHSA-qvfw-j98x-7q72",
+      "cve_id": "CVE-2026-77063",
+      "summary": "multer vulnerable to file size limit bypass via async fileFilter race condition",
+      "severity": "low",
+      "ecosystem": "npm",
+      "package": "multer",
+      "vulnerable_ranges": [
+        "< 2.3.0"
+      ],
+      "first_patched_versions": [
+        "2.3.0"
+      ],
+      "published_at": "2026-09-08T21:29:42Z",
+      "updated_at": "2026-09-08T21:29:43Z",
+      "classification": "historical",
+      "open_active_instances": 0,
+      "open_historical_instances": 3,
+      "fixed_instances": 0,
+      "instances": 3,
+      "active_manifest_paths": [],
+      "historical_manifest_paths": [
+        "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+        "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json"
+      ],
+      "private_identifiers_redacted": false
+    }
+  ]
+}
