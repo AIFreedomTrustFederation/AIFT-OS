@@ -23,3 +23,21 @@ Repo/branch: `AIFreedomTrustFederation/AIFT-OS`, `docs/hfs11-gap-matrix` @ `0bd5
 ## Correction — 2026-12-19 (same record)
 
 Private registry reconciliation: the generated registry has four redacted private placeholders and the census has five private repositories. At least one is not enumerated, but the redacted entries do not name repositories, so the specific missing private repository cannot be proven. AIFT-Skills is the only verifiable public missing entry. tastycutz is a likely candidate only, not asserted. The matrix was corrected; no source/runtime behavior changed.
+
+## 2026-12-21 — HFS17 dependency census, snapshot normalization, active advisory remediation
+
+Record: Owner directive HFS17 (Native Federation Dependency Remediation), HFS17.1a historical manifest normalization, HFS17.1–12/17.11 dependency evidence. Repo/branch: `AIFreedomTrustFederation/AIFT-OS`, `feat/hfs17-dependency-census`, evidence commit `877f603` (ledger follow-up may be docs-only).
+
+**Census:** authenticated GitHub Dependabot API: 2,295 alert records (1,797 fixed, 498 open). Open records deduplicate to 88 unique advisories: 495 instances / 86 unique advisories in archived 2026-06-27 snapshot manifests, and 3 instances / 3 unique advisories in the active root `pnpm-lock.yaml`. The 217 critical/high instances are 39 unique historical advisories, not 217 live production weaknesses. The only active high was Zod 3.25.76 (GHSA-mrhx-c7xc-m3w5); the other active advisories were semver 6.3.1 (GHSA-rfgr-cjwv-66j6, medium) and esbuild 0.27.3 (GHSA-g7r4-m6w7-qqqr, low).
+
+**Delivered:** renamed all 30 archived snapshot `package.json` files to byte-identical `package.json.snapshot.txt` (10 unique contents, 3 copies each); added `reports/historical-package-manifest-inventory.json` (30 entries, 10 content IDs, 0 live manifests under `reports/`, 30/30 recoverable from the two snapshot tarballs, 9 private-redacted entries); added `tools/hfs17_dependency_census.py` and `tests/hfs17/test_dependency_census.py` (7 tests); added `security/hfs17/aift-os-dependency-census.json`, `security/hfs17/aift-os.cyclonedx.json` (CycloneDX 1.7, 494 components), `security/hfs17/index.html`, `docs/hfs17-dependency-census-2026-12-21.md`, and `.github/workflows/hfs17-dependency-census.yml`; added `esbuild@0.28.1`, `semver@6.3.2`, and `zod@4.6.7` overrides in `pnpm-workspace.yaml`; regenerated `pnpm-lock.yaml`; wired the HFS17 tests and check into `scripts/dev.sh verify_fast`.
+
+**Verification:** 7/7 unit tests; snapshot/SBOM check PASS (no live `package.json` under `reports/`, all inventory entries and tarball recoveries present, no SBOM component in the three active vulnerable ranges); `pnpm install --frozen-lockfile --ignore-scripts` passes the supply-chain policy; `pnpm run typecheck` and `pnpm build` pass; `make verify` passes with coverage 59.2% vs 33.3% baseline and 8/8 architecture invariants. The claimed source tree `f16444f85a5a0268c899e801b0bb3fe3b9c2a04f` is not present in the accessible AIFT-OS clones; the inventory uses the actual tarballs and file hashes and records that provisioning gap.
+
+**Hosted CI:** pending branch push/dispatch at the final head. Local results are source verification, not hosted CI. No Dependabot alert was dismissed, disabled, or bulk-closed; the three active alerts are remediated in the branch lockfile but remain tied to the default branch until merge/rescan.
+
+**Status:** LOCAL_VERIFIED / PRODUCTION_NOT_AUTHORIZED.
+
+**Non-claims:** no merge, deploy, Cloudflare/Pages/DNS/TLS change, or production commissioning; no independent acceptance; no claim that the 495 snapshot alerts are closed in Dependabot; no reconstruction of the missing `f16444f` tree; no physical redundancy or production availability claim.
+
+**Next:** owner/protected-process merge at the exact head; re-read Dependabot alerts and record new counts; independent non-author acceptance at the merged SHA; refresh the census with the owner's token if counts change; provide the claimed tree object if it must be reconciled.
