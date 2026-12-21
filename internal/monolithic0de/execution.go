@@ -315,8 +315,8 @@ func (s *Store) executeExternalConditional(principal string, req ExecuteRequest)
 		if t == nil || t.State != "prepared" {
 			return ErrTransactionNotFound
 		}
-		l, ok := st.Leases[t.LeaseID]
-		if !ok || l.State != "active" || l.Fencing != t.Fencing || !now.Before(l.ExpiresAt) {
+		l, leaseErr := s.txLeaseLocked(st, principal, req, now)
+		if st.Restricted || leaseErr != nil {
 			t.State = "aborted"
 			t.Detail = "lease no longer active before external commit"
 			s.auditLocked(st, now, "execute_abort", nil, "aborted", t.Detail)
