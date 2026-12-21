@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HFS17 Dependency Security Observatory — AIFT-OS</title>
+<style>
+  :root { color-scheme: light dark; --bg: {bg}; --fg: {fg}; --muted: {muted}; --border: {border}; --card: {card}; --accent: {accent}; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 2rem; background: var(--bg); color: var(--fg); }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 .25rem; font-size: 1.6rem; }
+  .muted { color: var(--muted); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+  .card .number { font-size: 1.8rem; font-weight: 700; display: block; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0 2rem; font-size: .92rem; }
+  th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { position: sticky; top: 0; background: var(--bg); }
+  .note { border-left: 4px solid var(--accent); padding: .75rem 1rem; background: var(--card); margin: 1rem 0; }
+  code { font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>HFS17 Dependency Security Observatory — AIFT-OS</h1>
+  <p class="muted">Generated 2026-12-21T12:44:04Z by hfs17-dependency-census 1.0.0.</p>
+  <div class="cards">
+    <div class="card"><span class="number">498</span>open Dependabot alert instances</div>
+    <div class="card"><span class="number">88</span>unique open advisories</div>
+    <div class="card"><span class="number">3</span>active advisories</div>
+    <div class="card"><span class="number">86</span>historical snapshot advisories</div>
+    <div class="card"><span class="number">217</span>critical/high instances</div>
+  </div>
+  <div class="note">
+    <strong>Reading this:</strong> the 498 open alert instances are 88 unique advisories.
+    495 instances are archived 2026-06-27 snapshots
+    (non-executable historical records, not AIFT-OS installable manifests). Only
+    3 active lockfile advisories are production
+    dependency exposure; all three are remediated by this branch's dependency overrides and gate evidence.
+    Historical advisories remain inventoried for evidence and are not dismissed.
+  </div>
+  <p>CycloneDX 1.7: <strong>494</strong> components, scopes {&quot;None&quot;: 108, &quot;excluded&quot;: 386}.</p>
+  <h2>Open advisories by severity</h2>
+  <table><thead><tr><th>Severity</th><th>Alert instances</th><th>Unique advisories</th></tr></thead><tbody><tr><td>critical</td><td>60</td><td>8</td></tr><tr><td>high</td><td>157</td><td>31</td></tr><tr><td>medium</td><td>250</td><td>42</td></tr><tr><td>low</td><td>31</td><td>7</td></tr></tbody></table>
+  <h2>Active advisories (production lockfile)</h2>
+  <table><thead><tr><th>Advisory</th><th>Package</th><th>Severity</th><th>Vulnerable range</th><th>First patched</th><th>Active instances</th></tr></thead><tbody><tr><td>GHSA-mrhx-c7xc-m3w5</td><td>zod</td><td>high</td><td>&lt; 4.6.6</td><td>4.6.6</td><td>1</td></tr><tr><td>GHSA-rfgr-cjwv-66j6</td><td>semver</td><td>medium</td><td>&lt; 5.7.3, &gt;= 6.0.0, &lt; 6.3.2, &gt;= 7.0.0, &lt; 7.8.6</td><td>5.7.3, 6.3.2, 7.8.6</td><td>1</td></tr><tr><td>GHSA-g7r4-m6w7-qqqr</td><td>esbuild</td><td>low</td><td>&gt;= 0.27.3, &lt; 0.28.1</td><td>0.28.1</td><td>1</td></tr></tbody></table>
+  <h2>Historical snapshot advisories (first 25 of 86)</h2>
+  <table><thead><tr><th>Advisory</th><th>Package</th><th>Severity</th><th>Historical instances</th></tr></thead><tbody><tr><td>GHSA-2464-fhr4-w9xw</td><td>next</td><td>critical</td><td>9</td></tr><tr><td>GHSA-2xp9-vwfh-vxw4</td><td>next</td><td>critical</td><td>9</td></tr><tr><td>GHSA-5xrq-8626-4rwp</td><td>vitest</td><td>critical</td><td>3</td></tr><tr><td>GHSA-673q-mjm6-r5xr</td><td>next</td><td>critical</td><td>9</td></tr><tr><td>GHSA-p293-qw3h-jr36</td><td>next</td><td>critical</td><td>9</td></tr><tr><td>GHSA-p4f5-76q4-ffq7</td><td>vite</td><td>critical</td><td>9</td></tr><tr><td>GHSA-vcvr-r3jv-pc5j</td><td>next</td><td>critical</td><td>9</td></tr><tr><td>GHSA-wfv2-pwc8-crg5</td><td>jspdf</td><td>critical</td><td>3</td></tr><tr><td>GHSA-2x7j-588g-ccc2</td><td>nodemailer</td><td>high</td><td>3</td></tr><tr><td>GHSA-44fp-w29j-9vj5</td><td>multer</td><td>high</td><td>3</td></tr><tr><td>GHSA-4pg4-qvpc-4q3h</td><td>multer</td><td>high</td><td>3</td></tr><tr><td>GHSA-535w-7cp7-47q4</td><td>multer</td><td>high</td><td>3</td></tr><tr><td>GHSA-5528-5vmv-3xc2</td><td>multer</td><td>high</td><td>3</td></tr><tr><td>GHSA-587h-7wmj-h5pm</td><td>vite</td><td>high</td><td>9</td></tr><tr><td>GHSA-67pg-wm7f-q7fj</td><td>jspdf</td><td>high</td><td>3</td></tr><tr><td>GHSA-6g55-p6wh-862q</td><td>postcss</td><td>high</td><td>9</td></tr><tr><td>GHSA-6gpp-xcg3-4w24</td><td>next</td><td>high</td><td>9</td></tr><tr><td>GHSA-72gw-mp4g-v24j</td><td>multer</td><td>high</td><td>3</td></tr><tr><td>GHSA-7x6v-j9x4-qf24</td><td>jspdf</td><td>high</td><td>3</td></tr><tr><td>GHSA-89xv-2m56-2m9x</td><td>next</td><td>high</td><td>9</td></tr><tr><td>GHSA-95fx-jjr5-f39c</td><td>jspdf</td><td>high</td><td>3</td></tr><tr><td>GHSA-9vjf-qc39-jprp</td><td>jspdf</td><td>high</td><td>3</td></tr><tr><td>GHSA-cjq9-62q9-8jv4</td><td>next</td><td>high</td><td>9</td></tr><tr><td>GHSA-fjgf-rc76-4x9p</td><td>multer</td><td>high</td><td>3</td></tr><tr><td>GHSA-g5hg-p3ph-g8qg</td><td>multer</td><td>high</td><td>3</td></tr></tbody></table>
+  <p class="muted">Sensitive vulnerability details remain access-controlled. This projection contains no credentials, private keys, or private repository identifiers.</p>
+</main>
+</body>
+</html>
