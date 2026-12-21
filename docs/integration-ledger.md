@@ -41,3 +41,7 @@ Record: Owner directive HFS17 (Native Federation Dependency Remediation), HFS17.
 **Non-claims:** no merge, deploy, Cloudflare/Pages/DNS/TLS change, or production commissioning; no independent acceptance; no claim that the 495 snapshot alerts are closed in Dependabot; no reconstruction of the missing `f16444f` tree; no physical redundancy or production availability claim.
 
 **Next:** owner/protected-process merge at the exact head; re-read Dependabot alerts and record new counts; independent non-author acceptance at the merged SHA; refresh the census with the owner's token if counts change; provide the claimed tree object if it must be reconciled.
+
+## Correction — 2026-12-21 (same HFS17 record)
+
+The inventory was initially ignored by the repository's `reports/` rule, so hosted CI run 50804150943 failed in the canonical verification with `inventory missing: reports/historical-package-manifest-inventory.json`. The inventory was force-tracked and the ignore rule negated in `496b1dc`; no source or runtime behavior changed. Hosted CI run `50804522866` is green at `496b1dc` (6m50s, all steps passed, including canonical verification and the HFS17 tests/check). The code evidence remains `877f603`; `496b1dc` adds the inventory and tracking policy. The first red run is retained as evidence of the packaging defect and its fix.
