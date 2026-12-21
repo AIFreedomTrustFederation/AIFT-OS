@@ -1,0 +1,462 @@
+{
+  "schema": "aift.hfs17.historical-package-manifests.v1",
+  "generated_at": "2026-12-21T12:44:03Z",
+  "tool": {
+    "name": "hfs17-dependency-census",
+    "version": "1.0.0"
+  },
+  "source": {
+    "reports_dir": "reports",
+    "tarballs": [
+      {
+        "path": "reports/diagnostics-20260627-174933.tar.gz",
+        "sha256": "a3579a262988a29a78cf891353a8794f694ae477380d5ca1703db0d727ecbe07",
+        "bytes": 742218
+      },
+      {
+        "path": "reports/introspection-20260627-181154.tar.gz",
+        "sha256": "f9af8bc71240fc2115e02f4b704b502e11ad18c9db36c751023514db74ffdcc7",
+        "bytes": 2458247
+      }
+    ],
+    "private_identifiers_redacted": true
+  },
+  "summary": {
+    "archived_manifests": 30,
+    "unique_contents": 10,
+    "live_package_json_under_reports": 0,
+    "all_archived_manifests_recoverable": true
+  },
+  "entries": [
+    {
+      "original_path": "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+      "archived_path": "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json.snapshot.txt",
+      "original_path_sha256": "1a539be9dd1f345929b9c7a7a3992cf1978798660327cdc4163899d242d0bce3",
+      "sha256": "65d3dca15b89420ece349124e92ddf6b92b62583bc2c3483111f4e2047202676",
+      "bytes": 2755,
+      "snapshot_group": "reports/diagnostics/20260627-174933",
+      "private_identifiers_redacted": true,
+      "recoverable_from": [
+        "reports/diagnostics-20260627-174933.tar.gz",
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "65d3dca15b89420ece349124e92ddf6b92b62583bc2c3483111f4e2047202676",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+      "archived_path": "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json.snapshot.txt",
+      "original_path_sha256": "88e14f7eb148afbeb141c16e57f1ddbe6233deccd004dbf7977c94e129835e2a",
+      "sha256": "a7db918ea39e19c2339642ebf0872e67ee3d4d0cb5901273e5b727a81cf6cd31",
+      "bytes": 2696,
+      "snapshot_group": "reports/diagnostics/20260627-174933",
+      "private_identifiers_redacted": true,
+      "recoverable_from": [
+        "reports/diagnostics-20260627-174933.tar.gz",
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "a7db918ea39e19c2339642ebf0872e67ee3d4d0cb5901273e5b727a81cf6cd31",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+      "archived_path": "reports/diagnostics/20260627-174933/repos/<private-repo>/package.json.snapshot.txt",
+      "original_path_sha256": "6b4aea2b511395897c9ab2a1164488f5540543e1fa5c2cde32b4343c5b47f5ae",
+      "sha256": "d15165f10478e515852a12e3d0046ceba865d13d52679d7396f5aaae52885217",
+      "bytes": 1334,
+      "snapshot_group": "reports/diagnostics/20260627-174933",
+      "private_identifiers_redacted": true,
+      "recoverable_from": [
+        "reports/diagnostics-20260627-174933.tar.gz",
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "d15165f10478e515852a12e3d0046ceba865d13d52679d7396f5aaae52885217",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/diagnostics/20260627-174933/repos/AIFT-Forge/package.json",
+      "archived_path": "reports/diagnostics/20260627-174933/repos/AIFT-Forge/package.json.snapshot.txt",
+      "original_path_sha256": "8aafedabccc2cc6a00ce2f5c046ba679eed6c116837c3230c11a95285a73bfb8",
+      "sha256": "28472dabd8ab7b6f37a0a413f3dac7a368bc075ff88d8d6e3b9bf8226d4ec1c6",
+      "bytes": 1187,
+      "snapshot_group": "reports/diagnostics/20260627-174933",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/diagnostics-20260627-174933.tar.gz",
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "28472dabd8ab7b6f37a0a413f3dac7a368bc075ff88d8d6e3b9bf8226d4ec1c6",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+      "archived_path": "reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json.snapshot.txt",
+      "original_path_sha256": "f5884e49785ddab46b69edbc230cf038bd92659bf3cff349c7a6add477088804",
+      "sha256": "7897de674462488f3b1f8ca1b92e663268dcdefcf3acd0aca187807f74aca04a",
+      "bytes": 6688,
+      "snapshot_group": "reports/diagnostics/20260627-174933",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/diagnostics-20260627-174933.tar.gz",
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "7897de674462488f3b1f8ca1b92e663268dcdefcf3acd0aca187807f74aca04a",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/diagnostics/20260627-174933/repos/BookSmith-Federation-OS/package.json",
+      "archived_path": "reports/diagnostics/20260627-174933/repos/BookSmith-Federation-OS/package.json.snapshot.txt",
+      "original_path_sha256": "3635e4dc022c2b29adb805cada797a98d9e0ec292bc94c814b921debd8c628ee",
+      "sha256": "a81f41eac2d7e9e9b708e9899f58669ae23f0263d343ea4686b8f73d79f23b5e",
+      "bytes": 530,
+      "snapshot_group": "reports/diagnostics/20260627-174933",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/diagnostics-20260627-174933.tar.gz",
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "a81f41eac2d7e9e9b708e9899f58669ae23f0263d343ea4686b8f73d79f23b5e",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/diagnostics/20260627-174933/repos/VPS/package.json",
+      "archived_path": "reports/diagnostics/20260627-174933/repos/VPS/package.json.snapshot.txt",
+      "original_path_sha256": "6b80b9b7d1ea0c37cc3599c821b5f991d3602d031208958bb771b54880fff345",
+      "sha256": "4628be43626cd45ee005df7a040cc0c51dc221d740ef9e8dfb4563a42c59e389",
+      "bytes": 1132,
+      "snapshot_group": "reports/diagnostics/20260627-174933",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/diagnostics-20260627-174933.tar.gz",
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "4628be43626cd45ee005df7a040cc0c51dc221d740ef9e8dfb4563a42c59e389",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/diagnostics/20260627-174933/repos/biozone-harmony-boost/package.json",
+      "archived_path": "reports/diagnostics/20260627-174933/repos/biozone-harmony-boost/package.json.snapshot.txt",
+      "original_path_sha256": "af456bdeca91c0813fec4e871853703a8f22ac09526cd0cc9452959de034fb8a",
+      "sha256": "6600d181b1c8d204577c4fedd08f68ba4ff575575f7ed2f63474eedb97b5125c",
+      "bytes": 2718,
+      "snapshot_group": "reports/diagnostics/20260627-174933",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/diagnostics-20260627-174933.tar.gz",
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "6600d181b1c8d204577c4fedd08f68ba4ff575575f7ed2f63474eedb97b5125c",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+      "archived_path": "reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json.snapshot.txt",
+      "original_path_sha256": "35f458ae244945c2b39257d891cf933628f6f56d36a6936f66c125d268eec1c4",
+      "sha256": "33f535215a5a28e784d11bb1da0ba9cb33534b7593e5a9c3f6cb8f828505caac",
+      "bytes": 10877,
+      "snapshot_group": "reports/diagnostics/20260627-174933",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/diagnostics-20260627-174933.tar.gz",
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "33f535215a5a28e784d11bb1da0ba9cb33534b7593e5a9c3f6cb8f828505caac",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+      "archived_path": "reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json.snapshot.txt",
+      "original_path_sha256": "9947a7c2d8a25af31cf90c7be233f5d497c082237d6751e1e51962a26adc0b9d",
+      "sha256": "cd33355a013c25f7b78a6cdd21fec4f1104d664c8b556679b8cc226a2c8acc64",
+      "bytes": 1305,
+      "snapshot_group": "reports/diagnostics/20260627-174933",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/diagnostics-20260627-174933.tar.gz",
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "cd33355a013c25f7b78a6cdd21fec4f1104d664c8b556679b8cc226a2c8acc64",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+      "archived_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json.snapshot.txt",
+      "original_path_sha256": "bfe456b4370e76326605d02da6d7b6ca4b1267ee32e6f70733b1675f2ea0d517",
+      "sha256": "65d3dca15b89420ece349124e92ddf6b92b62583bc2c3483111f4e2047202676",
+      "bytes": 2755,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": true,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "65d3dca15b89420ece349124e92ddf6b92b62583bc2c3483111f4e2047202676",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+      "archived_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json.snapshot.txt",
+      "original_path_sha256": "580d48b7544edf3ca03b55bbc0e7ef3a928fdabc5dc9b351a89c34dabf2d3fe4",
+      "sha256": "a7db918ea39e19c2339642ebf0872e67ee3d4d0cb5901273e5b727a81cf6cd31",
+      "bytes": 2696,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": true,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "a7db918ea39e19c2339642ebf0872e67ee3d4d0cb5901273e5b727a81cf6cd31",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json",
+      "archived_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/<private-repo>/package.json.snapshot.txt",
+      "original_path_sha256": "8b741fc1e055c73a47e3a110eb87dbf2392a25256df886c4ad6a729557490b6f",
+      "sha256": "d15165f10478e515852a12e3d0046ceba865d13d52679d7396f5aaae52885217",
+      "bytes": 1334,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": true,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "d15165f10478e515852a12e3d0046ceba865d13d52679d7396f5aaae52885217",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/AIFT-Forge/package.json",
+      "archived_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/AIFT-Forge/package.json.snapshot.txt",
+      "original_path_sha256": "9f05c0810c19bf5842f372e1aae756a6370d17ad17dbc0003749c85c17ed0472",
+      "sha256": "28472dabd8ab7b6f37a0a413f3dac7a368bc075ff88d8d6e3b9bf8226d4ec1c6",
+      "bytes": 1187,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "28472dabd8ab7b6f37a0a413f3dac7a368bc075ff88d8d6e3b9bf8226d4ec1c6",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json",
+      "archived_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/Aether_Coin_biozonecurrency/package.json.snapshot.txt",
+      "original_path_sha256": "a362126f5e9790a12ac7e0b6a9f8baa30041134054611e6ca637196ef297c6ff",
+      "sha256": "7897de674462488f3b1f8ca1b92e663268dcdefcf3acd0aca187807f74aca04a",
+      "bytes": 6688,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "7897de674462488f3b1f8ca1b92e663268dcdefcf3acd0aca187807f74aca04a",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/BookSmith-Federation-OS/package.json",
+      "archived_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/BookSmith-Federation-OS/package.json.snapshot.txt",
+      "original_path_sha256": "083782fd3a7b2291984a6927160ea23cafd4a4e7140053e5bd21dd5ebc8376ac",
+      "sha256": "a81f41eac2d7e9e9b708e9899f58669ae23f0263d343ea4686b8f73d79f23b5e",
+      "bytes": 530,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "a81f41eac2d7e9e9b708e9899f58669ae23f0263d343ea4686b8f73d79f23b5e",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/VPS/package.json",
+      "archived_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/VPS/package.json.snapshot.txt",
+      "original_path_sha256": "219fd6f2ed78cfd2835258b0159236279c28f979dd745f91eed105b3ab9feb17",
+      "sha256": "4628be43626cd45ee005df7a040cc0c51dc221d740ef9e8dfb4563a42c59e389",
+      "bytes": 1132,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "4628be43626cd45ee005df7a040cc0c51dc221d740ef9e8dfb4563a42c59e389",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/biozone-harmony-boost/package.json",
+      "archived_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/biozone-harmony-boost/package.json.snapshot.txt",
+      "original_path_sha256": "71ccdc0ec06eb4e37ce549197b7baf2e5303dfbc104fc4e419d0fdc15931dc2a",
+      "sha256": "6600d181b1c8d204577c4fedd08f68ba4ff575575f7ed2f63474eedb97b5125c",
+      "bytes": 2718,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "6600d181b1c8d204577c4fedd08f68ba4ff575575f7ed2f63474eedb97b5125c",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json",
+      "archived_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/booksmith-ai/package.json.snapshot.txt",
+      "original_path_sha256": "64e2eb76d01a8fcb29340f0c0382076c6e7b2006f9961c5ea7a5ff7b35630711",
+      "sha256": "33f535215a5a28e784d11bb1da0ba9cb33534b7593e5a9c3f6cb8f828505caac",
+      "bytes": 10877,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "33f535215a5a28e784d11bb1da0ba9cb33534b7593e5a9c3f6cb8f828505caac",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json",
+      "archived_path": "reports/introspection/20260627-181154/modules/aift-os/reports/diagnostics/20260627-174933/repos/capital-city-provisions/package.json.snapshot.txt",
+      "original_path_sha256": "d57c4a2a12c241b342db974759cbab27059e67fbc969a8ddecbe014ced688368",
+      "sha256": "cd33355a013c25f7b78a6cdd21fec4f1104d664c8b556679b8cc226a2c8acc64",
+      "bytes": 1305,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "cd33355a013c25f7b78a6cdd21fec4f1104d664c8b556679b8cc226a2c8acc64",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+      "archived_path": "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json.snapshot.txt",
+      "original_path_sha256": "ff5560c8e0393ebd3ec3b1fc8e47f0976b03bb6c80bb947a50ccdf7c86abb215",
+      "sha256": "65d3dca15b89420ece349124e92ddf6b92b62583bc2c3483111f4e2047202676",
+      "bytes": 2755,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": true,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "65d3dca15b89420ece349124e92ddf6b92b62583bc2c3483111f4e2047202676",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+      "archived_path": "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json.snapshot.txt",
+      "original_path_sha256": "73c76dfc061988ae128d1d5d4f8bb770453972d378eb818a191f00014540cc55",
+      "sha256": "a7db918ea39e19c2339642ebf0872e67ee3d4d0cb5901273e5b727a81cf6cd31",
+      "bytes": 2696,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": true,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "a7db918ea39e19c2339642ebf0872e67ee3d4d0cb5901273e5b727a81cf6cd31",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json",
+      "archived_path": "reports/introspection/20260627-181154/nodes/local/repositories/<private-repo>/dependencies/package.json.snapshot.txt",
+      "original_path_sha256": "7b2cc428803dffcaa58c98851677e2ec62878e9da3eec42559b63edf877f6cde",
+      "sha256": "d15165f10478e515852a12e3d0046ceba865d13d52679d7396f5aaae52885217",
+      "bytes": 1334,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": true,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "d15165f10478e515852a12e3d0046ceba865d13d52679d7396f5aaae52885217",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/nodes/local/repositories/AIFT-Forge/dependencies/package.json",
+      "archived_path": "reports/introspection/20260627-181154/nodes/local/repositories/AIFT-Forge/dependencies/package.json.snapshot.txt",
+      "original_path_sha256": "4a0c768c254070a348d8bc60f8983df9533aaaad000768ebb6c599162b37fe31",
+      "sha256": "28472dabd8ab7b6f37a0a413f3dac7a368bc075ff88d8d6e3b9bf8226d4ec1c6",
+      "bytes": 1187,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "28472dabd8ab7b6f37a0a413f3dac7a368bc075ff88d8d6e3b9bf8226d4ec1c6",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json",
+      "archived_path": "reports/introspection/20260627-181154/nodes/local/repositories/Aether_Coin_biozonecurrency/dependencies/package.json.snapshot.txt",
+      "original_path_sha256": "c29c6b93b8bb834444ee4ca3b1d413c7dcb97ff50ec96d665f8b875474037eaf",
+      "sha256": "7897de674462488f3b1f8ca1b92e663268dcdefcf3acd0aca187807f74aca04a",
+      "bytes": 6688,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "7897de674462488f3b1f8ca1b92e663268dcdefcf3acd0aca187807f74aca04a",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/nodes/local/repositories/BookSmith-Federation-OS/dependencies/package.json",
+      "archived_path": "reports/introspection/20260627-181154/nodes/local/repositories/BookSmith-Federation-OS/dependencies/package.json.snapshot.txt",
+      "original_path_sha256": "bd307afdf6c582272dca3a0f0cf5ff0b5136e87abf43bd78fb45c9557b86c8e0",
+      "sha256": "a81f41eac2d7e9e9b708e9899f58669ae23f0263d343ea4686b8f73d79f23b5e",
+      "bytes": 530,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "a81f41eac2d7e9e9b708e9899f58669ae23f0263d343ea4686b8f73d79f23b5e",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/nodes/local/repositories/VPS/dependencies/package.json",
+      "archived_path": "reports/introspection/20260627-181154/nodes/local/repositories/VPS/dependencies/package.json.snapshot.txt",
+      "original_path_sha256": "5a19dc733ff5d110a1eea0432ef0f677ff173037f250cc9c8fdeb5a352b7ee3b",
+      "sha256": "4628be43626cd45ee005df7a040cc0c51dc221d740ef9e8dfb4563a42c59e389",
+      "bytes": 1132,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "4628be43626cd45ee005df7a040cc0c51dc221d740ef9e8dfb4563a42c59e389",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/nodes/local/repositories/biozone-harmony-boost/dependencies/package.json",
+      "archived_path": "reports/introspection/20260627-181154/nodes/local/repositories/biozone-harmony-boost/dependencies/package.json.snapshot.txt",
+      "original_path_sha256": "5326b55b3d95afb91f49eb6c7c6ea1ec9dbbe5318f1b301c419a4dd75f5ba6b6",
+      "sha256": "6600d181b1c8d204577c4fedd08f68ba4ff575575f7ed2f63474eedb97b5125c",
+      "bytes": 2718,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "6600d181b1c8d204577c4fedd08f68ba4ff575575f7ed2f63474eedb97b5125c",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json",
+      "archived_path": "reports/introspection/20260627-181154/nodes/local/repositories/booksmith-ai/dependencies/package.json.snapshot.txt",
+      "original_path_sha256": "e170f689ea761469623f791563fdb702b18f65c0f98bcb6f9c92ee3209858a7a",
+      "sha256": "33f535215a5a28e784d11bb1da0ba9cb33534b7593e5a9c3f6cb8f828505caac",
+      "bytes": 10877,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "33f535215a5a28e784d11bb1da0ba9cb33534b7593e5a9c3f6cb8f828505caac",
+      "copies": 3
+    },
+    {
+      "original_path": "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json",
+      "archived_path": "reports/introspection/20260627-181154/nodes/local/repositories/capital-city-provisions/dependencies/package.json.snapshot.txt",
+      "original_path_sha256": "72cecb2642138e12d822c9b42b8b686ea3983e07d24a7374bf149ed17286659d",
+      "sha256": "cd33355a013c25f7b78a6cdd21fec4f1104d664c8b556679b8cc226a2c8acc64",
+      "bytes": 1305,
+      "snapshot_group": "reports/introspection/20260627-181154",
+      "private_identifiers_redacted": false,
+      "recoverable_from": [
+        "reports/introspection-20260627-181154.tar.gz"
+      ],
+      "content_id": "cd33355a013c25f7b78a6cdd21fec4f1104d664c8b556679b8cc226a2c8acc64",
+      "copies": 3
+    }
+  ]
+}

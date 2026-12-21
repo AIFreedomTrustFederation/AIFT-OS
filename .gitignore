@@ -61,6 +61,7 @@ registry/*.json
 !registry/federation-registry.json
 registry/*.rdf
 reports/
+!reports/historical-package-manifest-inventory.json
 reports/*.md
 reports/*.txt
 testem.log
