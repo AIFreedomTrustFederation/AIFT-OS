@@ -44,12 +44,55 @@ function ToroidalCanvas() {
       }
     }
     gfx.globalAlpha=1;
+    // ALSS-002: dimensionless planar sacred geometry studies, not physical fields.
+    const a = W * .052;
+    gfx.save();
+    gfx.translate(W/2,H/2);
+    gfx.lineWidth = 1.3;
+    gfx.strokeStyle = "#34D399";
+    for(let q=-2;q<=2;q++) for(let s=-2;s<=2;s++){
+      if(Math.abs(q+s)>2) continue;
+      gfx.beginPath(); gfx.arc(a*(q+s/2),a*Math.sqrt(3)*s/2,a,0,tau); gfx.stroke();
+    }
+    // D12 rose mandala, r = A cos(6 theta).
+    gfx.strokeStyle="#D4AF37";
+    gfx.beginPath();
+    for(let k=0;k<=720;k++){
+      const t=k*tau/720, r=3.4*a*Math.cos(6*t);
+      if(k===0) gfx.moveTo(r*Math.cos(t),r*Math.sin(t)); else gfx.lineTo(r*Math.cos(t),r*Math.sin(t));
+    }
+    gfx.closePath(); gfx.stroke();
+    // Golden logarithmic spiral; not asserted equivalent to a Krystal spiral.
+    const phi=(1+Math.sqrt(5))/2;
+    for(let j=0;j<4;j++){
+      gfx.strokeStyle=j%2===0?"#1D4ED8":"#991B1B";
+      gfx.beginPath();
+      for(let k=0;k<=360;k++){
+        const t=k*2*tau/360, r=.075*a*Math.exp(2*Math.log(phi)*t/Math.PI), p=t+j*tau/4;
+        if(k===0) gfx.moveTo(r*Math.cos(p),r*Math.sin(p)); else gfx.lineTo(r*Math.cos(p),r*Math.sin(p));
+      }
+      gfx.stroke();
+    }
+    // Bounded recursive triangular fractal: three half-scale copies.
+    function gasket(x:number,y:number,size:number,depth:number){
+      const h=size*Math.sqrt(3)/2;
+      if(depth===0){
+        gfx.beginPath(); gfx.moveTo(x,y); gfx.lineTo(x-size/2,y+h); gfx.lineTo(x+size/2,y+h); gfx.closePath(); gfx.stroke(); return;
+      }
+      gasket(x,y,size/2,depth-1);
+      gasket(x-size/4,y+h/2,size/2,depth-1);
+      gasket(x+size/4,y+h/2,size/2,depth-1);
+    }
+    gfx.strokeStyle="#581C87";
+    gfx.globalAlpha=.65;
+    gasket(0,-4.8*a,9.6*a,3);
+    gfx.restore();
     const glow=gfx.createRadialGradient(W/2,H/2,0,W/2,H/2,W*.065);
     glow.addColorStop(0,"#FFFFFF"); glow.addColorStop(.3,"#34D399"); glow.addColorStop(1,"#04785700");
     gfx.fillStyle=glow; gfx.fillRect(W/2-W*.065,H/2-W*.065,W*.13,W*.13);
   }, []);
   return <canvas ref={canvasRef} width={700} height={700} role="img"
-    aria-label="Conceptual nested ring tori with symbolic green equilibrium, white unity and dark lower pole; not a measured physical field."
+    aria-label="Conceptual nested ring tori with Flower of Life, rose mandala, golden spirals and triangular fractal; symbolic colors, not a measured physical field."
     className="w-full max-w-[700px] mx-auto opacity-90" style={{ maxHeight: "70vh", objectFit:"contain" }} />;
 }
 
