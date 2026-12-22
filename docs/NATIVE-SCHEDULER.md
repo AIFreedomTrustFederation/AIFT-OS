@@ -42,9 +42,10 @@ What it does not do yet:
 
 - No worker process runs it. No handler for the five intelligence roles exists,
   so all five schedules are registered disabled and cannot be enabled.
-- Standing delegation (ULP-002, PR #243) is not integrated, so the default
-  delegation denies every protected step. Nothing can mutate until ULP-002 lands
-  and is wired in.
+- Standing delegation (ULP-002) is now on the v58 branch (PR #243, merged
+  Dec 19) and the scheduler can use it through `StandingDelegation`. Nothing
+  turns it on by default: a scheduler built without a delegation still denies
+  every protected step, and no delegation for the scheduler has been granted.
 - Receipts are not signed. Production identity binding is pending.
 - It is a single-node scheduling root, not a replicated or consensus scheduler.
 
@@ -69,7 +70,7 @@ its registry represents them as running native schedules.
 | Concern | Authority reused | Not added |
 |---|---|---|
 | Leases, fencing, mutation checks | `internal/monolithic0de` (`Acquire`, `Renew`, `Release`, `CheckMutation`) through the `LeaseAuthority` interface | no second lease issuer |
-| Delegation | `Delegation` interface, default `DenyAll`; ULP-002 binds here when integrated | no second identity issuer or auth system |
+| Delegation | `Delegation` interface, default `DenyAll`; `StandingDelegation` reads ULP-002 grants from the same Monolithic0de store | no second identity issuer or auth system |
 | Events | `internal/nervous` durable `Outbox` (envelope schema `nervous.EventSchema`, contract `aift.native-scheduler.event.v1`) | no second queue or bus |
 | Schedule format | `aift.schedule.v1` from PR #249, profiles copied unchanged | no second registry format |
 
@@ -192,6 +193,18 @@ aift native-scheduler status --dir DIR         # occurrence counts, journal chec
 Registration, enabling, dispatch and acceptance stay library operations that
 need delegation and a lease; the CLI does not expose them yet.
 
+### Standing delegation (ULP-002)
+
+`StandingDelegation{Source: store}` allows an operation only when the principal
+holds an active ULP-002 delegation that lists the operation and whose scope
+covers `aift-os/nativesched/<resource>`. The resource is the schedule id for
+registry and manual-run operations, the occurrence id for acceptance, and the
+handler's target for `Guard.Mutate`. A grant for `aift-os/nativesched` covers
+everything; a grant for `aift-os/nativesched/alia.observatory` covers one
+schedule. Operations: `schedule.register`, `schedule.enable`, `schedule.pause`,
+`schedule.run`, `acceptance.record`, and whatever operation names handlers pass
+to `Guard.Mutate`.
+
 ### Journal
 
 Every state transition appends a hash-chained journal entry.
@@ -222,7 +235,7 @@ reconciliation.
 | Atomic protected mutation | `Guard.Mutate` calls `CheckMutation`, then the effect | Check-then-effect: a revocation between the check and the effect is not caught. Route `Guard.Mutate` through `ExecuteTransaction` (native or external-conditional) and use `ReconcileTransaction` for prepared intents |
 | Durable temporal integrity | Cursor never moves backwards; lease expiry is Monolithic0de's | The occurrence store has no separate high-water anchor; adopt the V14 `maxSeenAt` / anchor discipline or read it from the lease store |
 | Fencing | Fenced leases, fencing in every idempotency key | None known |
-| Revocation | Renewal failure cancels the handler; delegation rechecked per mutation | Revoked delegation is only seen at the next mutation; transaction execution closes this |
+| Revocation | `StandingDelegation` denies the next check after a ULP-002 delegation or principal is revoked; renewal failure cancels the handler | Scheduler leases are ULP-001 leases without a delegation id, so revoking a delegation does not revoke a lease already held; acquiring through `AcquireAuthenticated` and executing through transactions closes this |
 | Restart recovery | Orphans quarantined or retried by intent record | Map prepared V14 transactions into the quarantine decision |
 | Idempotent occurrence identity | Deterministic occurrence ids | None known |
 | Independent acceptance | Verifier must differ from every attempt holder, exact receipt hash | None known |
@@ -232,7 +245,7 @@ No existing schedule, native or external, is disabled by this change.
 
 ### Known limits and next eligible steps
 
-1. Wire ULP-002 standing delegation into `Delegation` once PR #243 is integrated.
+1. Grant scheduler delegations and acquire leases through ULP-002 (`AcquireAuthenticated`) so a revoked delegation also revokes held leases.
 2. Add a daemon loop (`Materialize`, `Recover`, `RunNext`, `DrainEvents`) in
    `aiftd`, and mutation commands once delegation is wired.
 3. Register a first read-only handler (ALIA observatory) and its independent
