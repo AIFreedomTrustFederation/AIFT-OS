@@ -125,3 +125,6 @@ Passing a syntax check or documentation link check is **not** proof of a trained
 This documentation PR performs **no** model download, llama.cpp restart, memory allocation, training run, GitHub runner enrollment, credential operation, public binding, repository merge, firmware action or deployment. It does not change existing source code or test expectations. The initial work must remain local-first, source-backed and reviewable; all implementations belong in separate scoped draft PRs with verified exact-head CI and owner approvals.
 
 Related sources: [AIFT platform overview](README.md), [desktop and service contracts](desktop-and-service-contracts.md), [Aetherion worker readiness](../aetherion-worker-readiness.md), [Living Federation Geometry](../LIVING-FEDERATION-GEOMETRY.md), [MoBox UXI operator guide](../MOBOX-UXI.md), and [AIFT-Genesis Fibonacci research](https://github.com/AIFreedomTrustFederation/AIFT-Genesis/blob/main/science/FIBONACCI.md).
+
+## Related experimental research (2026-12-22)
+See [Eternal Now quantum execution](eternal-now-quantum-execution.md). Quantum temporal control is a separate research namespace from Fibonacci context tiers; existing authority and production gates remain unchanged.
