@@ -75,10 +75,10 @@ func IsValidMode(m Mode) bool {
 type EpistemicClass string
 
 const (
-	EpistemicScientificEvidence         EpistemicClass = "scientific_evidence"
+	EpistemicScientificEvidence          EpistemicClass = "scientific_evidence"
 	EpistemicPhilosophicalInterpretation EpistemicClass = "philosophical_interpretation"
-	EpistemicSymbolicExpression         EpistemicClass = "symbolic_expression"
-	EpistemicSpeculativeHypothesis      EpistemicClass = "speculative_hypothesis"
+	EpistemicSymbolicExpression          EpistemicClass = "symbolic_expression"
+	EpistemicSpeculativeHypothesis       EpistemicClass = "speculative_hypothesis"
 )
 
 // InferenceProvenance explicitly distinguishes real model reasoning from fallbacks and simulations.
