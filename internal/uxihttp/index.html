@@ -234,6 +234,48 @@
   
 /* Semantic exploration deck: evidence-only, no fabricated fruit or release claims. */
 .universe-semantic{margin:20px 0;padding:clamp(16px,3vw,28px);border:1px solid #b89a66;border-radius:24px;background:radial-gradient(ellipse at 0 0,#692a4955,transparent 48%),radial-gradient(ellipse at 100% 100%,#175f6a55,transparent 48%),#0a182c;box-shadow:0 24px 60px #0006}.universe-semantic h2{font:clamp(24px,3vw,36px) Georgia,serif;color:#f8dda1;margin:8px 0}.universe-semantic p{color:#d3e2ed;max-width:78ch}.universe-semantic-rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:18px 0}.universe-semantic-rail button{min-height:58px;border:1px solid #7897a8;border-radius:12px;background:#142c42;color:white;padding:10px;overflow-wrap:anywhere}.universe-semantic-rail button[aria-pressed=true]{border:2px solid #f9d48a;background:#3d3842;box-shadow:0 0 0 2px #f9d48a33}.universe-semantic-rail button:focus-visible,.universe-semantic-cards button:focus-visible{outline:3px solid #ffe8a9;outline-offset:3px}.universe-semantic-rail button[data-layer=root]{border-top:4px solid #ff718e}.universe-semantic-rail button[data-layer=trunk]{border-top:4px solid #efca7c}.universe-semantic-rail button[data-layer=branch]{border-top:4px solid #58dcac}.universe-semantic-rail button[data-layer=leaf]{border-top:4px solid #6ebcfa}.universe-semantic-rail button[data-layer=fruit]{border-top:4px solid #c39aff}.universe-semantic-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}.universe-semantic-card{border:1px solid #53768a;border-radius:15px;background:#12283e;padding:16px;min-width:0}.universe-semantic-card strong{display:block;color:#f4d79d;overflow-wrap:anywhere}.universe-semantic-card small{display:block;color:#b7d8e9;margin:8px 0}.universe-semantic-card button{min-height:44px;width:100%;border:1px solid #69d4b6;border-radius:10px;background:#17394b;color:white;padding:8px}.universe-semantic-empty{padding:18px;border:1px dashed #b99d6d;border-radius:14px}.universe-semantic output{color:#b9e8d9}@media(max-width:650px){.universe-semantic-rail{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.universe-semantic *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}@media(forced-colors:active){.universe-semantic,.universe-semantic-card{border:2px solid CanvasText}}
+
+    .composer {
+      position:relative;
+      z-index:5;
+      flex-shrink:0;
+      padding-bottom:max(12px,env(safe-area-inset-bottom));
+    }
+    .composer textarea {
+      flex:1;
+      min-width:0;
+      min-height:44px;
+      max-height:180px;
+      padding:10px;
+      border:0;
+      outline:0;
+      resize:none;
+      background:transparent;
+      color:white;
+      font:inherit;
+      font-size:16px;
+      line-height:1.5;
+      overflow-y:auto;
+      pointer-events:auto;
+      touch-action:auto;
+      user-select:text;
+      -webkit-user-select:text;
+    }
+    .composer textarea:focus-visible {
+      outline:2px solid var(--gold);
+      border-radius:8px;
+    }
+    .composer button {
+      min-height:44px;
+      align-self:flex-end;
+    }
+    .composer button:disabled {
+      opacity:.65;
+    }
+    @supports(height:100dvh) {
+      body {height:100dvh;}
+    }
+
 </style>
 </head>
 <body>
@@ -273,7 +315,7 @@
         <div class="universe-layout"><div class="universe-map"><svg id="universeSvg" viewBox="0 0 900 580" role="group" aria-label="Source-linked local federation roots and capabilities"></svg></div><aside class="universe-detail" aria-live="polite"><small id="universeLayer">Select a node</small><h2 id="universeTitle">The Living Universe</h2><p id="universeDescription">Select a source root or capability leaf to inspect observed local evidence.</p><div id="universeLineage"></div></aside></div>
         <section class="universe-navigation-deck" aria-labelledby="universeNavigationTitle"><div class="universe-navigation-head"><div><small>SPATIAL ORIENTATION · LOCAL EVIDENCE</small><h2 id="universeNavigationTitle">The Federation Navigator</h2><p>Move between observed roots and capabilities. The overview reflects this page's local evidence only, not a verified deployment graph.</p></div><output id="universeNavigationStatus" role="status" aria-live="polite">Awaiting observed nodes</output></div><div class="universe-navigation-layout"><svg id="universeMiniMap" viewBox="0 0 900 580" role="img" aria-label="Overview of observed roots, trunk, capabilities, and current camera viewport"><rect x="0" y="0" width="900" height="580" rx="24" fill="#0b1c30"></rect></svg><div class="universe-navigation-actions"><h3>Explore by lineage</h3><div id="universeNavigationDestinations" class="universe-navigation-destinations"></div><p>All destinations are sourced from the existing local constellation. No repositories are presented as fruits.</p><button id="universeNavigationReset" type="button">Return to federation overview</button></div></div></section><section class="universe-semantic" aria-labelledby="universeSemanticTitle"><small>THE LIVING FEDERATION · EVIDENCE-BASED SEMANTIC ZOOM</small><h2 id="universeSemanticTitle">Explore the layers of emergence</h2><p>Navigate from observed repository roots through the shared federation and its capabilities. Branches are a navigational grouping, not invented dependencies. Outcomes appear only when independently verified.</p><div id="universeSemanticRail" class="universe-semantic-rail" role="group" aria-label="Emergence layers"></div><output id="universeSemanticStatus" role="status" aria-live="polite"></output><div id="universeSemanticCards" class="universe-semantic-cards" aria-label="Evidence at selected layer"></div><div class="universe-evidence-panel" aria-labelledby="universeEvidenceTitle"><h3 id="universeEvidenceTitle">Root-to-capability evidence matrix</h3><p id="universeEvidenceSummary" role="status" aria-live="polite">Waiting for observed local evidence.</p><div id="universeEvidenceMatrix" class="universe-evidence-grid"></div><p>Repository roots nourish the federation; reported capabilities are not certified products. Missing lineage stays visible.</p></div></section><section class="universe-expedition" aria-labelledby="universeExpeditionTitle"><h2 id="universeExpeditionTitle">The Local Evidence Expedition</h2><p>Explore observed source roots and capability leaves. Discovery is local to this page, not a CI achievement or deployment certification.</p><div id="universeQuests" class="universe-quests"></div><p id="universeQuestStatus" role="status">Waiting for local federation evidence…</p></section><section class="universe-ledger" aria-labelledby="universeLedgerTitle"><div class="universe-ledger-heading"><div><small>LOCAL EVIDENCE · SOURCE-TO-CAPABILITY</small><h2 id="universeLedgerTitle">The Provenance Observatory</h2><p>Explore what local records actually support. Unverified outcomes remain unclaimed, and exploration is not an achievement certification.</p></div><output id="universeLedgerCount" role="status" aria-live="polite">Waiting for local evidence…</output></div><div id="universeLedger" class="universe-ledger-grid"></div></section><div id="universeIndex" class="universe-index" aria-label="Accessible local world index"></div>
       </section>
-      <div class="composer" id="composerWrap"><form id="composer"><input id="message" autocomplete="off" placeholder="Ask Aetherion, /inspect AIFT-OS, or /forge"><button type="submit">Send</button></form></div>
+      <div class="composer" id="composerWrap"><form id="composer"><textarea id="message" rows="1" inputmode="text" autocomplete="off" autocapitalize="sentences" spellcheck="true" aria-label="Message Aetherion" placeholder="Ask Aetherion, /inspect AIFT-OS, or /forge"></textarea><button type="submit">Send</button></form></div>
     </main>
     <aside class="panel right" aria-label="Context and governance">
       <h2>System context</h2><div class="detail" id="system">Loading…</div>
@@ -620,10 +662,22 @@
     $("#treeToolbar").addEventListener("click",event=>{const button=event.target.closest("[data-filter]");if(!button)return;state.treeFilter=button.dataset.filter;for(const item of document.querySelectorAll(".tree-filter"))item.classList.toggle("active",item===button);renderTreeMap()});
     $("#zoomIn").addEventListener("click",()=>{state.treeZoom=Math.min(1.5,state.treeZoom+.1);renderTreeMap()});$("#zoomOut").addEventListener("click",()=>{state.treeZoom=Math.max(.7,state.treeZoom-.1);renderTreeMap()});$("#zoomReset").addEventListener("click",()=>{state.treeZoom=1;renderTreeMap()});
     $("#newSession").addEventListener("click",()=>createSession().catch(reportError));
+    let messagePending=false;
+    const messageInput=$("#message");
+    const sendButton=$("#composer").querySelector('button[type="submit"]');
+    function resizeComposer(){
+      messageInput.style.height="auto";
+      messageInput.style.height=Math.min(messageInput.scrollHeight,180)+"px";
+    }
+    messageInput.addEventListener("input",resizeComposer);
     $("#composer").addEventListener("submit",async event=>{
       event.preventDefault();
       const input=$("#message"),content=input.value.trim();
-      if(!content||activePoll)return;
+      if(!content||activePoll||messagePending)return;
+      messagePending=true;
+      sendButton.disabled=true;
+      sendButton.textContent="Working";
+      input.disabled=true;
       try{
         if(!state.session)await createSession();
         const targetID=state.session.id;
@@ -638,9 +692,10 @@
         if(!job||!/^[a-f0-9]{32}$/.test(job.id))throw new Error("Invalid job acceptance response; do not resend.");
         pendingSave(targetID,job.id);
         input.value="";
+        resizeComposer();
         await resumeJob(targetID,job.id);
       }catch(error){reportError(error)}
-      finally{if(!activePoll)input.disabled=false}
+      finally{messagePending=false;sendButton.disabled=false;sendButton.textContent="Send";if(!activePoll)input.disabled=false}
     });
     $("#planForm").addEventListener("submit",async event=>{event.preventDefault();try{if(!state.session)await createSession();const objective=$("#planObjective").value.trim();const steps=$("#planSteps").value.split("\n").map(value=>value.trim()).filter(Boolean).map(title=>({title}));state.session=await api(`/v1/sessions/${encodeURIComponent(state.session.id)}/plans`,{method:"POST",body:JSON.stringify({objective,steps})});event.target.reset();renderGovernance()}catch(error){reportError(error)}});
     $("#actionForm").addEventListener("submit",async event=>{event.preventDefault();try{if(!state.session)await createSession();const payload={kind:$("#actionKind").value.trim(),target:$("#actionTarget").value.trim(),risk:$("#actionRisk").value,approval_required:$("#actionApproval").checked};state.session=await api(`/v1/sessions/${encodeURIComponent(state.session.id)}/actions`,{method:"POST",body:JSON.stringify(payload)});event.target.reset();$("#actionApproval").checked=true;renderGovernance()}catch(error){reportError(error)}});

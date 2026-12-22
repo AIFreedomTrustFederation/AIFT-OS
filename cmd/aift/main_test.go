@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -79,27 +80,24 @@ func TestRunUnknownCommandReturnsUsageError(t *testing.T) {
 	}
 }
 
-func TestResolveFindsAliasesAndPlannedCommandsStayPlanned(t *testing.T) {
+func TestResolveFindsAliasesAndFederationRequiresServe(t *testing.T) {
 	cmd, ok := resolve(commands(), "fed")
 	if !ok {
 		t.Fatal("resolve fed alias failed")
 	}
-	if cmd.Name != "federation" || cmd.Status != "planned" {
+	if cmd.Name != "federation" || cmd.Status != "active" {
 		t.Fatalf("resolved command = %#v", cmd)
 	}
 
+	// The active command must fail closed when invoked without its subcommand.
 	code, stdout, stderr := captureOutput(t, func() int {
 		return run([]string{"federation"})
 	})
-	if code != 0 {
-		t.Fatalf("planned command exit code = %d, stderr = %s", code, stderr)
+	if code == 0 {
+		t.Fatalf("federation without serve should fail, stdout = %s", stdout)
 	}
-	var payload map[string]string
-	if err := json.Unmarshal([]byte(stdout), &payload); err != nil {
-		t.Fatalf("planned command output is not JSON: %v\n%s", err, stdout)
-	}
-	if payload["status"] != "planned" {
-		t.Fatalf("status = %q, want planned", payload["status"])
+	if !strings.Contains(stderr+stdout, "serve") {
+		t.Fatalf("federation usage missing serve: %s %s", stdout, stderr)
 	}
 }
 

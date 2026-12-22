@@ -13,6 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
+from .capabilities import validate_requirements
 from .dependency_scope import classify as classify_dependency_scope
 
 APP_ID = 5861093
@@ -25,7 +26,7 @@ DOC = re.compile(r"docs/[A-Za-z0-9_./-]+\.md\Z")
 SENSITIVE = re.compile(r"governan|doctrin|constitut|trust|identit|secur|policy|credential|deploy|finance|legal|auth|secret", re.I)
 
 
-JOB_KINDS = ("audit", "doc_format", "inference", "source_verify")
+JOB_KINDS = ("audit", "doc_format", "fixture_task", "inference", "source_verify")
 EXTERNAL_ATTEMPT_LIMIT = 3
 SOURCE_VERIFY_ATTEMPT_LIMIT = 3
 EXTERNAL_PROVIDER_NAMES = frozenset(("openai", "anthropic"))
@@ -72,6 +73,57 @@ def source_verify_ok(payload):
         return validate(payload)
     except ValueError as error:
         raise Blocked(str(error)) from None
+
+
+def fixture_task_ok(payload):
+    """Admit a controlled fixture lifecycle job with explicit capabilities.
+
+    The fixture is a disposable local Git workspace, not a production Forge/Git/
+    VPS adapter.  It still goes through the same authenticated controller/worker
+    protocol, ULP parent/attempt leases, fenced mutation gateway, independent
+    verifier and ledger receipt path.
+    """
+    if not isinstance(payload, dict):
+        raise Blocked("fixture task payload must be an object")
+    allowed = {"repo", "head", "workspace", "task_id", "requirements", "change",
+               "test_command", "verifier"}
+    if set(payload) - allowed:
+        raise Blocked("unknown fixture_task fields: " + ",".join(sorted(set(payload) - allowed))[:120])
+    required = {"repo", "head", "workspace", "task_id", "requirements", "change",
+                "test_command"}
+    if (missing := sorted(required - set(payload))):
+        raise Blocked("fixture_task missing: " + ",".join(missing))
+    repo_ok(payload["repo"])
+    if not isinstance(payload["head"], str) or not re.fullmatch(r"[0-9a-f]{40}\Z", payload["head"]):
+        raise Blocked("fixture_task head must be a full 40-hex commit SHA")
+    workspace = payload["workspace"]
+    if not isinstance(workspace, str) or not os.path.isabs(workspace) or "\0" in workspace:
+        raise Blocked("fixture_task workspace must be an absolute path")
+    if not isinstance(payload["task_id"], str) or not 1 <= len(payload["task_id"]) <= 120:
+        raise Blocked("invalid fixture_task task_id")
+    validate_requirements(payload["requirements"])
+    change = payload["change"]
+    if (not isinstance(change, dict) or set(change) != {"path", "content"}
+            or not isinstance(change["path"], str) or ".." in change["path"].split("/")
+            or change["path"].startswith("/") or not isinstance(change["content"], str)
+            or len(change["content"]) > 1024 * 1024):
+        raise Blocked("invalid fixture_task change")
+    if (not isinstance(payload["test_command"], list) or not payload["test_command"]
+            or not all(isinstance(item, str) and 0 < len(item) <= 400 for item in payload["test_command"])
+            or len(payload["test_command"]) > 16):
+        raise Blocked("invalid fixture_task test_command")
+    verifier = payload.get("verifier")
+    if verifier is not None:
+        if not isinstance(verifier, dict) or set(verifier) - {"key_path", "trusted_dir", "key_id", "host_id"}:
+            raise Blocked("invalid fixture_task verifier")
+        for key in ("key_path", "trusted_dir"):
+            if not isinstance(verifier.get(key), str) or not os.path.isabs(verifier[key]) or "\0" in verifier[key]:
+                raise Blocked("fixture_task verifier path must be absolute")
+        if "key_id" in verifier and not re.fullmatch(r"[0-9a-f]{64}\Z", verifier["key_id"]):
+            raise Blocked("invalid fixture_task verifier key_id")
+        if "host_id" in verifier and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,119}\Z", verifier["host_id"]):
+            raise Blocked("invalid fixture_task verifier host_id")
+    return payload
 
 
 def inference_ok(payload):
@@ -328,7 +380,7 @@ class Queue:
                 self.db.execute("INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
                                 (now, "dead", item["id"], "AttemptLimitReached"))
 
-    def _select_and_claim(self, now, kinds, repos, lease_seconds):
+    def _select_and_claim(self, now, kinds, repos, lease_seconds, eligible=None):
         writers = None
         if kinds is None or "doc_format" in kinds:
             writers = {json.loads(r["payload"])["repo"] for r in self.db.execute(
@@ -349,6 +401,12 @@ class Queue:
             if row["kind"] == "doc_format" and writers is not None and \
                     json.loads(row["payload"])["repo"] in writers:
                 continue
+            if eligible is not None:
+                try:
+                    if not eligible(row):
+                        continue
+                except Exception:
+                    continue
             self.db.execute("UPDATE jobs SET state='running',attempts=attempts+1,"
                             " lease=?,updated=? WHERE id=?",
                             (now + lease_seconds, now, row["id"]))
@@ -366,7 +424,8 @@ class Queue:
             row = self._select_and_claim(now, None, None, 240)
         return dict(row) if row else None
 
-    def claim_for(self, worker_id, kinds, repos, lease_seconds=240, lease_nonce=None):
+    def claim_for(self, worker_id, kinds, repos, lease_seconds=240, lease_nonce=None,
+                  eligible=None):
         """Atomically claim a matching job and bind it to a remote worker lease.
 
         The queue lease and the controller's worker-lease row are written in the
@@ -383,7 +442,7 @@ class Queue:
             self._cap_bounded(now)
             if not lease_nonce or not re.fullmatch(r"[0-9a-f]{64}\Z", lease_nonce or ""):
                 raise Blocked("Invalid lease nonce")
-            row = self._select_and_claim(now, kinds, repos, lease_seconds)
+            row = self._select_and_claim(now, kinds, repos, lease_seconds, eligible=eligible)
             if row is None:
                 return None
             self.db.execute(

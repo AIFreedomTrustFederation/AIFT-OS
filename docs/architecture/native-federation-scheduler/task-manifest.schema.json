@@ -1,0 +1,453 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aifreedomtrust.com/schemas/proposed/aift.schedule.v1.schema.json",
+  "title": "Proposed AIFT native scheduled task manifest",
+  "description": "Documentation-phase contract. Schema validity does not authorize activation, handlers, network access, resource ownership or production mutations. Runtime must validate installed module/handler/delegation, IANA zone, dependency DAG, and authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$",
+      "maxLength": 128
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "schema": {
+      "const": "aift.schedule.v1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "ownerModule": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$",
+      "maxLength": 128
+    },
+    "scope": {
+      "enum": [
+        "node",
+        "module",
+        "federation",
+        "cognitive",
+        "continuity"
+      ]
+    },
+    "risk": {
+      "enum": [
+        "read_only",
+        "controlled_write",
+        "release"
+      ]
+    },
+    "handler": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$",
+      "maxLength": 128
+    },
+    "trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "interval"
+            },
+            "seconds": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 2678400
+            }
+          },
+          "required": [
+            "type",
+            "seconds"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "calendar"
+            },
+            "timezone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "localTime": {
+              "type": "string",
+              "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$",
+              "maxLength": 5
+            },
+            "daysOfWeek": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "uniqueItems": true,
+              "maxItems": 7,
+              "minItems": 1
+            },
+            "gapPolicy": {
+              "enum": [
+                "skip",
+                "next_valid"
+              ]
+            },
+            "foldPolicy": {
+              "enum": [
+                "first",
+                "second"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "timezone",
+            "localTime",
+            "daysOfWeek",
+            "gapPolicy",
+            "foldPolicy"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "event"
+            },
+            "topic": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$",
+              "maxLength": 128
+            },
+            "eventKind": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$",
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "type",
+            "topic",
+            "eventKind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "dependency"
+            },
+            "scheduleId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$",
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "type",
+            "scheduleId"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "manual"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$",
+        "maxLength": 128
+      },
+      "uniqueItems": true,
+      "maxItems": 32,
+      "minItems": 1
+    },
+    "dependsOn": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$",
+        "maxLength": 128
+      },
+      "uniqueItems": true,
+      "maxItems": 64
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "const": "native"
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "leaseSecondsMax": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "maxConcurrent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cpuMillis": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64000
+            },
+            "memoryMiB": {
+              "type": "integer",
+              "minimum": 32,
+              "maximum": 131072
+            },
+            "diskMiB": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 1048576
+            },
+            "outputKiB": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65536
+            },
+            "networkPolicy": {
+              "enum": [
+                "deny_by_default",
+                "allowlisted"
+              ]
+            }
+          },
+          "required": [
+            "cpuMillis",
+            "memoryMiB",
+            "diskMiB",
+            "outputKiB",
+            "networkPolicy"
+          ]
+        }
+      },
+      "required": [
+        "provider",
+        "timeoutSeconds",
+        "leaseSecondsMax",
+        "maxConcurrent",
+        "resources"
+      ]
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "missedRuns": {
+          "enum": [
+            "skip",
+            "coalesce",
+            "bounded_catch_up"
+          ]
+        },
+        "maxCatchUp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "missedRuns",
+        "maxCatchUp",
+        "maxAttempts"
+      ]
+    },
+    "receiptRequired": {
+      "const": true
+    },
+    "acceptanceIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^A[0-9]{2}$",
+        "maxLength": 3
+      },
+      "uniqueItems": true,
+      "maxItems": 25,
+      "minItems": 1
+    }
+  },
+  "required": [
+    "id",
+    "label",
+    "schema",
+    "revision",
+    "enabled",
+    "ownerModule",
+    "scope",
+    "risk",
+    "handler",
+    "trigger",
+    "capabilities",
+    "dependsOn",
+    "execution",
+    "recovery",
+    "receiptRequired",
+    "acceptanceIds"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "risk": {
+            "enum": [
+              "controlled_write",
+              "release"
+            ]
+          }
+        },
+        "required": [
+          "risk"
+        ]
+      },
+      "then": {
+        "properties": {
+          "execution": {
+            "properties": {
+              "maxConcurrent": {
+                "const": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "recovery": {
+            "properties": {
+              "missedRuns": {
+                "const": "skip"
+              }
+            },
+            "required": [
+              "missedRuns"
+            ]
+          }
+        },
+        "required": [
+          "recovery"
+        ]
+      },
+      "then": {
+        "properties": {
+          "recovery": {
+            "properties": {
+              "maxCatchUp": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "recovery": {
+            "properties": {
+              "missedRuns": {
+                "const": "coalesce"
+              }
+            },
+            "required": [
+              "missedRuns"
+            ]
+          }
+        },
+        "required": [
+          "recovery"
+        ]
+      },
+      "then": {
+        "properties": {
+          "recovery": {
+            "properties": {
+              "maxCatchUp": {
+                "const": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "recovery": {
+            "properties": {
+              "missedRuns": {
+                "const": "bounded_catch_up"
+              }
+            },
+            "required": [
+              "missedRuns"
+            ]
+          }
+        },
+        "required": [
+          "recovery"
+        ]
+      },
+      "then": {
+        "properties": {
+          "recovery": {
+            "properties": {
+              "maxCatchUp": {
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
