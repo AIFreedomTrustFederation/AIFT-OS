@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -326,10 +327,27 @@ func ValidatePeerPerspective(
 		return errors.New("PEER_MISSING_NONCE")
 	}
 	nowMs := now.UnixMilli()
+	// Timestamps are Unix milliseconds and must be positive. Rejecting
+	// non-positive values also keeps the freshness arithmetic below free of
+	// int64 overflow for crafted inputs such as math.MinInt64.
+	if p.IssuedAtUnixMs <= 0 || p.ExpiresAtUnixMs <= 0 {
+		return errors.New("PEER_CONTRIBUTION_INVALID_TIME")
+	}
+	if p.ExpiresAtUnixMs <= p.IssuedAtUnixMs {
+		return errors.New("PEER_CONTRIBUTION_INVALID_TIME")
+	}
 	if p.IssuedAtUnixMs > nowMs {
 		return errors.New("PEER_CONTRIBUTION_FUTURE")
 	}
-	if nowMs >= p.ExpiresAtUnixMs || (nowMs-p.IssuedAtUnixMs) > MaxPeerFreshnessWindow.Milliseconds() {
+	if nowMs >= p.ExpiresAtUnixMs {
+		return errors.New("PEER_CONTRIBUTION_STALE")
+	}
+	// Freshness: stale when nowMs - issuedAtMs > window. Compare against
+	// issuedAtMs directly so no subtraction of untrusted input can overflow.
+	// The window subtraction is guarded against underflow for clocks before
+	// the Unix epoch plus the window.
+	windowMs := MaxPeerFreshnessWindow.Milliseconds()
+	if nowMs < math.MinInt64+windowMs || p.IssuedAtUnixMs < nowMs-windowMs {
 		return errors.New("PEER_CONTRIBUTION_STALE")
 	}
 	return nil
