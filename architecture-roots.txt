@@ -3,6 +3,7 @@
 # status is active when the package is currently wired to a proven runtime path.
 # status is planned when the package exists for a documented OS surface that is not active yet.
 ai|planned|AI provider execution is not wired into the active CLI.
+aloha|planned|ALOHA-001.1 proposed reusable reasoning contracts (standalone until wired into cmd/aift)
 builder|planned|Federated build orchestration exists but is not an active command.
 cli|planned|Legacy registry generator package is not the active cmd/aift dispatcher.
 daemon|planned|Daemon runtime exists but is not launched by the active CLI.
