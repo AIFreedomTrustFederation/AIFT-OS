@@ -62,6 +62,7 @@ registry/*.json
 !registry/acceptance-baseline.json
 registry/*.rdf
 reports/
+!reports/historical-package-manifest-inventory.json
 reports/*.md
 reports/*.txt
 testem.log

@@ -1,0 +1,41 @@
+name: HFS17 dependency census
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hfs17-dependency-census-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: HFS17 snapshot and SBOM checks
+        run: |
+          python3 -B tools/hfs17_dependency_census.py check \
+            --repo . \
+            --sbom security/hfs17/aift-os.cyclonedx.json \
+            --advisories security/hfs17/aift-os-dependency-census.json
+
+      - name: HFS17 census unit tests
+        run: python3 -B -m unittest discover -s tests/hfs17 -p 'test_*.py' -v
+
+      - name: Dashboard reproducibility
+        run: |
+          python3 -B tools/hfs17_dependency_census.py dashboard \
+            --census security/hfs17/aift-os-dependency-census.json \
+            --sbom security/hfs17/aift-os.cyclonedx.json \
+            --out "$RUNNER_TEMP/index.html"
+          diff -u security/hfs17/index.html "$RUNNER_TEMP/index.html"
