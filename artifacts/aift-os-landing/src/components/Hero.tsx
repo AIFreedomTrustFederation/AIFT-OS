@@ -136,8 +136,29 @@ function LivingVolume() {
         float u=atan(p.y,p.x),v=atan(q.y,q.x+1e-8);
         float wave=.5+.5*(.6*r*cos(v+2.*u-time)+.4*r*r*cos(2.*v+3.*u-time));
         float bands=pow(.5+.5*cos(35.*r),12.);
-        float winding=pow(.5+.5*cos(3.*v+5.*u-time),24.)*s(r);
-        float lattice=pow(.5+.5*cos(12.*u+6.*v),24.)*s(r);
+        float winding=pow(.5+.5*cos(3.*v+5.*u-time),24.)*s(r)*r*r*r;
+        // ALSS-004: exact planar constructions swept through toroidal coordinates.
+        // Local cross-section coordinates; all curves sample the same spectral field.
+        vec2 local=q/.36;
+        float flower=10.;
+        for(int j=-2;j<=2;j++)for(int k=-2;k<=2;k++){
+          if(abs(j+k)>2)continue;
+          vec2 center=.28*vec2(float(j)+.5*float(k),.866025403784*float(k));
+          flower=min(flower,abs(length(local-center)-.28));
+        }
+        float rose=abs(r-.78*abs(cos(6.*v)))*s(r*20.)+(1.-s(r*20.));
+        float lattice=max(exp(-flower*flower/ .00032),exp(-rose*rose/.00032));
+        // Two regular tetrahedra, represented by their edge distances in model space.
+        float tetra=10.;
+        for(int signIndex=0;signIndex<2;signIndex++){
+          float sg=signIndex==0?1.:-1.;
+          vec3 vertices[4]=vec3[4](vec3(1.,1.,1.),vec3(1.,-1.,-1.),vec3(-1.,1.,-1.),vec3(-1.,-1.,1.));
+          for(int j=0;j<4;j++)for(int k=j+1;k<4;k++){
+            vec3 a=sg*.48*vertices[j],b=sg*.48*vertices[k],d=b-a;
+            tetra=min(tetra,length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.)));
+          }
+        }
+        lattice=max(lattice,exp(-tetra*tetra/.00012));
         float w=1.-(1.-exp(-r*r/.018))*(1.-s(pow(r,8.)));
         w*=s((h+1.)*4.);
         vec3 c=mix(palette(h),vec3(1.),w);
@@ -165,7 +186,7 @@ function LivingVolume() {
     gl.useProgram(program);
     const vao=gl.createVertexArray();gl.bindVertexArray(vao);
     const size=gl.getUniformLocation(program,"size"),time=gl.getUniformLocation(program,"time"),angle=gl.getUniformLocation(program,"angle");
-    let frame=0, ax=.85,ay=0,drag=false,lastX=0,lastY=0,visible=true;
+    let frame=0, lastDraw=-Infinity, ax=.85,ay=0,drag=false,lastX=0,lastY=0,visible=true;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     const down=(e:PointerEvent)=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);};
     const move=(e:PointerEvent)=>{if(drag){ay+=(e.clientX-lastX)*.01;ax+=(e.clientY-lastY)*.01;lastX=e.clientX;lastY=e.clientY;}};
@@ -173,7 +194,8 @@ function LivingVolume() {
     const observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??false;});
     observer.observe(canvas);
     const draw=(t:number)=>{
-      if(visible&&!document.hidden){
+      if(visible&&!document.hidden&&t-lastDraw>=33){
+        lastDraw=t;
         const n=Math.max(1,Math.min(480,Math.round(canvas.clientWidth||320)));
         if(canvas.width!==n||canvas.height!==n){canvas.width=n;canvas.height=n;}
         gl.viewport(0,0,n,n);gl.uniform2f(size,n,n);gl.uniform1f(time,reduced.matches?0:t*.0004);gl.uniform2f(angle,ax,ay);gl.drawArrays(gl.TRIANGLES,0,3);
