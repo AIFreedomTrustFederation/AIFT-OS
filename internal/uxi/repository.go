@@ -88,6 +88,7 @@ func inspectRepository(path string) (Repository, error) {
 		repo.Evidence = append(repo.Evidence, newEvidence("error", capabilityPath, "Capability manifest could not be decoded", err.Error(), "failed", now))
 		return repo, nil
 	}
+	capabilities = appendNativeModuleCapabilities(path, capabilities)
 	if len(capabilities) > 0 {
 		repo.Capabilities = capabilities
 		repo.Status = aggregateCapabilityStatus(capabilities)
@@ -146,3 +147,41 @@ func classifyRepositoryRole(name string) string {
 func exists(path string) bool { _, err := os.Stat(path); return err == nil }
 func isDir(path string) bool  { info, err := os.Stat(path); return err == nil && info.IsDir() }
 func isFile(path string) bool { info, err := os.Stat(path); return err == nil && !info.IsDir() }
+
+// appendNativeModuleCapabilities projects explicitly declared native modules
+// without promoting manifest declarations to verified operational readiness.
+func appendNativeModuleCapabilities(root string, capabilities []Capability) []Capability {
+	paths, err := filepath.Glob(filepath.Join(root, "manifests", "*.module.json"))
+	if err != nil {
+		return capabilities
+	}
+	seen := make(map[string]bool)
+	for _, capability := range capabilities {
+		if capability.ModuleID != "" {
+			seen[capability.ModuleID] = true
+		}
+	}
+	for _, path := range paths {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		var manifest struct {
+			ID string `json:"id"`
+			Repo string `json:"repo"`
+			Name string `json:"name"`
+			Kind string `json:"kind"`
+		}
+		if json.Unmarshal(data, &manifest) != nil || manifest.Kind != "native-module" ||
+			manifest.Repo != filepath.Base(root) || manifest.ID == "" ||
+			manifest.Name == "" || filepath.Base(path) != manifest.ID+".module.json" || seen[manifest.ID] {
+			continue
+		}
+		seen[manifest.ID] = true
+		capabilities = append(capabilities, Capability{
+			ModuleID: manifest.ID, Name: manifest.Name, Status: "detected",
+			Description: "Native module declared by local manifest", Evidence: path,
+		})
+	}
+	return capabilities
+}
