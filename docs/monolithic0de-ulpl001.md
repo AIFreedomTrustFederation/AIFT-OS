@@ -31,6 +31,11 @@ prompt.
 - Stale-holder rejection: wrong holder, stale fencing, released/expired leases,
   superseded scopes and expired-at-boundary mutations are all denied.
 - Fail-closed corrupt store: a corrupt or truncated state fails closed on open.
+- Fail-closed missing state: if `state.json` is gone while the temporal anchor or
+  witness shows earlier history, open fails with `ErrStateMissing` instead of
+  starting a new genesis state (which would erase the audit log and restart scope
+  fencing). Restore the state from backup, or remove state, anchor and witness
+  together to start a new store deliberately.
 - Append-only, hash-chained audit of every ownership transition (acquire,
   renew, release, expire, recover); tampering is detected by verification.
   Verification also requires the chain to start at the genesis value and the
