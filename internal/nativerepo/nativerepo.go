@@ -184,6 +184,12 @@ func Prepare(r *Registry, repoID, base, candidateBranch string, files map[string
 	if base == "" || candidateBranch == "" {
 		return nil, fmt.Errorf("%w: base and candidate branch are required", ErrInvalidCandidate)
 	}
+	if err := validObjectID("base", base); err != nil {
+		return nil, err
+	}
+	if err := validBranch(candidateBranch); err != nil {
+		return nil, err
+	}
 	if message == "" || len(message) > maxMessage {
 		return nil, fmt.Errorf("%w: message must be 1..%d characters", ErrInvalidCandidate, maxMessage)
 	}
@@ -320,6 +326,15 @@ func Execute(r *Registry, repoID, remote, branch, expectedBase, commit string) (
 	if branch == "" || expectedBase == "" || commit == "" {
 		return nil, fmt.Errorf("%w: branch, base and candidate commit are required", ErrInvalidCandidate)
 	}
+	if err := validBranch(branch); err != nil {
+		return nil, err
+	}
+	if err := validObjectID("base", expectedBase); err != nil {
+		return nil, err
+	}
+	if err := validObjectID("candidate commit", commit); err != nil {
+		return nil, err
+	}
 	if remote == "" {
 		remote = repo.Remote
 	}
@@ -361,13 +376,19 @@ func ReadbackRemote(r *Registry, repoID, remote, branch, expected string) (*Read
 	if err != nil {
 		return nil, err
 	}
+	if err := validBranch(branch); err != nil {
+		return nil, err
+	}
+	if err := validObjectID("expected commit", expected); err != nil {
+		return nil, err
+	}
 	if remote == "" {
 		remote = repo.Remote
 	}
 	if !samePath(remote, repo.Remote) {
 		return nil, fmt.Errorf("%w: %s (only the registered remote is accepted)", ErrUnsupportedRemote, remote)
 	}
-	commit, err := git(remote, "rev-parse", "refs/heads/"+branch)
+	commit, err := git(remote, "rev-parse", "--verify", "--end-of-options", "refs/heads/"+branch+"^{commit}")
 	if err != nil {
 		return nil, err
 	}
