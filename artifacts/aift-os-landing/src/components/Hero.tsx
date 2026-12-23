@@ -96,6 +96,99 @@ function ToroidalCanvas() {
     className="w-full max-w-[700px] mx-auto opacity-90" style={{ maxHeight: "70vh", objectFit:"contain" }} />;
 }
 
+
+ // ALSS-003: bounded native GPU volume study; symbolic, not a physical simulation.
+function LivingVolume() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: false });
+    if (!gl) return;
+    const vertex = `#version 300 es
+    void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`;
+    const fragment = `#version 300 es
+    precision highp float;
+    uniform vec2 size;
+    uniform float time;
+    uniform vec2 angle;
+    out vec4 outColor;
+    float s(float x){x=clamp(x,0.,1.);return x*x*x*(10.+x*(-15.+6.*x));}
+    vec3 palette(float h){
+      vec3 c=vec3(0.);
+      if(h<-.5)c=mix(vec3(0.),vec3(.319,.011,.011),s((h+1.)*2.));
+      else if(h<0.)c=mix(vec3(.319,.011,.011),vec3(.0012,.188,.095),s((h+.5)*2.));
+      else if(h<.5)c=mix(vec3(.0012,.188,.095),vec3(.012,.076,.687),s(h*2.));
+      else c=mix(vec3(.012,.076,.687),vec3(1.),s((h-.5)*2.));
+      return c;
+    }
+    mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+    void main(){
+      vec2 uv=(gl_FragCoord.xy-.5*size)/min(size.x,size.y)*2.3;
+      vec3 accum=vec3(0.);float alpha=0.;
+      for(int i=0;i<96;i++){
+        vec3 p=vec3(uv,1.15-float(i)*2.3/95.);
+        p.yz=rot(angle.x)*p.yz;p.xz=rot(angle.y)*p.xz;
+        vec2 q=vec2(length(p.xy)-.60,p.z);
+        float r=length(q)/.36;
+        if(r>1.)continue;
+        float h=clamp(p.z/.36,-1.,1.);
+        float u=atan(p.y,p.x),v=atan(q.y,q.x+1e-8);
+        float wave=.5+.5*(.6*r*cos(v+2.*u-time)+.4*r*r*cos(2.*v+3.*u-time));
+        float bands=pow(.5+.5*cos(35.*r),12.);
+        float winding=pow(.5+.5*cos(3.*v+5.*u-time),24.)*s(r);
+        float lattice=pow(.5+.5*cos(12.*u+6.*v),24.)*s(r);
+        float w=1.-(1.-exp(-r*r/.018))*(1.-s(pow(r,8.)));
+        w*=s((h+1.)*4.);
+        vec3 c=mix(palette(h),vec3(1.),w);
+        c=mix(c,vec3(1.),.22*wave*winding*s((h+1.)*4.));
+        float density=(.012+.045*bands+.06*winding+.025*lattice)*s((1.-r)*30.);
+        accum+=(1.-alpha)*density*c;alpha+=(1.-alpha)*density;
+      }
+      vec3 c=accum/max(alpha,1e-6);
+      c=mix(12.92*c,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(vec3(.0031308),c));
+      outColor=vec4(clamp(c,0.,1.),alpha);
+    }`;
+    const compile = (type: number, source: string) => {
+      const shader = gl.createShader(type);
+      if (!shader) return null;
+      gl.shaderSource(shader, source); gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) { gl.deleteShader(shader); return null; }
+      return shader;
+    };
+    const vs=compile(gl.VERTEX_SHADER,vertex),fs=compile(gl.FRAGMENT_SHADER,fragment);
+    const program=gl.createProgram();
+    if (!vs || !fs || !program) { if(vs)gl.deleteShader(vs);if(fs)gl.deleteShader(fs);if(program)gl.deleteProgram(program);return; }
+    gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+    gl.deleteShader(vs);gl.deleteShader(fs);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return;}
+    gl.useProgram(program);
+    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+    const size=gl.getUniformLocation(program,"size"),time=gl.getUniformLocation(program,"time"),angle=gl.getUniformLocation(program,"angle");
+    let frame=0, ax=.85,ay=0,drag=false,lastX=0,lastY=0,visible=true;
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const down=(e:PointerEvent)=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);};
+    const move=(e:PointerEvent)=>{if(drag){ay+=(e.clientX-lastX)*.01;ax+=(e.clientY-lastY)*.01;lastX=e.clientX;lastY=e.clientY;}};
+    const up=()=>{drag=false;};
+    const observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??false;});
+    observer.observe(canvas);
+    const draw=(t:number)=>{
+      if(visible&&!document.hidden){
+        const n=Math.max(1,Math.min(480,Math.round(canvas.clientWidth||320)));
+        if(canvas.width!==n||canvas.height!==n){canvas.width=n;canvas.height=n;}
+        gl.viewport(0,0,n,n);gl.uniform2f(size,n,n);gl.uniform1f(time,reduced.matches?0:t*.0004);gl.uniform2f(angle,ax,ay);gl.drawArrays(gl.TRIANGLES,0,3);
+        canvas.style.visibility="visible";
+      }
+      frame=requestAnimationFrame(draw);
+    };
+    const lost=(e:Event)=>{e.preventDefault();cancelAnimationFrame(frame);canvas.style.visibility="hidden";};
+    canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",up);canvas.addEventListener("webglcontextlost",lost);
+    frame=requestAnimationFrame(draw);
+    return ()=>{cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",up);canvas.removeEventListener("pointercancel",up);canvas.removeEventListener("webglcontextlost",lost);gl.deleteVertexArray(vao);gl.deleteProgram(program);};
+  },[]);
+  return <div className="relative w-full max-w-[700px] mx-auto"><ToroidalCanvas/><canvas ref={ref} width={320} height={320} className="absolute inset-0 w-full h-full" style={{visibility:"hidden",background:"#000000",touchAction:"none"}} role="img" aria-label="Interactive symbolic volumetric torus with nested radial bands and Fibonacci harmonic windings. Drag to rotate."/></div>;
+}
+
 export function Hero() {
   return (
     <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden px-6 pt-12 pb-24">
@@ -155,7 +248,7 @@ export function Hero() {
           transition={{ duration: 2, ease: "easeOut", delay: 0.4 }}
           className="w-full relative"
         >
-          <ToroidalCanvas />
+          <LivingVolume />
 
           {/* Left annotation */}
           <div className="hidden lg:block absolute left-0 top-1/4 w-52 text-right">
