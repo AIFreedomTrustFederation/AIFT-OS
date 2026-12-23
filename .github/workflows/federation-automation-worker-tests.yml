@@ -12,6 +12,7 @@ on:
       - 'tests/test_fixture_lifecycle.py'
       - 'tests/test_remote_worker.py'
       - 'tests/test_remote_transport.py'
+      - 'tests/test_peer_records.py'
       - 'tests/authorization_support.py'
       - 'tests/test_federation_automation_authorization.py'
       - 'tests/test_federation_automation_authorization_controls.py'
@@ -40,6 +41,7 @@ on:
       - 'tests/test_fixture_lifecycle.py'
       - 'tests/test_remote_worker.py'
       - 'tests/test_remote_transport.py'
+      - 'tests/test_peer_records.py'
       - 'tests/authorization_support.py'
       - 'tests/test_federation_automation_authorization.py'
       - 'tests/test_federation_automation_authorization_controls.py'
@@ -100,6 +102,7 @@ jobs:
       - run: python -B -m unittest discover -s tests -p test_federation_automation_supervisor.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_v101.py -v
       - run: python -B -m unittest discover -s tests -p test_remote_transport.py -v
+      - run: python -B -m unittest discover -s tests -p test_peer_records.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_authorization.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_authorization_controls.py -v
       - run: python -B -m unittest discover -s tests -p test_federation_automation_platform.py -v
