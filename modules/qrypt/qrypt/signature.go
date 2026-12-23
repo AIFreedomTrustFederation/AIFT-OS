@@ -3,6 +3,9 @@ package qrypt
 import (
 	"bytes"
 	"context"
+ "crypto/mldsa"
+ "crypto/x509"
+ "encoding/pem"
 	"encoding/json"
 	"errors"
 	"os"
@@ -103,6 +106,26 @@ func checkKeySuite(
 	return checkPublicKeyOID(der, suite)
 }
 
+
+// nativeMLDSAKey loads the existing PEM key format without invoking a subprocess.
+func nativeMLDSAKey(path string, public bool) (any, error) {
+ data, err := os.ReadFile(path)
+ if err != nil { return nil, err }
+ defer clear(data)
+ block, rest := pem.Decode(data)
+ if block == nil || len(bytes.TrimSpace(rest)) != 0 { return nil, errors.New("invalid PEM key") }
+ defer clear(block.Bytes)
+ if public {
+  if block.Type != "PUBLIC KEY" { return nil, errors.New("invalid public key type") }
+  return x509.ParsePKIXPublicKey(block.Bytes)
+ }
+ if block.Type != "PRIVATE KEY" { return nil, errors.New("invalid private key type") }
+ return x509.ParsePKCS8PrivateKey(block.Bytes)
+}
+func nativeMLDSASuite(suite string) bool {
+ return suite == "ML-DSA-65" || suite == "ML-DSA-87"
+}
+
 func Sign(
 	privateKey, suite, domain string,
 	message []byte,
@@ -115,6 +138,15 @@ func Sign(
 		return Signature{}, err
 	}
 
+ if nativeMLDSASuite(suite) {
+  key, err := nativeMLDSAKey(privateKey, false)
+  if err != nil { return Signature{}, err }
+  sk, ok := key.(*mldsa.PrivateKey)
+  if !ok || sk.PublicKey().Parameters().String() != suite { return Signature{}, errors.New("key suite mismatch") }
+  value, err := sk.Sign(nil, payload, nil)
+  if err != nil { return Signature{}, err }
+  return Signature{Version: 1, Suite: suite, Context: domain, Value: value}, nil
+ }
 	if err := checkKeySuite(
 		privateKey, suite, false,
 	); err != nil {
@@ -174,6 +206,15 @@ func Verify(
 		return errors.New("signature policy mismatch")
 	}
 
+ if nativeMLDSASuite(expectedSuite) {
+  payload, err := signaturePayload(expectedSuite, expectedContext, message)
+  if err != nil { return err }
+  key, err := nativeMLDSAKey(publicKey, true)
+  if err != nil { return err }
+  pk, ok := key.(*mldsa.PublicKey)
+  if !ok || pk.Parameters().String() != expectedSuite { return errors.New("key suite mismatch") }
+  return mldsa.Verify(pk, payload, signature.Value, nil)
+ }
 	if err := checkKeySuite(
 		publicKey, expectedSuite, true,
 	); err != nil {
