@@ -84,6 +84,66 @@ All requirements remain open until independently verified. An implementation cha
 - [ ] M49 Legitimate execution success measurement
 - [ ] M50 Versioned compatible interfaces
 
+## Recovered original fifty-item architectural census
+
+Founder-authorized Dec 23 foundational architecture audit (V25.7e.5 authorization-source diagnostics and acceptance fixture evidence; exact private locators retained in restricted evidence). These are the original issue titles keyed to the same M01–M50 acceptance register above, not a second register or a claim that all are demonstrated defects. The original audit required full source census, call graph and performance measurements before claiming exhaustive coverage.
+
+| ID | Original audit finding or design risk |
+| --- | --- |
+| M01 | Authorization coupled too closely to execution |
+| M02 | Fixed 600-second lease duration |
+| M03 | Renewal prohibited before 300 seconds |
+| M04 | Renewal dependent on active execution |
+| M05 | Delegation changes can invalidate active leases |
+| M06 | Authorization errors lack automatic recovery |
+| M07 | Exact revision binding can interrupt evolving work |
+| M08 | Potentially excessive repository-wide fencing |
+| M09 | Parent lease dependencies can interrupt child workloads |
+| M10 | Potential dependence on manual enrollment |
+| M11 | Shared store critical sections |
+| M12 | External operations performed inside store mutation sections |
+| M13 | Repeated issuer loading |
+| M14 | Repeated authorization evaluation |
+| M15 | Potentially broad expiration scanning |
+| M16 | Potential whole-state persistence overhead |
+| M17 | Unnecessary serialization of independent operations |
+| M18 | Insufficiently differentiated execution priorities |
+| M19 | Potentially unbounded audit and transaction growth |
+| M20 | Potential excessive disk synchronization |
+| M21 | Raw JSON string equality |
+| M22 | Transaction identity coupled to lease identity |
+| M23 | Replay can be rejected before existing transaction resolution |
+| M24 | Git intent lacks complete execution integration |
+| M25 | Generic recovery excludes Git intents |
+| M26 | Recovery receipt issuance depends on issuer availability |
+| M27 | Inconsistent idempotency conflict errors |
+| M28 | External file CAS may not protect against independent writers |
+| M29 | Directory synchronization errors are ignored |
+| M30 | Potential indefinite unknown transaction states |
+| M31 | Potential single authoritative store |
+| M32 | Potential single signing authority |
+| M33 | Global restriction state |
+| M34 | Potential dependence on continuous connectivity |
+| M35 | Clock anomalies potentially interrupt unrelated workloads |
+| M36 | Insufficient partition recovery |
+| M37 | Potential centralized policy distribution |
+| M38 | Potential centralized evidence dependency |
+| M39 | Potential dependency on GitHub availability |
+| M40 | Potential coupling to individual hosting providers |
+| M41 | Security tests influencing ordinary development policy |
+| M42 | Artificial fixture state manipulation |
+| M43 | Negative tests without positive controls |
+| M44 | Excessive manual acceptance cycles |
+| M45 | Insufficient throughput testing |
+| M46 | Insufficient availability testing |
+| M47 | Potential absence of automatic remediation |
+| M48 | Insufficient false-rejection measurement |
+| M49 | Security success measured primarily through denial |
+| M50 | Potential lack of compatibility guarantees |
+
+Evidence boundary: the historical audit directly identified renewal and delegation constraints (M02–05; security controls, not bugs per se), external work inside store mutation (M11–12; contention risk, not measured throughput), raw JSON and lease identity equality (M21–22), exclusion of Git from generic reconciliation (M25) and ignored directory synchronization errors (M29). Fixture failure and positive-fixture correction (M42–43) were historical evidence only. M31–40 were explicitly architectural risks needing repository-wide verification. Other items remain audit hypotheses/design limitations pending targeted source and measurement. Current main readback independently confirms 600s cumulative ceiling, renewal after 300s with executing, exclusive lock and lease-bearing repository paths; no other historical item is declared closed from this census.
+
+
 ## Implementation constraints
 
 - Extend the existing Monolithic0de implementation.
