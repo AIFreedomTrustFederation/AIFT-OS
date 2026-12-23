@@ -1,6 +1,7 @@
 package qrypt
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -125,6 +126,55 @@ func TestPQCSignatures(t *testing.T) {
 			}
 
 			t.Log("PASS: Modified signature rejected")
+		})
+	}
+}
+
+// TestMLDSASeedOnlyInterop exercises explicit legacy export without changing
+ // the original private key or removing the existing combined-format tests.
+func TestMLDSASeedOnlyInterop(t *testing.T) {
+	for _, suite := range []string{"ML-DSA-65", "ML-DSA-87"} {
+		t.Run(suite, func(t *testing.T) {
+			legacy, public := testKeys(t, suite)
+			dir := t.TempDir()
+			seed := filepath.Join(dir, "seed.pem")
+			if err := openssl("pkey", "-in", legacy, "-provparam", "ml-dsa.output_formats=seed-only", "-out", seed); err != nil {
+				t.Fatal(err)
+			}
+			message := []byte("Qrypt identity preservation")
+			domain := "aift.qrypt.interop.v1"
+			payload, err := signaturePayload(suite, domain, message)
+			if err != nil {
+				t.Fatal(err)
+			}
+			input := filepath.Join(dir, "payload")
+			output := filepath.Join(dir, "signature")
+			if err := os.WriteFile(input, payload, 0600); err != nil {
+				t.Fatal(err)
+			}
+			sig, err := Sign(seed, suite, domain, message)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := Verify(public, suite, domain, message, sig); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(output, sig.Value, 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := openssl("pkeyutl", "-verify", "-rawin", "-pubin", "-inkey", public, "-in", input, "-sigfile", output); err != nil {
+				t.Fatal(err)
+			}
+			if err := openssl("pkeyutl", "-sign", "-rawin", "-inkey", legacy, "-in", input, "-out", output); err != nil {
+				t.Fatal(err)
+			}
+			sig.Value, err = os.ReadFile(output)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := Verify(public, suite, domain, message, sig); err != nil {
+				t.Fatal(err)
+			}
 		})
 	}
 }
