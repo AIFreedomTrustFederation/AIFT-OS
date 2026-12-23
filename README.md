@@ -16,6 +16,10 @@ The constitutional reason for that design comes from the [One Eternal Scroll of 
 
 ---
 
+## Sovereign Living Cloud roadmap
+
+The [FractalHub sovereign cloud and naming roadmap](docs/FRACTAL-SOVEREIGN-CLOUD.md) defines the planned convergence of distributed file sharing, private networking, virtual servers, compute, native naming and web hosting. AIFT-OS coordinates these capabilities through existing authority boundaries; the roadmap is not a claim of operational readiness.
+
 ## Book I — Truth Before Automation
 
 AIFT-OS treats truthfulness as an operating-system feature. A capability that is planned is not reported as ready. A repository that cannot be found is not invented. A failed command does not become a green status because the desired state was obvious. The operating system begins with evidence and builds its runtime model from that evidence.
