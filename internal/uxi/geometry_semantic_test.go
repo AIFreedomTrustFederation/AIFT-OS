@@ -32,3 +32,20 @@ func TestSemanticMotifPreservesRoleGeometry(t *testing.T) {
 		t.Fatalf("schema changed: %s", world.Schema)
 	}
 }
+
+func TestModuleSemanticGeometry(t *testing.T) {
+	nodes := capabilityGeometry([]Capability{
+		{Name: "Authorization", ModuleID: "monolithic0de", Status: "detected"},
+		{Name: "Monolithic0de", Status: "detected"},
+		{Name: "Unknown", ModuleID: "unknown", Status: "blocked"},
+	})
+	if len(nodes) != 3 {
+		t.Fatalf("expected three capabilities, got %d", len(nodes))
+	}
+	if nodes[0].ModuleID != "monolithic0de" || nodes[0].SemanticMotif != "nested-authorization-gates" || nodes[0].Status != "detected" {
+		t.Fatalf("unexpected explicit module geometry: %+v", nodes[0])
+	}
+	if nodes[1].SemanticMotif != "" || nodes[2].SemanticMotif != "" || nodes[2].Status != "blocked" {
+		t.Fatal("unknown or display-only identities must not acquire semantic motifs or change status")
+	}
+}
