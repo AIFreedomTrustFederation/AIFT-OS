@@ -767,10 +767,16 @@ func (s *Store) Renew(req RenewRequest) (*Lease, error) {
 		s.expireLocked(st, now)
 		if req.RequestID != "" {
 			if r, ok := st.Requests[req.RequestID]; ok {
-				if r.Action == "renew" && r.LeaseID == req.LeaseID {
+				if r.Action == "renew" && r.LeaseID == req.LeaseID && r.Holder == req.Holder {
 					lease, ok := st.Leases[req.LeaseID]
 					if !ok {
 						return ErrCorrupt
+					}
+					// A replay returns the stored result only to the holder that
+					// made the request, and a ULP-002 result only through the
+					// authenticated interface (which then signs a receipt).
+					if (lease.DelegationID != "") != (req.v2 != nil) {
+						return ErrConflict
 					}
 					out = lease
 					return nil
@@ -861,10 +867,16 @@ func (s *Store) Release(req ReleaseRequest) (*Lease, error) {
 		s.expireLocked(st, now)
 		if req.RequestID != "" {
 			if r, ok := st.Requests[req.RequestID]; ok {
-				if r.Action == "release" && r.LeaseID == req.LeaseID {
+				if r.Action == "release" && r.LeaseID == req.LeaseID && r.Holder == req.Holder {
 					lease, ok := st.Leases[req.LeaseID]
 					if !ok {
 						return ErrCorrupt
+					}
+					// A replay returns the stored result only to the holder that
+					// made the request, and a ULP-002 result only through the
+					// authenticated interface (which then signs a receipt).
+					if (lease.DelegationID != "") != (req.v2 != nil) {
+						return ErrConflict
 					}
 					out = lease
 					return nil
