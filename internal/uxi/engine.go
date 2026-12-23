@@ -70,7 +70,16 @@ func (e *Engine) HandleMessageForJob(ctx context.Context, sessionID, content, jo
 	var evidence []Evidence
 	metadata := map[string]any{"mode": "local-inference"}
 
-	if target, ok := inspectCommand(content); ok {
+	if query, ok := recallCommand(content); ok {
+		result := recallSession(session.Turns, query)
+		answer = result.answer()
+		metadata["mode"] = "deterministic-memory-recall"
+		metadata["memory_contract"] = "aift.memory.fibonacci.v1"
+		metadata["memory_scanned_turns"] = result.scanned
+		metadata["memory_omitted_turns"] = result.omitted
+		metadata["memory_limited_turns"] = result.limited
+		metadata["memory_source_turn_ids"] = result.sourceIDs()
+	} else if target, ok := inspectCommand(content); ok {
 		answer, evidence = inspectAnswer(target, repos)
 		metadata["mode"] = "deterministic-inspection"
 	} else if forgeCommand(content) {
