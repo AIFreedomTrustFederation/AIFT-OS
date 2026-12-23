@@ -33,6 +33,11 @@ prompt.
 - Fail-closed corrupt store: a corrupt or truncated state fails closed on open.
 - Append-only, hash-chained audit of every ownership transition (acquire,
   renew, release, expire, recover); tampering is detected by verification.
+  Verification also requires the chain to start at the genesis value and the
+  state's chain tip and sequence counter to match the newest entry, so entries
+  removed from either end of the log are reported. The chain is unkeyed, so a
+  consistent rewrite of the whole log and state is outside what verification
+  alone can detect.
 - Read-only status/inspect/audit do not require a lease.
 - Durable state with atomic writes (temp + fsync + rename + directory fsync) and
   a cross-process lock with stale takeover for hard-killed workers.
