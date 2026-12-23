@@ -324,8 +324,14 @@ func OpenWithOptions(dir string, now func() time.Time, opts OpenOptions) (*Store
 	return s, nil
 }
 
-func newState() *State {
+// auditGenesis is the chain value before the first audit entry. Every audit
+// log starts from it; the log is append-only and never compacted.
+func auditGenesis() string {
 	sum := sha256.Sum256([]byte("aift-monolithic0de-genesis"))
+	return hex.EncodeToString(sum[:])
+}
+
+func newState() *State {
 	return &State{
 		Version:      StateVersion,
 		Leases:       map[string]*Lease{},
@@ -333,7 +339,7 @@ func newState() *State {
 		Requests:     map[string]*Request{},
 		Audit:        []AuditEntry{},
 		Seq:          0,
-		Chain:        hex.EncodeToString(sum[:]),
+		Chain:        auditGenesis(),
 	}
 }
 
@@ -1103,22 +1109,37 @@ func (s *Store) Audit(limit int) ([]AuditEntry, error) {
 	return append([]AuditEntry(nil), st.Audit...), nil
 }
 
-// VerifyAudit checks the append-only hash chain and sequence continuity.
+// VerifyAudit checks the append-only hash chain: it must start at the genesis
+// value, every entry must link to the one before it with continuous sequence
+// numbers and a matching hash, and the state's recorded chain tip and sequence
+// counter must point at the newest entry. Without the last two checks a log
+// with entries removed from either end could still verify.
 func (s *Store) VerifyAudit() error {
 	st, err := s.readState()
 	if err != nil {
 		return err
 	}
+	prev := auditGenesis()
 	for i, e := range st.Audit {
 		if e.Seq != int64(i)+1 {
 			return fmt.Errorf("audit sequence gap at %d", i)
 		}
-		if i > 0 && e.PrevHash != st.Audit[i-1].Hash {
+		if e.PrevHash != prev {
+			if i == 0 {
+				return errors.New("audit chain does not start at genesis")
+			}
 			return errors.New("audit hash chain broken")
 		}
 		if auditHash(e) != e.Hash {
 			return errors.New("audit hash mismatch")
 		}
+		prev = e.Hash
+	}
+	if st.Chain != prev {
+		return errors.New("audit chain tip does not match the newest entry")
+	}
+	if st.Seq != int64(len(st.Audit)) {
+		return fmt.Errorf("audit sequence counter %d does not match %d entries", st.Seq, len(st.Audit))
 	}
 	return nil
 }
