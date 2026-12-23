@@ -137,6 +137,7 @@ type Event struct {
 
 // Capability is one evidence-backed operation declared by a repository.
 type Capability struct {
+	ModuleID string `json:"module_id,omitempty"`
 	Name        string `json:"name"`
 	Status      string `json:"status"`
 	Description string `json:"description,omitempty"`
