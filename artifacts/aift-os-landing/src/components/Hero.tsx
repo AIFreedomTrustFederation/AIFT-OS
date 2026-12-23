@@ -114,13 +114,29 @@ function LivingVolume() {
     uniform vec2 angle;
     out vec4 outColor;
     float s(float x){x=clamp(x,0.,1.);return x*x*x*(10.+x*(-15.+6.*x));}
+    // ALSS-007: seven symbolic lotus bands, not biological frequencies.
+    vec3 linearRGB(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+    const int petals[7]=int[7](4,6,10,12,16,2,1000);
+    const vec3 hues[7]=vec3[7](vec3(153.,27.,27.),vec3(128.,0.,32.),vec3(212.,175.,55.),vec3(4.,120.,87.),vec3(29.,78.,216.),vec3(88.,28.,135.),vec3(255.));
     vec3 palette(float h){
-      vec3 c=vec3(0.);
-      if(h<-.5)c=mix(vec3(0.),vec3(.319,.011,.011),s((h+1.)*2.));
-      else if(h<0.)c=mix(vec3(.319,.011,.011),vec3(.0012,.188,.095),s((h+.5)*2.));
-      else if(h<.5)c=mix(vec3(.0012,.188,.095),vec3(.012,.076,.687),s(h*2.));
-      else c=mix(vec3(.012,.076,.687),vec3(1.),s((h-.5)*2.));
-      return c;
+      float x=clamp((h+1.)*3.,0.,6.);
+      int k=min(5,int(floor(x)));
+      vec3 c=mix(linearRGB(hues[k]/255.),linearRGB(hues[k+1]/255.),s(fract(x)+float(x>=6.)));
+      return c*s((h+1.)*6.);
+    }
+    float lotusField(float h,float u,float r){
+      float sum=0.,weight=0.;
+      for(int k=0;k<7;k++){
+        float center=(float(k)-3.)/3.;
+        float w=exp(-pow((h-center)*5.,2.));
+        // Crown: 25 concentric rings of 40 petals = 1000 total in the canonical design.
+        // This volume study resolves a 40-fold envelope, not all 1000 petals.
+        float n=float(k==6?40:petals[k]);
+        float target=.62+.18*cos(n*u);
+        float d=r-target;
+        sum+=w*exp(-d*d/.0018);weight+=w;
+      }
+      return sum/max(weight,1e-6);
     }
     mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
     void main(){
@@ -187,9 +203,11 @@ function LivingVolume() {
           if(inside)gasket=1.-smoothstep(.015,.06,min(min(b.x,b.y),1.-b.x-b.y));
         }
         lattice=max(lattice,max(spiralField,gasket*.65));
+        lattice=max(lattice,lotusField(h,u,r));
         float w=1.-(1.-exp(-r*r/.018))*(1.-s(pow(r,8.)));
         w*=s((h+1.)*4.);
         vec3 c=mix(palette(h),vec3(1.),w);
+        c*=s((h+1.)*6.);
         c=mix(c,vec3(1.),.22*wave*winding*s((h+1.)*4.));
         float density=(.012+.045*bands+.06*winding+.025*lattice)*s((1.-r)*30.);
         accum+=(1.-alpha)*density*c;alpha+=(1.-alpha)*density;
@@ -236,7 +254,7 @@ function LivingVolume() {
     frame=requestAnimationFrame(draw);
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",up);canvas.removeEventListener("pointercancel",up);canvas.removeEventListener("webglcontextlost",lost);gl.deleteVertexArray(vao);gl.deleteProgram(program);};
   },[]);
-  return <div className="relative w-full max-w-[700px] mx-auto"><ToroidalCanvas/><canvas ref={ref} width={320} height={320} className="absolute inset-0 w-full h-full" style={{visibility:"hidden",background:"#000000",touchAction:"none"}} role="img" aria-label="Interactive symbolic volumetric torus with nested radial bands and Fibonacci harmonic windings. Drag to rotate."/></div>;
+  return <div className="relative w-full max-w-[700px] mx-auto"><ToroidalCanvas/><canvas ref={ref} width={320} height={320} className="absolute inset-0 w-full h-full" style={{visibility:"hidden",background:"#000000",touchAction:"none"}} role="img" aria-label="Interactive symbolic sevenfold lotus torus with nested radial bands and Fibonacci harmonic windings. Drag to rotate."/></div>;
 }
 
 export function Hero() {
