@@ -159,6 +159,34 @@ function LivingVolume() {
           }
         }
         lattice=max(lattice,exp(-tetra*tetra/.00012));
+        // Golden logarithmic spirals, quarter-turn growth = golden ratio.
+        // Finite spiral arcs; angular copies and turns are evaluated explicitly.
+        float spiral=10.;
+        const float tau=6.28318530718;
+        const float growth=.3063489625300331;
+        for(int arm=0;arm<4;arm++){
+          float a0=mod(v-float(arm)*tau/4.,tau);
+          for(int turn=0;turn<2;turn++){
+            float a1=a0+float(turn)*tau;
+            float rr=.02*exp(growth*a1);
+            spiral=min(spiral,abs(r-rr));
+          }
+        }
+        float spiralField=exp(-spiral*spiral/.00018)*s(r*30.);
+        // Three-level triangular gasket in barycentric coordinates.
+        vec2 b=vec2((local.x+.8)/1.6-(local.y+.46)/2.771281292, (local.y+.46)/1.385640646);
+        float gasket=0.;
+        if(b.x>=0.&&b.y>=0.&&b.x+b.y<=1.){
+          bool inside=true;
+          for(int level=0;level<3;level++){
+            if(b.x>=.5)b=2.*b-vec2(1.,0.);
+            else if(b.y>=.5)b=2.*b-vec2(0.,1.);
+            else if(b.x+b.y<=.5)b*=2.;
+            else {inside=false;break;}
+          }
+          if(inside)gasket=1.-smoothstep(.015,.06,min(min(b.x,b.y),1.-b.x-b.y));
+        }
+        lattice=max(lattice,max(spiralField,gasket*.65));
         float w=1.-(1.-exp(-r*r/.018))*(1.-s(pow(r,8.)));
         w*=s((h+1.)*4.);
         vec3 c=mix(palette(h),vec3(1.),w);
