@@ -40,6 +40,35 @@ class InventoryTests(unittest.TestCase):
             (Path(tmp) / "README.md").symlink_to("/etc/passwd")
             self.assertEqual(inventory.inspect(tmp)["files"]["README.md"]["state"], "refused_symlink")
 
+    def test_native_fallback_manifest_and_extensionless_readme(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'README').write_text('original readme')
+            (root / '.aift').mkdir()
+            marker = root / 'executed'
+            (root / '.aift/repo.json').write_text(json.dumps({'name':'fixture','commands':{'verify':'touch '+str(marker)}}))
+            record = inventory.inspect(root)
+            self.assertEqual(record['files']['README']['state'], 'present')
+            self.assertEqual(record['files']['README.md']['state'], 'missing')
+            self.assertEqual(record['files']['aift.repo.json']['state'], 'missing')
+            self.assertEqual(record['files']['.aift/repo.json']['keys'], ['commands','name'])
+            self.assertEqual(record['verification'], 'not_run')
+            self.assertFalse(marker.exists())
+            (root / '.aift/repo.json').write_text('[]')
+            self.assertEqual(inventory.inspect(root)['files']['.aift/repo.json']['state'], 'invalid_json_object')
+
+    def test_nested_manifest_symlink_ancestor_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'root'
+            root.mkdir()
+            for target in (root / 'inside', Path(tmp) / 'outside'):
+                target.mkdir()
+                (target / 'repo.json').write_text('{"name":"fixture"}')
+                (root / '.aift').symlink_to(target, target_is_directory=True)
+                self.assertEqual(inventory.inspect(root)['files']['.aift/repo.json']['state'], 'refused_symlink')
+                (root / '.aift').unlink()
+
     def test_revision_and_dirty_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

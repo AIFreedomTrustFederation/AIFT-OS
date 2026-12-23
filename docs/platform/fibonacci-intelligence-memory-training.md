@@ -24,6 +24,8 @@ On 2026-11-22, the operator observed a 3.397B-parameter Aetherion GGUF answering
 
 The current AIFT-OS Go CLI app launch command is plan-only, and its Console health response does not prove model inference. Do not equate a manifest, HTTP 200, declared "ready" status or a successful direct model request with integrated launch or generation.
 
+Source readback, 2026-12-23: AIFT-OS `653c69a7bc7479ca84b6d5c1f198ea04d1dbad5b` implements private persistent local UXI sessions, audit/artifacts and pending-commit recovery in [store.go](../../internal/uxi/store.go), and bounded loopback inference in [inference.go](../../internal/uxi/inference.go). AIFT-Runtime `cea0af40f134e477ec179d20b7bff8faf3df9ac8` implements an opt-in model-independent identity and per-origin hash-chained journal in [identity.py](https://github.com/AIFreedomTrustFederation/AIFT-Runtime/blob/cea0af40f134e477ec179d20b7bff8faf3df9ac8/runtime/bootstrap/aetherion_bootstrap/identity.py); Fibonacci checkpoints remain unsummarized, recall is bounded and integrity-checked, and CLI owner scope is local. Android NativeChat uses optional bounded in-process context and streaming, not yet the persistent journal/automatic cross-origin recall. OS #163 and #164 are unmerged session-recall and context-budget candidates. These source slices do not establish model retraining, greater context capacity, distributed inference/memory or physical and production acceptance.
+
 ## 2. Mathematical progression and candidate tiers
 
 Define F(0)=0, F(1)=1 and F(n+2)=F(n+1)+F(n). Let phi=(1+sqrt(5))/2, approximately 1.618. Candidate context windows in **tokens** follow 512 × F(n) beginning with F(3)=2.

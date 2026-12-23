@@ -20,7 +20,7 @@ identities, delegated children and temporary execution environments.
 | Standing delegation | Persistent until revoked; bounds what may be requested; never grants mutation by itself |
 | Execution lease | 600 seconds (10 minutes) initial TTL, subject to earlier revocation/release |
 | Renewal eligibility | After 300 seconds (5 minutes) since issue or last renewal |
-| Renewal extension | 600 seconds per renewal, while executing and within max lifetime/renewal bounds |
+| Renewal extension | 600-second requested TTL, bounded by original issue time + 600 seconds; no same-lease extension beyond the cumulative ceiling |
 | Expiration | Automatically enforced; expired leases never become active again |
 | Revocation | Immediate for leases, delegations, descendants and OAuth grants when the last delegation is revoked |
 | Execution scope | Explicitly authorized scope + operations + exact revision + principal + fencing |
@@ -28,12 +28,7 @@ identities, delegated children and temporary execution environments.
 | Evidence | Issuer-signed receipts and readback; independent acceptance where required |
 | OAuth vs lease | Separate layers: a valid OAuth token is never execution authority, and a lease is never an authentication credential |
 
-The default ULP-002 delegation maximum lease lifetime is **2 hours**. Renewals
-are bounded by that maximum and by the delegation's renewal count. When a
-lease cannot be renewed inside its maximum lifetime, the automatic session
-ends and releases it rather than leaving an unrenewable lease dangling. An
-operator may grant a different bounded maximum through the existing delegation
-grant; the agent cannot expand its own delegation or lease lifetime.
+The ULP-002 delegation default and maximum cumulative lease lifetime are both **600 seconds** (V16; `ULP002DefaultMaxLifetime` and `ULP002MaxLifetimeCeiling` in [ulp002.go](../internal/monolithic0de/ulp002.go)). A renewal cannot extend that lease beyond original issue plus 600 seconds. Protected mutation still needs valid lease-bearing authorization; continuity requires fresh valid authority, not extending an expired lease. Ordinary offline/local editing is not a production mutation. V26 standing-authority changes remain a local candidate; [recovered V26 register](architecture/MONOLITHIC0DE-V26.md) distinguishes policy intent from integrated source.
 
 ---
 
@@ -89,8 +84,8 @@ filesystem path. Protected mutations without a valid lease are denied.
 - **Expire:** automatic on the next lease operation/renewal attempt; expired
   leases are marked and denied. No temporal rollback or restart can revive
   them; state is durable and hash-chained.
-- **Session:** automatic renewal at the 300s boundary (100ms supervisor
-  tick), max-lifetime stop/release, explicit end/release, and revocation
+- **Session:** renewal eligibility at the 300s boundary (100ms supervisor
+  tick), cumulative-ceiling stop/release, explicit end/release, and revocation
   stop. The session is an execution-work handle, not a second authority.
 
 OAuth access tokens remain independently enforced (300s lifetime, refresh

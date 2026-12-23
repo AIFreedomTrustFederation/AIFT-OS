@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 
-FILES = ("README.md", "AGENTS.md", "aift.repo.json", "package.json",
+FILES = ("README.md", "README", "AGENTS.md", "aift.repo.json", ".aift/repo.json", "package.json",
          "pnpm-lock.yaml", "package-lock.json", "go.mod", "go.sum",
          "pyproject.toml", "requirements.txt", "docs/status.md", "STATUS.md")
 
@@ -20,15 +20,18 @@ def inspect(root):
         result["error"] = "missing_directory"
         return result
     for name in FILES:
-        path = root / name
-        if path.is_symlink() or not path.resolve().is_relative_to(root):
+        relative = Path(name)
+        path = root / relative
+        if (path.is_symlink()
+                or any((root / parent).is_symlink() for parent in relative.parents if parent != Path('.'))
+                or not path.resolve().is_relative_to(root)):
             result["files"][name] = {"state": "refused_symlink"}
         elif not path.is_file():
             result["files"][name] = {"state": "missing"}
         else:
             data = path.read_bytes()
             entry = {"state": "present", "sha256": hashlib.sha256(data).hexdigest()}
-            if name in ("aift.repo.json", "package.json"):
+            if name in ("aift.repo.json", ".aift/repo.json", "package.json"):
                 try:
                     value = json.loads(data)
                     if not isinstance(value, dict):
