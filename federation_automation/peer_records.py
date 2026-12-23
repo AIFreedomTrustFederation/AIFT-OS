@@ -19,11 +19,17 @@ discovery, relay selection and scheduling can build on.
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
 import ipaddress
+import json
 import re
+import sys
+import time
+from urllib.parse import urlsplit
 
 from .core import Blocked
-from .evidence import HEX64, HOST, canonical
+from .evidence import HEX64, HOST, Signer, TrustedKeys, canonical
 
 SCHEMA = "aift.node.peer-record.v1"
 MAX_TTL = 3600
@@ -217,3 +223,95 @@ class PeerTable:
         if record is None:
             return []
         return [r for r in record["relays"] if r in live and live[r]["mode"] == "direct"]
+
+
+# --------------------------------------------------------------------- command
+# Reachability from the VPS node capability probe (scripts/aift-node-capabilities.mjs
+# --json): network.cgnat.status is direct | nat | cgnat | unknown | not-checked.
+PROBE_MODES = {"direct": "direct", "nat": "nat", "cgnat": "cgnat",
+               "unknown": "unknown", "not-checked": "unknown"}
+MAX_INPUT = 262144
+
+
+def _read_json(path):
+    with open(path, "rb") as handle:
+        raw = handle.read(MAX_INPUT + 1)
+    if len(raw) > MAX_INPUT:
+        raise PeerRecordError("input file too large")
+    try:
+        return raw, json.loads(raw)
+    except ValueError:
+        raise PeerRecordError("input is not JSON") from None
+
+
+def mode_from_probe(probe):
+    try:
+        status = probe["network"]["cgnat"]["status"]
+    except (KeyError, TypeError):
+        raise PeerRecordError("probe output has no network.cgnat.status") from None
+    if status not in PROBE_MODES:
+        raise PeerRecordError("unknown probe NAT status")
+    return PROBE_MODES[status]
+
+
+def parse_endpoint(url):
+    parts = urlsplit(url)
+    if parts.scheme not in TRANSPORTS or not parts.hostname or parts.path not in ("", "/") \
+            or parts.query or parts.fragment or parts.username or parts.password:
+        raise PeerRecordError("endpoint must look like https://host:port or wss://host:port")
+    try:
+        port = parts.port or 443
+    except ValueError:
+        raise PeerRecordError("invalid endpoint port") from None
+    return {"transport": parts.scheme, "host": parts.hostname, "port": port}
+
+
+def build_from_probe(signer, node_id, probe_raw, probe, *, now, ttl=900, sequence=None,
+                     endpoints=(), relays=()):
+    """Build a record whose mode comes from the probe and whose digest binds the probe."""
+    mode = mode_from_probe(probe)
+    parsed = [parse_endpoint(e) for e in endpoints]
+    if mode != "direct" and parsed:
+        raise PeerRecordError("the probe did not observe direct reachability; endpoints refused")
+    return build(signer, node_id, sequence=now if sequence is None else sequence, issued_at=now, ttl=ttl, mode=mode,
+                 endpoints=parsed, relays=relays,
+                 capabilities_sha256=hashlib.sha256(probe_raw).hexdigest())
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="AIFT signed peer records")
+    sub = parser.add_subparsers(dest="action", required=True)
+    b = sub.add_parser("build", help="sign a peer record from capability probe JSON")
+    b.add_argument("--key", required=True, help="node host key (0600 PKCS#8 Ed25519)")
+    b.add_argument("--node-id", required=True)
+    b.add_argument("--probe", required=True, help="output of aift-node-capabilities.mjs --json")
+    b.add_argument("--relay", action="append", default=[], help="relay node id (repeatable)")
+    b.add_argument("--endpoint", action="append", default=[],
+                   help="https://host:port or wss://host:port; direct mode only")
+    b.add_argument("--ttl", type=int, default=900)
+    b.add_argument("--sequence", type=int, default=None, help="defaults to the issue time")
+    v = sub.add_parser("verify", help="verify a record against the enrolled key registry")
+    v.add_argument("--record", required=True)
+    v.add_argument("--registry", default="config/trusted-evidence-keys")
+    args = parser.parse_args(argv)
+    now = int(time.time())
+    try:
+        if args.action == "build":
+            raw, probe = _read_json(args.probe)
+            result = build_from_probe(Signer(args.key), args.node_id, raw, probe, now=now,
+                                      ttl=args.ttl, sequence=args.sequence,
+                                      endpoints=args.endpoint, relays=args.relay)
+        else:
+            _, record = _read_json(args.record)
+            verify(record, TrustedKeys.from_dir(args.registry), now)
+            result = {"status": "verified", "node_id": record["node_id"], "mode": record["mode"],
+                      "expires_at": record["expires_at"]}
+    except (PeerRecordError, Blocked, OSError) as error:
+        print(json.dumps({"status": "refused", "reason": str(error)[:200]}), file=sys.stderr)
+        return 1
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

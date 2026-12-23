@@ -1,4 +1,9 @@
 """Signed peer records: enrolment-bound, expiring, rollback-safe."""
+import contextlib
+import hashlib
+import io
+import json
+import time
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -137,6 +142,94 @@ class PeerRecordTests(unittest.TestCase):
         record = self.rec(capabilities_sha256="ab" * 32)
         self.assertNotIn(b"signature", canonical(pr.unsigned(record)))
         pr.verify(record, self.trusted, NOW)
+
+
+
+def probe_json(status):
+    return json.dumps({"network": {"cgnat": {"status": status, "evidence": []}}}).encode()
+
+
+class PeerRecordCommandTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.base = Path(self.tmp.name)
+        self.key = str(self.base / "node-a.key")
+        info = generate_key(self.key, "node-a")
+        self.registry = self.base / "registry"
+        self.registry.mkdir()
+        (self.registry / "node-a.pem").write_text(info["public_pem"])
+        self.signer = Signer(self.key)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_main(self, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = pr.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_probe_status_sets_mode_and_digest(self):
+        for status, mode in (("cgnat", "cgnat"), ("nat", "nat"), ("unknown", "unknown"),
+                             ("not-checked", "unknown")):
+            raw = probe_json(status)
+            record = pr.build_from_probe(self.signer, "node-a", raw, json.loads(raw), now=NOW,
+                                         relays=["relay-1"])
+            self.assertEqual(record["mode"], mode)
+            self.assertEqual(record["capabilities_sha256"], hashlib.sha256(raw).hexdigest())
+            self.assertEqual(record["sequence"], NOW)
+
+    def test_endpoints_only_when_probe_saw_direct_reachability(self):
+        raw = probe_json("cgnat")
+        with self.assertRaisesRegex(pr.PeerRecordError, "endpoints refused"):
+            pr.build_from_probe(self.signer, "node-a", raw, json.loads(raw), now=NOW,
+                                endpoints=["https://node-a.aifreedomtrust.com"])
+        raw = probe_json("direct")
+        record = pr.build_from_probe(self.signer, "node-a", raw, json.loads(raw), now=NOW,
+                                     endpoints=["wss://node-a.aifreedomtrust.com:8443"])
+        self.assertEqual(record["endpoints"],
+                         [{"transport": "wss", "host": "node-a.aifreedomtrust.com", "port": 8443}])
+        with self.assertRaisesRegex(pr.PeerRecordError, "no network"):
+            pr.build_from_probe(self.signer, "node-a", b"{}", {}, now=NOW)
+
+    def test_parse_endpoint(self):
+        self.assertEqual(pr.parse_endpoint("https://relay.aifreedomtrust.com")["port"], 443)
+        for bad in ("http://relay.aifreedomtrust.com", "https://relay.aifreedomtrust.com/path",
+                    "https://user@relay.aifreedomtrust.com", "https://relay.aifreedomtrust.com:99999",
+                    "relay.aifreedomtrust.com:443"):
+            with self.subTest(url=bad), self.assertRaises(pr.PeerRecordError):
+                pr.parse_endpoint(bad)
+
+    def test_build_then_verify_through_the_command(self):
+        probe = self.base / "probe.json"
+        probe.write_bytes(probe_json("cgnat"))
+        code, out, _ = self.run_main(["build", "--key", self.key, "--node-id", "node-a",
+                                      "--probe", str(probe), "--relay", "relay-1"])
+        self.assertEqual(code, 0)
+        record = json.loads(out)
+        self.assertEqual(record["mode"], "cgnat")
+        path = self.base / "record.json"
+        path.write_text(out)
+        code, out, _ = self.run_main(["verify", "--record", str(path), "--registry", str(self.registry)])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["status"], "verified")
+        record["relays"] = ["relay-2"]
+        path.write_text(json.dumps(record))
+        code, _, err = self.run_main(["verify", "--record", str(path), "--registry", str(self.registry)])
+        self.assertEqual(code, 1)
+        self.assertIn("signature verification failed", err)
+
+    def test_command_refuses_wrong_node_id_for_key(self):
+        probe = self.base / "probe.json"
+        probe.write_bytes(probe_json("cgnat"))
+        code, out, _ = self.run_main(["build", "--key", self.key, "--node-id", "node-b",
+                                      "--probe", str(probe)])
+        self.assertEqual(code, 0)
+        path = self.base / "record.json"
+        path.write_text(out)
+        code, _, err = self.run_main(["verify", "--record", str(path), "--registry", str(self.registry)])
+        self.assertEqual(code, 1)
+        self.assertIn("enrolled for a different node", err)
 
 
 if __name__ == "__main__":
