@@ -233,16 +233,24 @@ function LivingVolume() {
     const vao=gl.createVertexArray();gl.bindVertexArray(vao);
     const size=gl.getUniformLocation(program,"size"),time=gl.getUniformLocation(program,"time"),angle=gl.getUniformLocation(program,"angle");
     let frame=0, lastDraw=-Infinity, ax=.85,ay=0,drag=false,lastX=0,lastY=0,visible=true;
+    let budget=240, slowFrames=0, fastFrames=0, dirty=true;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     const down=(e:PointerEvent)=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);};
-    const move=(e:PointerEvent)=>{if(drag){ay+=(e.clientX-lastX)*.01;ax+=(e.clientY-lastY)*.01;lastX=e.clientX;lastY=e.clientY;}};
+    const move=(e:PointerEvent)=>{if(drag){ay+=(e.clientX-lastX)*.01;ax+=(e.clientY-lastY)*.01;lastX=e.clientX;lastY=e.clientY;dirty=true;}};
     const up=()=>{drag=false;};
     const observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??false;});
     observer.observe(canvas);
     const draw=(t:number)=>{
-      if(visible&&!document.hidden&&t-lastDraw>=33){
-        lastDraw=t;
-        const n=Math.max(1,Math.min(480,Math.round(canvas.clientWidth||320)));
+      if(visible&&!document.hidden&&t-lastDraw>=33&&(!reduced.matches||dirty||canvas.width!==Math.max(1,Math.min(budget,Math.round(canvas.clientWidth||320))))){
+        const elapsed=t-lastDraw;
+        if(Number.isFinite(elapsed)&&!reduced.matches){
+          slowFrames=elapsed>55?slowFrames+1:0;
+          fastFrames=elapsed<42?fastFrames+1:0;
+          if(slowFrames>=5){budget=Math.max(120,Math.floor(budget*.8));slowFrames=0;}
+          if(fastFrames>=90){budget=Math.min(480,budget+24);fastFrames=0;}
+        }
+        lastDraw=t;dirty=false;
+        const n=Math.max(1,Math.min(budget,Math.round(canvas.clientWidth||320)));
         if(canvas.width!==n||canvas.height!==n){canvas.width=n;canvas.height=n;}
         gl.viewport(0,0,n,n);gl.uniform2f(size,n,n);gl.uniform1f(time,reduced.matches?0:t*.0004);gl.uniform2f(angle,ax,ay);gl.drawArrays(gl.TRIANGLES,0,3);
         canvas.style.visibility="visible";
