@@ -84,6 +84,8 @@ type GeometryNode struct {
 // CapabilityGeometry places a capability around its repository using
 // golden-angle phyllotaxis while retaining its evidence-backed status.
 type CapabilityGeometry struct {
+	ModuleID string `json:"module_id,omitempty"`
+	SemanticMotif string `json:"semantic_motif,omitempty"`
 	Name      string  `json:"name"`
 	Status    string  `json:"status"`
 	Angle     float64 `json:"angle"`
@@ -203,6 +205,8 @@ func capabilityGeometry(capabilities []Capability) []CapabilityGeometry {
 	for index, capability := range capabilities {
 		n := float64(index + 1)
 		result = append(result, CapabilityGeometry{
+			ModuleID: capability.ModuleID,
+			SemanticMotif: moduleSemanticMotif(capability.ModuleID),
 			Name:      capability.Name,
 			Status:    capability.Status,
 			Angle:     round6(float64(index) * goldenAngle),
@@ -273,4 +277,13 @@ func repositorySemanticMotif(id, role string) string {
 	default:
 		return ""
 	}
+}
+
+// moduleSemanticMotif uses explicit declared module identity, never display names.
+// A declaration is not independent proof of module ownership or readiness.
+func moduleSemanticMotif(id string) string {
+	if id == "monolithic0de" {
+		return "nested-authorization-gates"
+	}
+	return ""
 }
