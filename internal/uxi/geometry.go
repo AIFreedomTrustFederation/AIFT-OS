@@ -72,6 +72,7 @@ type GeometryNode struct {
 	Torus        TorusFlow            `json:"torus"`
 	Position     Vector3              `json:"position"`
 	SacredForm   string               `json:"sacred_form"`
+	SemanticMotif string              `json:"semantic_motif,omitempty"`
 	Symmetry     int                  `json:"symmetry"`
 	Growth       int                  `json:"growth"`
 	Coherence    int                  `json:"coherence"`
@@ -83,6 +84,8 @@ type GeometryNode struct {
 // CapabilityGeometry places a capability around its repository using
 // golden-angle phyllotaxis while retaining its evidence-backed status.
 type CapabilityGeometry struct {
+	ModuleID string `json:"module_id,omitempty"`
+	SemanticMotif string `json:"semantic_motif,omitempty"`
 	Name      string  `json:"name"`
 	Status    string  `json:"status"`
 	Angle     float64 `json:"angle"`
@@ -148,6 +151,7 @@ func BuildFederationGeometry(repositories []Repository) FederationGeometry {
 			},
 			Position:     fibonacciSphere(i, len(repos)),
 			SacredForm:   sacredForm(repo.Role),
+			SemanticMotif: repositorySemanticMotif(repo.ID, repo.Role),
 			Symmetry:     sacredSymmetry(repo.Role),
 			Growth:       growth,
 			Coherence:    growth,
@@ -201,6 +205,8 @@ func capabilityGeometry(capabilities []Capability) []CapabilityGeometry {
 	for index, capability := range capabilities {
 		n := float64(index + 1)
 		result = append(result, CapabilityGeometry{
+			ModuleID: capability.ModuleID,
+			SemanticMotif: moduleSemanticMotif(capability.ModuleID),
 			Name:      capability.Name,
 			Status:    capability.Status,
 			Angle:     round6(float64(index) * goldenAngle),
@@ -255,4 +261,29 @@ func sacredSymmetry(role string) int {
 
 func round6(value float64) float64 {
 	return math.Round(value*1e6) / 1e6
+}
+
+// repositorySemanticMotif augments, rather than replaces, the v1 role form.
+// Match the exact discovered identity and its declared role together.
+// Local discovery is not proof of remote ownership or operational readiness.
+func repositorySemanticMotif(id, role string) string {
+	switch {
+	case id == "aift-os" && role == "federation-kernel":
+		return "flower-of-life"
+	case id == "booksmith-ai" && role == "knowledge-application":
+		return "temporal-growth-rings"
+	case id == "aether-coin-biozonecurrency" && role == "stewardship-application":
+		return "golden-angle-phyllotaxis"
+	default:
+		return ""
+	}
+}
+
+// moduleSemanticMotif uses explicit declared module identity, never display names.
+// A declaration is not independent proof of module ownership or readiness.
+func moduleSemanticMotif(id string) string {
+	if id == "monolithic0de" {
+		return "nested-authorization-gates"
+	}
+	return ""
 }
