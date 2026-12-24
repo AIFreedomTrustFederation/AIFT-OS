@@ -43,11 +43,20 @@ prompt.
   (`ErrTemporalWitnessMatch`). Both leave the store restricted. A state one or
   more mutations ahead of the witness is a crash between commits and is
   re-anchored. Witnesses written before the `hashFormat` field existed are not
-  hash-compared; the next mutation rewrites them in the current format.
+  hash-compared; the next mutation rewrites them in the current format, so a
+  store that has not mutated since the upgrade has a one-mutation window in
+  which a same-sequence edit is not caught. The witness is not keyed: someone
+  who can rewrite the witness as well as the state can recompute its hash.
+  Keeping the witness on separate storage (`OpenOptions.WitnessPath`) limits
+  that.
 - Unreadable anchor: a `temporal.json` that exists but cannot be parsed may hide
   a higher high-water mark or a restricted flag, so the next mutation restricts
   the store (`temporal_anchor_unreadable`, `ErrRestricted`) and rewrites the
-  anchor with that state. `ResolveRecovery` is the way back. A missing anchor is
+  anchor with that state. `ResolveRecovery` is the way back.
+- `ResolveRecovery` acts only on a restricted store (the state or the anchor
+  restricted, or the anchor unreadable). On a healthy store it returns
+  `ErrNotRestricted` and writes nothing, so it cannot re-anchor the witness to
+  a state that was never checked. A missing anchor is
   not treated this way: a new store has none until its first commit, and the
   witness still guards an existing one.
 - Append-only, hash-chained audit of every ownership transition (acquire,

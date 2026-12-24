@@ -16,8 +16,12 @@ import (
 const TemporalSkew = 2 * time.Minute
 
 var (
-	ErrClockRollback        = errors.New("monolithic0de: clock rollback or untrusted time")
-	ErrRestricted           = errors.New("monolithic0de: issuer in restricted recovery")
+	ErrClockRollback = errors.New("monolithic0de: clock rollback or untrusted time")
+	ErrRestricted    = errors.New("monolithic0de: issuer in restricted recovery")
+	// ErrNotRestricted is returned by ResolveRecovery when neither the state
+	// nor the temporal anchor is restricted. Nothing is written, so recovery
+	// cannot re-anchor the witness to a state that was never checked.
+	ErrNotRestricted        = errors.New("monolithic0de: store is not in restricted recovery")
 	ErrWitnessUnavailable   = errors.New("monolithic0de: temporal witness unavailable")
 	ErrTemporalWitnessAhead = errors.New("monolithic0de: temporal witness is ahead of state")
 	ErrTemporalWitnessMatch = errors.New("monolithic0de: state does not match temporal witness")
@@ -265,8 +269,20 @@ func readAnchor(path string) (temporalAnchor, error) {
 // the high-water mark but never reactivates expired or revoked leases.
 func (s *Store) ResolveRecovery(ack bool) error {
 	return s.mutateRaw(func(st *State) error {
+		// The anchor can carry the restriction when the state does not (for
+		// example after a crash between the two writes), and an unreadable
+		// anchor is itself a reason to be restricted.
+		if a, err := readAnchor(s.anchorPath); err == nil {
+			if a.Restricted && !st.Restricted {
+				st.Restricted = true
+				st.RestrictedReason = a.RestrictedReason
+			}
+		} else if !errors.Is(err, os.ErrNotExist) && !st.Restricted {
+			st.Restricted = true
+			st.RestrictedReason = "temporal_anchor_unreadable"
+		}
 		if !st.Restricted {
-			return nil
+			return ErrNotRestricted
 		}
 		if !ack {
 			return fmt.Errorf("%w: recovery acknowledgement required", ErrRestricted)
