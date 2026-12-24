@@ -82,7 +82,7 @@ jobs:
           go build -o "$state/aift" ./cmd/aift
           "$state/aift" monolithic0de status --dir "$state/state"
           printf 'AIFT_MONOLITHIC0DE_CLI=%s\nAIFT_MONOLITHIC0DE_DIR=%s\n' "$state/aift" "$state/state" >> "$GITHUB_ENV"
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.13'
       - name: Verify exact execution source
@@ -173,7 +173,7 @@ jobs:
           go build -o "$state/aift" ./cmd/aift
           "$state/aift" monolithic0de status --dir "$state/state"
           printf 'AIFT_MONOLITHIC0DE_CLI=%s\nAIFT_MONOLITHIC0DE_DIR=%s\n' "$state/aift" "$state/state" >> "$GITHUB_ENV"
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.13'
       - name: Install cryptography
