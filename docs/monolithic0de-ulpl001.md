@@ -104,21 +104,48 @@ These are recorded in the ledger; they are not implied as working.
 
 `aift monolithic0de backup --out DIR [--dir DIR]` (`Store.Backup`) copies
 `state.json`, `temporal.json` and the temporal witness into an empty 0700
-directory, under the store lock, as 0600 files, and only when the audit chain
-verifies. `manifest.json` is written last. It holds the schema
+directory, under the store lock, as 0600 files. It refuses unless the audit
+chain verifies, the store is not restricted, and the anchor and witness attest
+exactly the state being copied: the witness must carry the same mutation
+sequence, epoch, high-water mark and state hash, and the anchor the same epoch
+and high-water mark. A destination that is a symlink is refused.
+`manifest.json` is written last. It holds the schema
 (`aift.monolithic0de.backup.v1`), the mutation sequence, the audit sequence and
-tip, and a SHA-256 per file. `aift monolithic0de verify-backup --backup DIR`
-(`VerifyBackup`) checks the hashes, opens a scratch copy, verifies its audit
-chain, and checks that it matches the manifest and is not restricted.
+tip, and a SHA-256 per file.
+
+`aift monolithic0de verify-backup --backup DIR` (`VerifyBackup`) refuses a
+directory holding anything except the manifest and the three files as regular
+files (no symlinks, FIFOs or extra entries), checks the hashes, repeats the
+witness and anchor check above on the copied bytes, opens a scratch copy,
+verifies its audit chain, and checks that it matches the manifest and is not
+restricted. The manifest is not keyed, so an edited state with a re-hashed
+manifest is caught by the witness's state hash, not by the manifest.
+
+A witness behind the state (a crash between the state and witness commits)
+also refuses a backup. The next successful mutation re-anchors the witness,
+after which a backup can be taken.
 
 Restore by opening the backup's own copy in a new directory, after retiring the
 old one. Copying an older backup's state and anchor next to a live witness that
 has moved on is a rollback. The witness check refuses it
 (`ErrTemporalWitnessAhead`, or `ErrTemporalWitnessMatch` when the witness is
 one mutation ahead) and leaves the store restricted.
-`internal/monolithic0de/backup_test.go` exercises the backup, the
-fresh-directory restore, both refusals, tampering, a missing manifest, a
-non-empty destination and a broken audit chain.
+
+Limits:
+- Copying an older backup's own witness back together with its state and
+  anchor rolls the store back without detection, because the witness lives in
+  the store directory by default. Keeping the witness on a separate path
+  (`OpenOptions.WitnessPath`) on other storage closes this.
+- The store's issuer signing key (`issuer.ed25519`) is deliberately not
+  copied. A store restored into a fresh directory cannot sign ULP-002 or OAuth
+  receipts until the issuer is initialized again, which creates a new key.
+
+`internal/monolithic0de/backup_test.go` and `backup_witness_test.go` exercise
+the backup, the fresh-directory restore, both rollback refusals, a rolled-back
+or restricted store refused at backup time, an edited state with a re-hashed
+manifest, a mismatched witness, tampering, a missing manifest, extra,
+symlinked and FIFO entries, a symlink or non-empty destination and a broken
+audit chain.
 
 ## 1b. Worker lease reconciliation (increment 1b)
 

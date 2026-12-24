@@ -56,6 +56,9 @@ func (s *Store) Backup(dest string) (BackupManifest, error) {
 	}
 	defer s.unlock()
 
+	if fi, err := os.Lstat(dest); err == nil && fi.Mode()&os.ModeSymlink != 0 {
+		return BackupManifest{}, fmt.Errorf("monolithic0de: backup destination %s is a symlink", dest)
+	}
 	if err := emptyOrMissingDir(dest); err != nil {
 		return BackupManifest{}, err
 	}
@@ -77,6 +80,9 @@ func (s *Store) Backup(dest string) (BackupManifest, error) {
 	}
 	if err := verifyAuditState(&st); err != nil {
 		return BackupManifest{}, fmt.Errorf("monolithic0de: backup refused, audit does not verify: %w", err)
+	}
+	if err := checkCommittedTriple(&st, anchorRaw, witnessRaw); err != nil {
+		return BackupManifest{}, fmt.Errorf("monolithic0de: backup refused: %w", err)
 	}
 
 	if err := os.MkdirAll(dest, 0o700); err != nil {
@@ -112,10 +118,16 @@ func (s *Store) Backup(dest string) (BackupManifest, error) {
 }
 
 // VerifyBackup checks a backup directory without touching it: the manifest,
-// every file hash, and that a scratch copy opens as a store whose audit chain
-// verifies and matches the manifest's sequence numbers and tip.
+// every file hash, that the temporal witness and anchor attest exactly the
+// copied state, and that a scratch copy opens as a store whose audit chain
+// verifies and matches the manifest's sequence numbers and tip. The manifest
+// is not keyed, so the witness is the integrity record that a re-hashed,
+// edited state cannot satisfy.
 func VerifyBackup(dir string, now func() time.Time) (BackupManifest, error) {
 	var m BackupManifest
+	if err := checkBackupEntries(dir); err != nil {
+		return m, err
+	}
 	raw, err := os.ReadFile(filepath.Join(dir, backupManifest))
 	if err != nil {
 		return m, fmt.Errorf("%w: manifest: %v", ErrBackupInvalid, err)
@@ -131,21 +143,30 @@ func VerifyBackup(dir string, now func() time.Time) (BackupManifest, error) {
 		return m, err
 	}
 	defer os.RemoveAll(scratch)
+	data := map[string][]byte{}
 	for _, name := range []string{backupState, backupAnchor, backupWitness} {
 		want, ok := m.Files[name]
 		if !ok {
 			return m, fmt.Errorf("%w: manifest does not list %s", ErrBackupInvalid, name)
 		}
-		data, err := os.ReadFile(filepath.Join(dir, name))
+		raw, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil {
 			return m, fmt.Errorf("%w: %s: %v", ErrBackupInvalid, name, err)
 		}
-		if sha256Hex(data) != want {
+		if sha256Hex(raw) != want {
 			return m, fmt.Errorf("%w: %s does not match its manifest hash", ErrBackupInvalid, name)
 		}
-		if err := os.WriteFile(filepath.Join(scratch, name), data, 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(scratch, name), raw, 0o600); err != nil {
 			return m, err
 		}
+		data[name] = raw
+	}
+	var copied State
+	if err := json.Unmarshal(data[backupState], &copied); err != nil {
+		return m, fmt.Errorf("%w: state: %v", ErrBackupInvalid, err)
+	}
+	if err := checkCommittedTriple(&copied, data[backupAnchor], data[backupWitness]); err != nil {
+		return m, fmt.Errorf("%w: %v", ErrBackupInvalid, err)
 	}
 	store, err := OpenWithOptions(scratch, now, OpenOptions{WitnessPath: filepath.Join(scratch, backupWitness), RequireWitness: true})
 	if err != nil {
@@ -165,6 +186,69 @@ func VerifyBackup(dir string, now func() time.Time) (BackupManifest, error) {
 		return m, fmt.Errorf("%w: store is restricted (%s)", ErrBackupInvalid, st.RestrictedReason)
 	}
 	return m, nil
+}
+
+// checkCommittedTriple requires that the anchor and the witness attest
+// exactly this state, the way a completed mutation leaves them: the witness
+// carries the same mutation sequence, epoch, high-water mark and state hash,
+// the anchor the same epoch and high-water mark, and neither the state nor
+// the anchor is restricted. A witness behind the state (a crash between the
+// state and witness commits) is also refused; the next successful mutation
+// re-anchors it, after which a backup can be taken.
+func checkCommittedTriple(st *State, anchorRaw, witnessRaw []byte) error {
+	var w temporalWitness
+	if err := json.Unmarshal(witnessRaw, &w); err != nil || w.Version != 1 {
+		return errors.New("temporal witness is unreadable or has an unsupported version")
+	}
+	var a temporalAnchor
+	if err := json.Unmarshal(anchorRaw, &a); err != nil {
+		return errors.New("temporal anchor is unreadable")
+	}
+	if st.Restricted || a.Restricted {
+		reason := st.RestrictedReason
+		if reason == "" {
+			reason = a.RestrictedReason
+		}
+		return fmt.Errorf("store is restricted (%s)", reason)
+	}
+	if w.Seq != st.MutationSeq {
+		return fmt.Errorf("temporal witness attests mutation %d but state is at %d", w.Seq, st.MutationSeq)
+	}
+	if w.Epoch != st.Epoch || !w.MaxSeenAt.Equal(st.MaxSeenAt) {
+		return errors.New("temporal witness epoch or high-water mark does not match state")
+	}
+	if a.Epoch != st.Epoch || !a.MaxSeenAt.Equal(st.MaxSeenAt) {
+		return errors.New("temporal anchor epoch or high-water mark does not match state")
+	}
+	cp := *st
+	if w.StateHash != stateHash(&cp) {
+		return errors.New("state hash does not match temporal witness")
+	}
+	return nil
+}
+
+// checkBackupEntries refuses a backup directory holding anything but the
+// manifest and the three data files as regular files. Symlinks, FIFOs and
+// unexpected entries are rejected before any file is read.
+func checkBackupEntries(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrBackupInvalid, err)
+	}
+	allowed := map[string]bool{backupState: true, backupAnchor: true, backupWitness: true, backupManifest: true}
+	for _, e := range entries {
+		if !allowed[e.Name()] {
+			return fmt.Errorf("%w: unexpected entry %s", ErrBackupInvalid, e.Name())
+		}
+		fi, err := os.Lstat(filepath.Join(dir, e.Name()))
+		if err != nil {
+			return fmt.Errorf("%w: %v", ErrBackupInvalid, err)
+		}
+		if !fi.Mode().IsRegular() {
+			return fmt.Errorf("%w: %s is not a regular file", ErrBackupInvalid, e.Name())
+		}
+	}
+	return nil
 }
 
 func emptyOrMissingDir(dir string) error {
