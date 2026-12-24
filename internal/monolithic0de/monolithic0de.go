@@ -1119,6 +1119,11 @@ func (s *Store) VerifyAudit() error {
 	if err != nil {
 		return err
 	}
+	return verifyAuditState(st)
+}
+
+// verifyAuditState checks the audit chain of an already-loaded state.
+func verifyAuditState(st *State) error {
 	prev := auditGenesis()
 	for i, e := range st.Audit {
 		if e.Seq != int64(i)+1 {
