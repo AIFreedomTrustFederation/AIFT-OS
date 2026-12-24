@@ -292,6 +292,15 @@ func OpenWithOptions(dir string, now func() time.Time, opts OpenOptions) (*Store
 		sessions:       map[string]*LeaseSession{},
 	}
 	if _, err := os.Stat(s.statePath); errors.Is(err, os.ErrNotExist) {
+		// A missing state file is only a new store if nothing records an
+		// earlier one. The anchor and witness are written on every mutation,
+		// so either surviving means the state was lost or removed; starting a
+		// fresh genesis state would silently erase the audit log and restart
+		// scope fencing. Removing state, anchor and witness together is the
+		// deliberate way to start over.
+		if err := s.checkNoPriorHistory(); err != nil {
+			return nil, err
+		}
 		s.initializing = true
 		if err := s.mutate(func(st *State) error { return nil }); err != nil {
 			return nil, err
@@ -322,6 +331,27 @@ func OpenWithOptions(dir string, now func() time.Time, opts OpenOptions) (*Store
 	// supervisor without a durable record.
 	s.restoreSessions()
 	return s, nil
+}
+
+// checkNoPriorHistory reports ErrStateMissing when the anchor or a witness
+// with recorded mutations exists without a state file.
+func (s *Store) checkNoPriorHistory() error {
+	if _, err := os.Stat(s.anchorPath); err == nil {
+		return fmt.Errorf("%w: anchor %s exists; restore state.json from backup, or remove state, anchor and witness together to start a new store", ErrStateMissing, s.anchorPath)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	w, err := readWitness(s.witnessPath)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("%w: witness %s unreadable: %v", ErrStateMissing, s.witnessPath, err)
+	}
+	if w.Seq > 0 {
+		return fmt.Errorf("%w: witness %s records %d mutations; restore state.json from backup, or remove state, anchor and witness together to start a new store", ErrStateMissing, s.witnessPath, w.Seq)
+	}
+	return nil
 }
 
 // auditGenesis is the chain value before the first audit entry. Every audit

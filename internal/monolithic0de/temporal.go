@@ -21,6 +21,10 @@ var (
 	ErrWitnessUnavailable   = errors.New("monolithic0de: temporal witness unavailable")
 	ErrTemporalWitnessAhead = errors.New("monolithic0de: temporal witness is ahead of state")
 	ErrTemporalWitnessMatch = errors.New("monolithic0de: state does not match temporal witness")
+	// ErrStateMissing means the state file is gone while the anchor or witness
+	// shows the store already had history. Re-initializing would erase the audit
+	// log and restart scope fencing, so Open refuses instead.
+	ErrStateMissing = errors.New("monolithic0de: state missing but store has recorded history")
 )
 
 type temporalWitness struct {
