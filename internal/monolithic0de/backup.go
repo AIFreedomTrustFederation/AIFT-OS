@@ -44,9 +44,8 @@ type BackupManifest struct {
 // interleave, and only from a store whose audit chain verifies.
 //
 // A backup is not a way around rollback protection: restoring an older state
-// next to a live witness that has moved on is refused by the witness check
-// (ErrTemporalWitnessAhead, or ErrTemporalWitnessMatch when the witness is one
-// mutation ahead) and the store is left restricted. Restore by opening the
+// next to a live witness that has moved on is refused by the witness check on
+// the next mutation, and the store is left restricted. Restore by opening the
 // backup's own copy in a new directory, after retiring the old one.
 func (s *Store) Backup(dest string) (BackupManifest, error) {
 	s.mu.Lock()

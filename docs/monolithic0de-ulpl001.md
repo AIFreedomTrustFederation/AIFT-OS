@@ -127,9 +127,8 @@ after which a backup can be taken.
 
 Restore by opening the backup's own copy in a new directory, after retiring the
 old one. Copying an older backup's state and anchor next to a live witness that
-has moved on is a rollback. The witness check refuses it
-(`ErrTemporalWitnessAhead`, or `ErrTemporalWitnessMatch` when the witness is
-one mutation ahead) and leaves the store restricted.
+has moved on is a rollback. The witness check refuses it on the next mutation
+and leaves the store restricted.
 
 Limits:
 - Copying an older backup's own witness back together with its state and
