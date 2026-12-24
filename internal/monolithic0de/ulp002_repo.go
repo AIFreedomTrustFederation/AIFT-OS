@@ -72,8 +72,8 @@ type RepositoryReadbackRequest struct {
 }
 
 func (r *RepositoryReadbackRequest) validate() error {
-	if r.Repo == "" || r.TargetBranch == "" || r.ExpectedCommit == "" || r.LeaseID == "" || r.Scope == "" {
-		return fmt.Errorf("%w: repository, targetBranch, expectedCommit, leaseId and scope are required", ErrInvalidRequest)
+	if r.Repo == "" || r.TargetBranch == "" || r.ExpectedCommit == "" || r.Scope == "" {
+		return fmt.Errorf("%w: repository, targetBranch, expectedCommit and scope are required", ErrInvalidRequest)
 	}
 	if r.Scope != "repo:"+r.Repo {
 		return fmt.Errorf("%w: lease scope %q does not bind repository %q", ErrOperationDenied, r.Scope, r.Repo)
@@ -142,6 +142,37 @@ func (sv *server) repositoryReadback(principal string, a map[string]any) (any, e
 	if err := req.validate(); err != nil {
 		return nil, err
 	}
+	// A read-only operation can use standing delegated
+	// authority without acquiring an execution lease.
+	if req.LeaseID == "" {
+		authority, err := sv.s.AuthorizeStandingRead(
+			principal, req.Scope, OpRepoReadback,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		rb, err := nativerepo.ReadbackRemote(
+			sv.repos,
+			req.Repo,
+			"",
+			req.TargetBranch,
+			req.ExpectedCommit,
+		)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"nativerepo readback: %w", err,
+			)
+		}
+
+		return map[string]any{
+			"readback":      rb,
+			"authority":     authority,
+			"authorityMode": "standing",
+		}, nil
+	}
+
+	// Preserve the existing lease-based interface.
 	d, rc, err := sv.s.AuthorizeTransaction(principal, TransactionRequest{
 		LeaseID: req.LeaseID, Fencing: req.Fencing, Scope: req.Scope,
 		Revision: req.BaseRevision, Operation: OpRepoReadback,

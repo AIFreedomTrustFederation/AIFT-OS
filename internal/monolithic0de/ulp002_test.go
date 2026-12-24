@@ -21,7 +21,7 @@ func (c *v2Clock) add(d time.Duration) { c.mu.Lock(); c.t = c.t.Add(d); c.mu.Unl
 
 const hfsScope = "repo:AIFreedomTrustFederation/AIFT-OS/branch:feat/hfs09-1-federation-reconciliation"
 
-func v2Store(t *testing.T) (*Store, *v2Clock) {
+func v2Store(t testing.TB) (*Store, *v2Clock) {
 	t.Helper()
 	clk := &v2Clock{t: time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)}
 	s, err := Open(t.TempDir(), clk.now)
@@ -46,7 +46,7 @@ func v2Store(t *testing.T) (*Store, *v2Clock) {
 	return s, clk
 }
 
-func enroll(t *testing.T, s *Store, id string, ops ...string) (ed25519.PrivateKey, string) {
+func enroll(t testing.TB, s *Store, id string, ops ...string) (ed25519.PrivateKey, string) {
 	t.Helper()
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	tok := base64.RawURLEncoding.EncodeToString(append([]byte(id), make([]byte, 32)...))
@@ -357,7 +357,7 @@ func TestULP002InterruptedLockHolderRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.unlock()
-	if err := other.lock(); err != ErrStoreBusy {
+	if err := other.tryLock(); err != ErrStoreBusy {
 		if err == nil {
 			other.unlock()
 		}

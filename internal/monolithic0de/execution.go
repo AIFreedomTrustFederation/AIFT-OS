@@ -1,6 +1,7 @@
 package monolithic0de
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -97,6 +98,26 @@ func newTransaction(req ExecuteRequest, l *Lease, principal, state string, now t
 	}
 }
 
+// transactionParamsEqual ignores insignificant JSON
+// whitespace without weakening exact parameter binding.
+func transactionParamsEqual(a, b json.RawMessage) bool {
+	if bytes.Equal(a, b) {
+		return len(a) == 0 || json.Valid(a)
+	}
+
+	var left, right bytes.Buffer
+
+	if err := json.Compact(&left, a); err != nil {
+		return false
+	}
+
+	if err := json.Compact(&right, b); err != nil {
+		return false
+	}
+
+	return bytes.Equal(left.Bytes(), right.Bytes())
+}
+
 func (t *Transaction) sameRequest(req ExecuteRequest) bool {
 	return t.LeaseID == req.LeaseID &&
 		t.Fencing == req.Fencing &&
@@ -106,7 +127,7 @@ func (t *Transaction) sameRequest(req ExecuteRequest) bool {
 		t.ResourceID == req.ResourceID &&
 		t.ExpectedRevision == req.ExpectedRevision &&
 		t.Driver == req.Driver &&
-		string(t.Params) == string(req.Params)
+		transactionParamsEqual(t.Params, req.Params)
 }
 
 // txLeaseLocked validates the lease and all ULP-002 authorization fields under
@@ -225,6 +246,7 @@ func (s *Store) ExecuteTransaction(principal string, req ExecuteRequest) (Execut
 		res.UpdatedLease = l.ID
 		tx := newTransaction(req, l, principal, "committed", now, "")
 		tx.NewRevision = newRev
+		tx.CommittedAt = now
 		rc := leaseReceipt("execution", l, st)
 		rc.Operation = req.Operation
 		rc.ResourceID = req.ResourceID
@@ -271,6 +293,7 @@ func (s *Store) executeExternalConditional(principal string, req ExecuteRequest)
 	if err != nil {
 		return ExecutionResult{}, err
 	}
+	var existing bool
 	// Phase 1: durable prepared intent before touching the external resource.
 	if err := s.mutate(func(st *State) error {
 		now := s.now()
@@ -282,6 +305,14 @@ func (s *Store) executeExternalConditional(principal string, req ExecuteRequest)
 		if err != nil {
 			return err
 		}
+		if tx, exists := st.Transactions[req.IdempotencyKey]; exists {
+			if tx.Principal != principal || !tx.sameRequest(req) {
+				return ErrIdempotencyConflict
+			}
+			existing = true
+			return nil
+		}
+
 		res, ok := st.Resources[req.ResourceID]
 		if !ok {
 			return ErrResourceNotFound
@@ -292,9 +323,7 @@ func (s *Store) executeExternalConditional(principal string, req ExecuteRequest)
 		if res.Revision != req.ExpectedRevision {
 			return ErrRevisionMismatch
 		}
-		if _, exists := st.Transactions[req.IdempotencyKey]; exists {
-			return ErrIdempotencyConflict
-		}
+
 		tx := newTransaction(req, l, principal, "prepared", now, "")
 		tx.NewRevision = res.Revision + 1
 		st.Transactions[req.IdempotencyKey] = tx
@@ -303,6 +332,19 @@ func (s *Store) executeExternalConditional(principal string, req ExecuteRequest)
 	}); err != nil {
 		return ExecutionResult{}, err
 	}
+	if existing {
+		tx, err := s.GetTransaction(req.IdempotencyKey)
+		if err != nil {
+			return ExecutionResult{}, err
+		}
+
+		var out ExecutionResult
+		if err := s.replayTransaction(nil, tx, req, &out); err != nil {
+			return ExecutionResult{}, err
+		}
+		return out, nil
+	}
+
 	crashPoint("after_prepare")
 	// Phase 2: revalidate under the store lock, perform the resource
 	// conditional write and commit the receipt in one critical section. The
@@ -315,14 +357,42 @@ func (s *Store) executeExternalConditional(principal string, req ExecuteRequest)
 		if t == nil || t.State != "prepared" {
 			return ErrTransactionNotFound
 		}
-		l, ok := st.Leases[t.LeaseID]
-		if !ok || l.State != "active" || l.Fencing != t.Fencing || !now.Before(l.ExpiresAt) {
+		s.expireLocked(st, now)
+
+		abort := func(reason string) error {
 			t.State = "aborted"
-			t.Detail = "lease no longer active before external commit"
-			s.auditLocked(st, now, "execute_abort", nil, "aborted", t.Detail)
+			t.Detail = reason
+			s.auditLocked(
+				st, now, "execute_abort",
+				nil, "aborted", reason,
+			)
 			return nil
 		}
+
+		if st.Restricted {
+			return abort("restricted before external commit")
+		}
+
+		if t.Principal != principal || !t.sameRequest(req) {
+			return abort("transaction binding changed")
+		}
+
+		// Revalidate the complete authorization contract,
+		// not only the lease state and expiry.
+		l, err := s.txLeaseLocked(st, principal, req, now)
+		if err != nil {
+			return abort(err.Error())
+		}
+
 		r := st.Resources[t.ResourceID]
+		if r == nil {
+			return abort("resource missing before external commit")
+		}
+
+		if r.Driver != t.Driver {
+			return abort("resource driver changed before external commit")
+		}
+
 		if r.Revision != t.ExpectedRevision {
 			t.State = "aborted"
 			t.Detail = "resource revision changed before external commit"
@@ -419,7 +489,7 @@ func (s *Store) ReconcileTransaction(idempotencyKey string) (*Transaction, error
 			return nil
 		}
 		switch {
-		case current.Revision == tx.NewRevision && string(current.Value) == string(tx.Params):
+		case current.Revision == tx.NewRevision && transactionParamsEqual(current.Value, tx.Params):
 			tx.State = "committed"
 			tx.CommittedAt = s.now()
 			r.Revision = tx.NewRevision

@@ -1364,3 +1364,78 @@ func (s *Store) LivingIndex(viewer string) ([]IndexRecord, error) {
 	})
 	return out, nil
 }
+
+// StandingAuthority represents an authenticated principal's
+// existing delegation, independently of execution leases.
+//
+// This is an authorization decision, not a bearer credential,
+// exclusive reservation, or permission to mutate resources.
+type StandingAuthority struct {
+	Principal    string `json:"principal"`
+	Scope        string `json:"scope"`
+	Operation    string `json:"operation"`
+	DelegationID string `json:"delegationId"`
+}
+
+// AuthorizeStandingRead checks an existing delegation without
+// acquiring, renewing, rotating or inspecting execution leases.
+//
+// Callers must authenticate the principal before invoking this
+// method. Protected mutations must use their own integrity
+// and authorization boundary.
+func (s *Store) AuthorizeStandingRead(
+	principal, scope, operation string,
+) (StandingAuthority, error) {
+	var out StandingAuthority
+
+	if principal == "" {
+		return out, ErrUnauthenticated
+	}
+
+	if err := validScope(scope, 2); err != nil {
+		return out, err
+	}
+
+	// Explicit allowlist. Standing read authority cannot be
+	// substituted for protected mutation authority.
+	switch operation {
+	case OpRepoReadback:
+	default:
+		return out, ErrOperationDenied
+	}
+
+	// Preserve the existing temporal integrity boundary during
+	// migration. No execution lease or signing key is required.
+	err := s.authoritySnapshot(func(st *State) error {
+		if st.Restricted {
+			return ErrRestricted
+		}
+
+		if _, err := activePrincipalLocked(st, principal); err != nil {
+			return err
+		}
+
+		d := findDelegationLocked(
+			st, principal, scope, []string{operation},
+		)
+
+		if d == nil {
+			return ErrNotDelegated
+		}
+
+		out = StandingAuthority{
+			Principal:    principal,
+			Scope:        scope,
+			Operation:    operation,
+			DelegationID: d.ID,
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return StandingAuthority{}, err
+	}
+
+	return out, nil
+}
