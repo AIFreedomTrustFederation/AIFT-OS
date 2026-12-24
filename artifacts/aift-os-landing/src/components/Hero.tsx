@@ -1,268 +1,268 @@
 import { motion } from "framer-motion";
 import { useEffect, useRef } from "react";
 
-// Toroidal manifold canvas — draws the iconic dual-cone torus with rainbow field lines
+// ALSS-001 candidate: nested ring tori, orthographic projection, symbolic colors.
 function ToroidalCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    // Capture non-null context into a stable const so all inner closures stay type-safe
-    const gfx: CanvasRenderingContext2D = ctx;
-
-    const W = canvas.width;
-    const H = canvas.height;
-    const cx = W / 2;
-    const cy = H / 2;
-
-    let raf: number;
-    let t = 0;
-
-    // Spectrum color at position 0–1
-    function spectrumColor(p: number, alpha = 1): string {
-      const hue = p * 280; // 0=red (0°) → 280=violet
-      return `hsla(${hue}, 100%, 60%, ${alpha})`;
-    }
-
-    // Draw an ellipse path (helper)
-    function ellipse(x: number, y: number, rx: number, ry: number, tilt = 0) {
-      gfx.beginPath();
-      gfx.ellipse(x, y, rx, ry, tilt, 0, Math.PI * 2);
-    }
-
-    // Draw field lines — horizontal ellipses that form the torus body
-    function drawFieldLines() {
-      const count = 20;
-      for (let i = 0; i < count; i++) {
-        const p = i / (count - 1); // 0..1
-        // Map 0=bottom (max expansion, red) → 0.5=equator (green) → 1=top (blue/violet)
-        const specP = 1 - p; // flip so top=high freq
-        const color = spectrumColor(
-          specP,
-          0.18 + Math.sin(t * 0.02 + i * 0.3) * 0.06,
-        );
-
-        // Vertical position: field lines crowd near the equator
-        const rawY = (p - 0.5) * H * 0.85;
-        const yy = cy + rawY;
-
-        // Horizontal radius: widest at equator (torus shape)
-        const equatorR = W * 0.44;
-        const squeeze = Math.cos((rawY / (H * 0.43)) * (Math.PI / 2));
-        const rx = equatorR * squeeze;
-        const ry = Math.max(4, rx * 0.12);
-
-        if (rx < 4) continue;
-
+    const gfx = canvas.getContext("2d");
+    if (!gfx) return;
+    const W = canvas.width, H = canvas.height;
+    const tau = 2 * Math.PI;
+    const R = 0.51;
+    const palette = ["#000000","#800020","#991B1B","#D4AF37","#047857","#115E59","#1D4ED8","#581C87","#FFFFFF"];
+    const color = (z: number, r: number) => palette[Math.max(0, Math.min(8, Math.round(4 * (1 + z / r))))];
+    const point = (u: number, v: number, r: number) => {
+      const x = (R + r * Math.cos(v)) * Math.cos(u);
+      const y = (R + r * Math.cos(v)) * Math.sin(u);
+      const z = r * Math.sin(v);
+      return { x: W/2 + x * W*.47, y: H/2 + (y*.34-z*.94)*W*.47, z };
+    };
+    gfx.clearRect(0,0,W,H);
+    for (const r of [0.18,0.26,0.34,0.42]) {
+      gfx.globalAlpha = r === 0.42 ? 0.85 : 0.38;
+      gfx.lineWidth = 1.2;
+      for (let j=0;j<32;j++) {
+        for (let k=0;k<96;k++) {
+          const u=j*tau/32, v=k*tau/96;
+          const a=point(u,v,r), b=point(u,v+tau/96,r);
+          gfx.strokeStyle=color((a.z+b.z)/2,r);
+          gfx.beginPath(); gfx.moveTo(a.x,a.y); gfx.lineTo(b.x,b.y); gfx.stroke();
+        }
+      }
+      for (let j=0;j<16;j++) {
+        const v=j*tau/16;
+        gfx.strokeStyle=j===0 ? "#FFFFFF" : color(r*Math.sin(v),r);
         gfx.beginPath();
-        gfx.ellipse(cx, yy, rx, ry, 0, 0, Math.PI * 2);
-        gfx.strokeStyle = color;
-        gfx.lineWidth = 1;
+        for(let k=0;k<=96;k++){
+          const p=point(k*tau/96,v,r);
+          if(k===0) gfx.moveTo(p.x,p.y); else gfx.lineTo(p.x,p.y);
+        }
         gfx.stroke();
       }
     }
-
-    // Draw the outer torus envelope (two mirrored arcs forming the oval)
-    function drawOuterEnvelope() {
-      const pulseScale = 1 + Math.sin(t * 0.015) * 0.01;
-      const envW = W * 0.46 * pulseScale;
-      const envH = H * 0.46 * pulseScale;
-
-      // Outer glow
-      for (let g = 3; g >= 0; g--) {
-        gfx.beginPath();
-        gfx.ellipse(cx, cy, envW + g * 8, envH + g * 8, 0, 0, Math.PI * 2);
-        gfx.strokeStyle = `rgba(255,255,255,${0.04 - g * 0.008})`;
-        gfx.lineWidth = 2;
-        gfx.stroke();
-      }
-
-      // Main envelope
+    gfx.globalAlpha=1;
+    // ALSS-002: dimensionless planar sacred geometry studies, not physical fields.
+    const a = W * .052;
+    gfx.save();
+    gfx.translate(W/2,H/2);
+    gfx.lineWidth = 1.3;
+    gfx.strokeStyle = "#34D399";
+    for(let q=-2;q<=2;q++) for(let s=-2;s<=2;s++){
+      if(Math.abs(q+s)>2) continue;
+      gfx.beginPath(); gfx.arc(a*(q+s/2),a*Math.sqrt(3)*s/2,a,0,tau); gfx.stroke();
+    }
+    // D12 rose mandala, r = A cos(6 theta).
+    gfx.strokeStyle="#D4AF37";
+    gfx.beginPath();
+    for(let k=0;k<=720;k++){
+      const t=k*tau/720, r=3.4*a*Math.cos(6*t);
+      if(k===0) gfx.moveTo(r*Math.cos(t),r*Math.sin(t)); else gfx.lineTo(r*Math.cos(t),r*Math.sin(t));
+    }
+    gfx.closePath(); gfx.stroke();
+    // Golden logarithmic spiral; not asserted equivalent to a Krystal spiral.
+    const phi=(1+Math.sqrt(5))/2;
+    for(let j=0;j<4;j++){
+      gfx.strokeStyle=j%2===0?"#1D4ED8":"#991B1B";
       gfx.beginPath();
-      gfx.ellipse(cx, cy, envW, envH, 0, 0, Math.PI * 2);
-      gfx.strokeStyle = "rgba(255,255,255,0.25)";
-      gfx.lineWidth = 1.5;
+      for(let k=0;k<=360;k++){
+        const t=k*2*tau/360, r=.075*a*Math.exp(2*Math.log(phi)*t/Math.PI), p=t+j*tau/4;
+        if(k===0) gfx.moveTo(r*Math.cos(p),r*Math.sin(p)); else gfx.lineTo(r*Math.cos(p),r*Math.sin(p));
+      }
       gfx.stroke();
     }
-
-    // Draw spectrum energy flows — curved vertical lines sweeping the torus
-    function drawEnergyFlows() {
-      const flowCount = 16;
-      for (let f = 0; f < flowCount; f++) {
-        const angle = (f / flowCount) * Math.PI * 2 + t * 0.003;
-        const sideX = Math.cos(angle);
-        const _side = sideX > 0 ? 1 : -1; // left or right lobe (unused directly)
-        if (Math.abs(sideX) < 0.15) continue; // skip near-vertical
-
-        const envW = W * 0.45;
-        const envH = H * 0.45;
-
-        // A bezier from bottom to top curving through the torus edge
-        const bx = cx + sideX * envW * 0.6;
-        const topY = cy - envH * 0.82;
-        const botY = cy + envH * 0.82;
-        const ctrlX = cx + sideX * envW * 1.05;
-
-        // Animate alpha
-        const alpha =
-          (0.07 + Math.abs(Math.sin(t * 0.02 + f)) * 0.08) * Math.abs(sideX);
-        const hue = ((f / flowCount) * 280 + t * 0.3) % 360;
-        gfx.beginPath();
-        gfx.moveTo(bx, botY);
-        gfx.quadraticCurveTo(ctrlX, cy, bx, topY);
-        gfx.strokeStyle = `hsla(${hue}, 100%, 65%, ${alpha})`;
-        gfx.lineWidth = 1;
-        gfx.stroke();
+    // Bounded recursive triangular fractal: three half-scale copies.
+    function gasket(x:number,y:number,size:number,depth:number){
+      const h=size*Math.sqrt(3)/2;
+      if(depth===0){
+        gfx.beginPath(); gfx.moveTo(x,y); gfx.lineTo(x-size/2,y+h); gfx.lineTo(x+size/2,y+h); gfx.closePath(); gfx.stroke(); return;
       }
+      gasket(x,y,size/2,depth-1);
+      gasket(x-size/4,y+h/2,size/2,depth-1);
+      gasket(x+size/4,y+h/2,size/2,depth-1);
     }
-
-    // Chakra nodes along vertical axis
-    const CHAKRAS = [
-      { name: "Crown", p: 0.02, color: "#cc88ff" },
-      { name: "Third Eye", p: 0.14, color: "#8855ff" },
-      { name: "Throat", p: 0.27, color: "#44aaff" },
-      { name: "Heart", p: 0.4, color: "#00ff88" },
-      { name: "Solar Plexus", p: 0.55, color: "#ffdd00" },
-      { name: "Sacral", p: 0.68, color: "#ff8800" },
-      { name: "Root", p: 0.82, color: "#ff2200" },
-    ];
-
-    function drawChakraNodes() {
-      const envH = H * 0.45;
-      const topY = cy - envH * 0.9;
-      const totalH = envH * 1.8;
-
-      CHAKRAS.forEach((ch, i) => {
-        const nodeY = topY + ch.p * totalH;
-        const pulse = 1 + Math.sin(t * 0.04 + i * 0.7) * 0.3;
-        const r = 5 * pulse;
-
-        // Outer glow
-        const grad = gfx.createRadialGradient(cx, nodeY, 0, cx, nodeY, r * 5);
-        grad.addColorStop(0, ch.color + "99");
-        grad.addColorStop(1, ch.color + "00");
-        gfx.beginPath();
-        gfx.arc(cx, nodeY, r * 5, 0, Math.PI * 2);
-        gfx.fillStyle = grad;
-        gfx.fill();
-
-        // Core dot
-        gfx.beginPath();
-        gfx.arc(cx, nodeY, r, 0, Math.PI * 2);
-        gfx.fillStyle = ch.color;
-        gfx.shadowColor = ch.color;
-        gfx.shadowBlur = 20;
-        gfx.fill();
-        gfx.shadowBlur = 0;
-      });
-    }
-
-    // Vertical axis line
-    function drawAxis() {
-      const envH = H * 0.46;
-      const grad = gfx.createLinearGradient(cx, cy - envH, cx, cy + envH);
-      grad.addColorStop(0, "rgba(200,150,255,0.8)");
-      grad.addColorStop(0.25, "rgba(60,160,255,0.6)");
-      grad.addColorStop(0.5, "rgba(0,255,140,0.5)");
-      grad.addColorStop(0.75, "rgba(255,180,0,0.6)");
-      grad.addColorStop(1, "rgba(255,40,0,0.7)");
-      gfx.beginPath();
-      gfx.moveTo(cx, cy - envH);
-      gfx.lineTo(cx, cy + envH);
-      gfx.strokeStyle = grad;
-      gfx.lineWidth = 1.5;
-      gfx.stroke();
-    }
-
-    // Coherence horizon glow at equator
-    function drawEquatorGlow() {
-      const envW = W * 0.44;
-      const pulse = 0.04 + Math.sin(t * 0.025) * 0.02;
-      const grad = gfx.createRadialGradient(cx, cy, 0, cx, cy, envW);
-      grad.addColorStop(0, `rgba(0,255,140,${pulse})`);
-      grad.addColorStop(0.5, `rgba(0,200,120,${pulse * 0.3})`);
-      grad.addColorStop(1, "transparent");
-      gfx.beginPath();
-      gfx.ellipse(cx, cy, envW, envW * 0.15, 0, 0, Math.PI * 2);
-      gfx.fillStyle = grad;
-      gfx.fill();
-    }
-
-    // Top convergence cone glow (blueshift — blue/violet)
-    function drawConeGlows() {
-      const envH = H * 0.45;
-
-      // Top (blueshift convergence)
-      const topGrad = gfx.createRadialGradient(
-        cx,
-        cy - envH * 0.9,
-        0,
-        cx,
-        cy - envH * 0.9,
-        W * 0.25,
-      );
-      topGrad.addColorStop(
-        0,
-        `rgba(150,100,255,${0.12 + Math.sin(t * 0.02) * 0.04})`,
-      );
-      topGrad.addColorStop(1, "transparent");
-      gfx.beginPath();
-      gfx.arc(cx, cy - envH * 0.9, W * 0.25, 0, Math.PI * 2);
-      gfx.fillStyle = topGrad;
-      gfx.fill();
-
-      // Bottom (redshift expansion)
-      const botGrad = gfx.createRadialGradient(
-        cx,
-        cy + envH * 0.9,
-        0,
-        cx,
-        cy + envH * 0.9,
-        W * 0.25,
-      );
-      botGrad.addColorStop(
-        0,
-        `rgba(255,60,0,${0.1 + Math.sin(t * 0.02 + 1) * 0.04})`,
-      );
-      botGrad.addColorStop(1, "transparent");
-      gfx.beginPath();
-      gfx.arc(cx, cy + envH * 0.9, W * 0.25, 0, Math.PI * 2);
-      gfx.fillStyle = botGrad;
-      gfx.fill();
-    }
-
-    function render() {
-      gfx.clearRect(0, 0, W, H);
-
-      drawConeGlows();
-      drawEquatorGlow();
-      drawFieldLines();
-      drawEnergyFlows();
-      drawOuterEnvelope();
-      drawAxis();
-      drawChakraNodes();
-
-      t++;
-      raf = requestAnimationFrame(render);
-    }
-
-    render();
-    return () => cancelAnimationFrame(raf);
+    gfx.strokeStyle="#581C87";
+    gfx.globalAlpha=.65;
+    gasket(0,-4.8*a,9.6*a,3);
+    gfx.restore();
+    const glow=gfx.createRadialGradient(W/2,H/2,0,W/2,H/2,W*.065);
+    glow.addColorStop(0,"#FFFFFF"); glow.addColorStop(.3,"#34D399"); glow.addColorStop(1,"#04785700");
+    gfx.fillStyle=glow; gfx.fillRect(W/2-W*.065,H/2-W*.065,W*.13,W*.13);
   }, []);
+  return <canvas ref={canvasRef} width={700} height={700} role="img"
+    aria-label="Conceptual nested ring tori with Flower of Life, rose mandala, golden spirals and triangular fractal; symbolic colors, not a measured physical field."
+    className="w-full max-w-[700px] mx-auto opacity-90" style={{ maxHeight: "70vh", objectFit:"contain" }} />;
+}
 
-  return (
-    <canvas
-      ref={canvasRef}
-      width={700}
-      height={700}
-      className="w-full max-w-[700px] mx-auto opacity-90"
-      style={{ maxHeight: "70vh" }}
-    />
-  );
+
+ // ALSS-003: bounded native GPU volume study; symbolic, not a physical simulation.
+function LivingVolume() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: false });
+    if (!gl) return;
+    const vertex = `#version 300 es
+    void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`;
+    const fragment = `#version 300 es
+    precision highp float;
+    uniform vec2 size;
+    uniform float time;
+    uniform vec2 angle;
+    out vec4 outColor;
+    float s(float x){x=clamp(x,0.,1.);return x*x*x*(10.+x*(-15.+6.*x));}
+    // ALSS-007: seven symbolic lotus bands, not biological frequencies.
+    vec3 linearRGB(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+    const int petals[7]=int[7](4,6,10,12,16,2,1000);
+    const vec3 hues[7]=vec3[7](vec3(153.,27.,27.),vec3(128.,0.,32.),vec3(212.,175.,55.),vec3(4.,120.,87.),vec3(29.,78.,216.),vec3(88.,28.,135.),vec3(255.));
+    vec3 palette(float h){
+      float x=clamp((h+1.)*3.,0.,6.);
+      int k=min(5,int(floor(x)));
+      vec3 c=mix(linearRGB(hues[k]/255.),linearRGB(hues[k+1]/255.),s(fract(x)+float(x>=6.)));
+      return c*s((h+1.)*6.);
+    }
+    float lotusField(float h,float u,float r){
+      float sum=0.,weight=0.;
+      for(int k=0;k<7;k++){
+        float center=(float(k)-3.)/3.;
+        float w=exp(-pow((h-center)*5.,2.));
+        // Crown: 25 concentric rings of 40 petals = 1000 total in the canonical design.
+        // This volume study resolves a 40-fold envelope, not all 1000 petals.
+        float n=float(k==6?40:petals[k]);
+        float target=.62+.18*cos(n*u);
+        float d=r-target;
+        sum+=w*exp(-d*d/.0018);weight+=w;
+      }
+      return sum/max(weight,1e-6);
+    }
+    mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+    void main(){
+      vec2 uv=(gl_FragCoord.xy-.5*size)/min(size.x,size.y)*2.3;
+      vec3 accum=vec3(0.);float alpha=0.;
+      for(int i=0;i<96;i++){
+        vec3 p=vec3(uv,1.15-float(i)*2.3/95.);
+        p.yz=rot(angle.x)*p.yz;p.xz=rot(angle.y)*p.xz;
+        vec2 q=vec2(length(p.xy)-.60,p.z);
+        float r=length(q)/.36;
+        if(r>1.)continue;
+        float h=clamp(p.z/.36,-1.,1.);
+        float u=atan(p.y,p.x),v=atan(q.y,q.x+1e-8);
+        float wave=.5+.5*(.6*r*cos(v+2.*u-time)+.4*r*r*cos(2.*v+3.*u-time));
+        float bands=pow(.5+.5*cos(35.*r),12.);
+        float winding=pow(.5+.5*cos(3.*v+5.*u-time),24.)*s(r)*r*r*r;
+        // ALSS-004: exact planar constructions swept through toroidal coordinates.
+        // Local cross-section coordinates; all curves sample the same spectral field.
+        vec2 local=q/.36;
+        float flower=10.;
+        for(int j=-2;j<=2;j++)for(int k=-2;k<=2;k++){
+          if(abs(j+k)>2)continue;
+          vec2 center=.28*vec2(float(j)+.5*float(k),.866025403784*float(k));
+          flower=min(flower,abs(length(local-center)-.28));
+        }
+        float rose=abs(r-.78*abs(cos(6.*v)))*s(r*20.)+(1.-s(r*20.));
+        float lattice=max(exp(-flower*flower/ .00032),exp(-rose*rose/.00032));
+        // Two regular tetrahedra, represented by their edge distances in model space.
+        float tetra=10.;
+        for(int signIndex=0;signIndex<2;signIndex++){
+          float sg=signIndex==0?1.:-1.;
+          vec3 vertices[4]=vec3[4](vec3(1.,1.,1.),vec3(1.,-1.,-1.),vec3(-1.,1.,-1.),vec3(-1.,-1.,1.));
+          for(int j=0;j<4;j++)for(int k=j+1;k<4;k++){
+            vec3 a=sg*.48*vertices[j],b=sg*.48*vertices[k],d=b-a;
+            tetra=min(tetra,length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.)));
+          }
+        }
+        lattice=max(lattice,exp(-tetra*tetra/.00012));
+        // Golden logarithmic spirals, quarter-turn growth = golden ratio.
+        // Finite spiral arcs; angular copies and turns are evaluated explicitly.
+        float spiral=10.;
+        const float tau=6.28318530718;
+        const float growth=.3063489625300331;
+        for(int arm=0;arm<4;arm++){
+          float a0=mod(v-float(arm)*tau/4.,tau);
+          for(int turn=0;turn<2;turn++){
+            float a1=a0+float(turn)*tau;
+            float rr=.02*exp(growth*a1);
+            spiral=min(spiral,abs(r-rr));
+          }
+        }
+        float spiralField=exp(-spiral*spiral/.00018)*s(r*30.);
+        // Three-level triangular gasket in barycentric coordinates.
+        vec2 b=vec2((local.x+.8)/1.6-(local.y+.46)/2.771281292, (local.y+.46)/1.385640646);
+        float gasket=0.;
+        if(b.x>=0.&&b.y>=0.&&b.x+b.y<=1.){
+          bool inside=true;
+          for(int level=0;level<3;level++){
+            if(b.x>=.5)b=2.*b-vec2(1.,0.);
+            else if(b.y>=.5)b=2.*b-vec2(0.,1.);
+            else if(b.x+b.y<=.5)b*=2.;
+            else {inside=false;break;}
+          }
+          if(inside)gasket=1.-smoothstep(.015,.06,min(min(b.x,b.y),1.-b.x-b.y));
+        }
+        lattice=max(lattice,max(spiralField,gasket*.65));
+        lattice=max(lattice,lotusField(h,u,r));
+        float w=1.-(1.-exp(-r*r/.018))*(1.-s(pow(r,8.)));
+        w*=s((h+1.)*4.);
+        vec3 c=mix(palette(h),vec3(1.),w);
+        c*=s((h+1.)*6.);
+        c=mix(c,vec3(1.),.22*wave*winding*s((h+1.)*4.));
+        float density=(.012+.045*bands+.06*winding+.025*lattice)*s((1.-r)*30.);
+        accum+=(1.-alpha)*density*c;alpha+=(1.-alpha)*density;
+      }
+      vec3 c=accum/max(alpha,1e-6);
+      c=mix(12.92*c,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(vec3(.0031308),c));
+      outColor=vec4(clamp(c,0.,1.),alpha);
+    }`;
+    const compile = (type: number, source: string) => {
+      const shader = gl.createShader(type);
+      if (!shader) return null;
+      gl.shaderSource(shader, source); gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) { gl.deleteShader(shader); return null; }
+      return shader;
+    };
+    const vs=compile(gl.VERTEX_SHADER,vertex),fs=compile(gl.FRAGMENT_SHADER,fragment);
+    const program=gl.createProgram();
+    if (!vs || !fs || !program) { if(vs)gl.deleteShader(vs);if(fs)gl.deleteShader(fs);if(program)gl.deleteProgram(program);return; }
+    gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+    gl.deleteShader(vs);gl.deleteShader(fs);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return;}
+    gl.useProgram(program);
+    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+    const size=gl.getUniformLocation(program,"size"),time=gl.getUniformLocation(program,"time"),angle=gl.getUniformLocation(program,"angle");
+    let frame=0, lastDraw=-Infinity, ax=.85,ay=0,drag=false,lastX=0,lastY=0,visible=true;
+    let budget=240, slowFrames=0, fastFrames=0, dirty=true;
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const down=(e:PointerEvent)=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);};
+    const move=(e:PointerEvent)=>{if(drag){ay+=(e.clientX-lastX)*.01;ax+=(e.clientY-lastY)*.01;lastX=e.clientX;lastY=e.clientY;dirty=true;}};
+    const up=()=>{drag=false;};
+    const observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??false;});
+    observer.observe(canvas);
+    const draw=(t:number)=>{
+      if(visible&&!document.hidden&&t-lastDraw>=33&&(!reduced.matches||dirty||canvas.width!==Math.max(1,Math.min(budget,Math.round(canvas.clientWidth||320))))){
+        const elapsed=t-lastDraw;
+        if(Number.isFinite(elapsed)&&!reduced.matches){
+          slowFrames=elapsed>55?slowFrames+1:0;
+          fastFrames=elapsed<42?fastFrames+1:0;
+          if(slowFrames>=5){budget=Math.max(120,Math.floor(budget*.8));slowFrames=0;}
+          if(fastFrames>=90){budget=Math.min(480,budget+24);fastFrames=0;}
+        }
+        lastDraw=t;dirty=false;
+        const n=Math.max(1,Math.min(budget,Math.round(canvas.clientWidth||320)));
+        if(canvas.width!==n||canvas.height!==n){canvas.width=n;canvas.height=n;}
+        gl.viewport(0,0,n,n);gl.uniform2f(size,n,n);gl.uniform1f(time,reduced.matches?0:t*.0004);gl.uniform2f(angle,ax,ay);gl.drawArrays(gl.TRIANGLES,0,3);
+        canvas.style.visibility="visible";
+      }
+      frame=requestAnimationFrame(draw);
+    };
+    const lost=(e:Event)=>{e.preventDefault();cancelAnimationFrame(frame);canvas.style.visibility="hidden";};
+    canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",up);canvas.addEventListener("webglcontextlost",lost);
+    frame=requestAnimationFrame(draw);
+    return ()=>{cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",up);canvas.removeEventListener("pointercancel",up);canvas.removeEventListener("webglcontextlost",lost);gl.deleteVertexArray(vao);gl.deleteProgram(program);};
+  },[]);
+  return <div className="relative w-full max-w-[700px] mx-auto"><ToroidalCanvas/><canvas ref={ref} width={320} height={320} className="absolute inset-0 w-full h-full" style={{visibility:"hidden",background:"#000000",touchAction:"none"}} role="img" aria-label="Interactive symbolic sevenfold lotus torus with nested radial bands and Fibonacci harmonic windings. Drag to rotate."/></div>;
 }
 
 export function Hero() {
@@ -324,7 +324,7 @@ export function Hero() {
           transition={{ duration: 2, ease: "easeOut", delay: 0.4 }}
           className="w-full relative"
         >
-          <ToroidalCanvas />
+          <LivingVolume />
 
           {/* Left annotation */}
           <div className="hidden lg:block absolute left-0 top-1/4 w-52 text-right">
