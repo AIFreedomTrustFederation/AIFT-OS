@@ -1,0 +1,42 @@
+{
+  "schema": "aift.quantumnet.commissioning.v1",
+  "id": "quantumnet",
+  "directive": "QNET-001",
+  "lifecycle": "development-candidate",
+  "coordination_issue": "https://github.com/AIFreedomTrustFederation/AIFT-OS/issues/258",
+  "classical_authority": {
+    "provider": "Monolithic0de",
+    "lease_seconds": 600,
+    "atomic_exact_revision_authorization_required": true,
+    "physical_resource_lifetime_separate": true,
+    "integrated": false
+  },
+  "classical_security": "AIFT-Qrypt",
+  "classical_evidence_storage": "FractalHub",
+  "evidence_index": "CircleUnchain",
+  "scheduler": "AIFT-OS native Federation Scheduler",
+  "node_roles": ["classical-coordinator", "classical-simulator", "quantum-processor", "quantum-link-endpoint", "quantum-repeater"],
+  "evidence_classes": ["SIMULATION_ONLY", "HARDWARE_UNVERIFIED", "HARDWARE_INDEPENDENTLY_VERIFIED"],
+  "stages": [
+    {"id":"Q0","description":"Bounded reference simulation; four Bell measurement branches","status":"candidate"},
+    {"id":"Q1","description":"Classical orchestration testbed; backend interface and resource lifetime","status":"planned"},
+    {"id":"Q2","description":"Independent hardware enrollment and two-node entanglement link","status":"planned"},
+    {"id":"Q3","description":"Three-site entanglement swapping and independent witness","status":"planned"},
+    {"id":"Q4","description":"Distributed quantum circuit with remote operations and error comparison","status":"planned"},
+    {"id":"Q5","description":"Scale verified network routing, repeaters and resilient capacity","status":"planned"}
+  ],
+  "simulation": {
+    "command": "go run ./cmd/aift-quantum-sim",
+    "tests": "go test ./internal/quantumnet ./cmd/aift-quantum-sim",
+    "hardware_claim": false
+  },
+  "hardware_acceptance": {
+    "required": ["independent-endpoint-identities", "hardware-and-firmware-revisions", "calibration", "raw-outcomes", "measurement-settings", "sample-count", "loss-and-detection-assumptions", "statistical-uncertainty", "timing", "independent-review"],
+    "physical_backend_configured": false,
+    "verified_quantum_nodes": 0,
+    "verified_entanglement_links": 0,
+    "requires_classical_channel": true
+  },
+  "production_enabled": false,
+  "automatic_currency_issuance": false
+}
