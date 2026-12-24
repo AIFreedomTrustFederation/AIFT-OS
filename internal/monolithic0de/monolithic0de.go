@@ -504,6 +504,10 @@ func (s *Store) mutateRaw(fn func(*State) error) error {
 	ensureV2(st)
 	st.MutationSeq++
 	if err := fn(st); err != nil {
+		if errors.Is(err, ErrNotRestricted) {
+			// A refused recovery on a healthy store writes nothing.
+			return err
+		}
 		if err := s.writeState(st); err != nil {
 			return err
 		}
