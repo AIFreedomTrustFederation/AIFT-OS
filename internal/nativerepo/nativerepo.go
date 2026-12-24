@@ -3,7 +3,7 @@
 //
 // It deliberately has no credentials and no network remotes of its own: the
 // operator registers an explicit allowlist of worktree/remote pairs. A
-// candidate is prepared in a detached worktree at the exact base revision,
+// candidate is prepared using an isolated index at the exact base revision,
 // then published with a compare-and-swap push (--force-with-lease) so a moved
 // target aborts instead of forcing. GitHub/HTTPS remotes are refused unless
 // the operator registers them here; the gateway is the only component that
@@ -17,7 +17,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -171,8 +170,8 @@ func checkContent(name, content string) error {
 	return nil
 }
 
-// Prepare creates a detached candidate worktree at base, writes files, commits
-// and returns the candidate. It does not touch the target branch or remote.
+// Prepare creates a candidate using an isolated Git index at the exact base.
+// It does not touch the target branch or remote.
 func Prepare(r *Registry, repoID, base, candidateBranch string, files map[string]string, message string) (*Candidate, error) {
 	if r == nil {
 		return nil, errors.New("nativerepo: nil registry")
@@ -212,6 +211,9 @@ func Prepare(r *Registry, repoID, base, candidateBranch string, files map[string
 		if err != nil {
 			return nil, err
 		}
+		if clean != p {
+			return nil, fmt.Errorf("%w: noncanonical path %q", ErrUnsafePath, p)
+		}
 		if err := checkContent(clean, files[p]); err != nil {
 			return nil, err
 		}
@@ -219,50 +221,17 @@ func Prepare(r *Registry, repoID, base, candidateBranch string, files map[string
 	}
 	sort.Strings(paths)
 
-	tmp, err := os.MkdirTemp("", "aift-nativerepo-")
+	commit, err := prepareObjectCommit(
+		repo.Worktree, base, message, files,
+	)
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(tmp)
-	if _, err := git(repo.Worktree, "worktree", "add", "--detach", tmp, base); err != nil {
-		return nil, err
-	}
-	defer func() { _, _ = git(repo.Worktree, "worktree", "remove", "--force", tmp) }()
-	for _, p := range paths {
-		dest := filepath.Join(tmp, p)
-		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-			return nil, err
-		}
-		// The worktree is fresh, but a base commit may contain symlinks in
-		// parent directories. Resolve and re-check containment before writing.
-		parent, err := filepath.EvalSymlinks(filepath.Dir(dest))
-		if err != nil {
-			return nil, fmt.Errorf("%w: %s", ErrUnsafePath, p)
-		}
-		rel, err := filepath.Rel(tmp, parent)
-		if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
-			return nil, fmt.Errorf("%w: %s", ErrUnsafePath, p)
-		}
-		if err := os.WriteFile(dest, []byte(files[p]), 0o644); err != nil {
-			return nil, err
-		}
-	}
-	if _, err := git(tmp, "add", "-A"); err != nil {
-		return nil, err
-	}
-	if _, err := git(tmp, "-c", "user.name=AIFT Federation", "-c", "user.email=aift@localhost",
-		"commit", "-m", message); err != nil {
-		return nil, fmt.Errorf("nativerepo: candidate commit failed: %w", err)
-	}
-	commit, err := git(tmp, "rev-parse", "HEAD")
+	tree, err := git(repo.Worktree, "rev-parse", commit+"^{tree}")
 	if err != nil {
 		return nil, err
 	}
-	tree, err := git(tmp, "rev-parse", "HEAD^{tree}")
-	if err != nil {
-		return nil, err
-	}
-	treeBytes, err := gitBytes(tmp, "cat-file", "tree", tree)
+	treeBytes, err := gitBytes(repo.Worktree, "cat-file", "tree", tree)
 	if err != nil {
 		return nil, err
 	}
@@ -329,11 +298,64 @@ func Execute(r *Registry, repoID, remote, branch, expectedBase, commit string) (
 	if _, err := git(remote, "rev-parse", "--git-dir"); err != nil {
 		return nil, fmt.Errorf("%w: %s is not a git repository", ErrRepoNotFound, remote)
 	}
-	// Refuse to push if the candidate does not descend from the expected base.
-	mergeBase, err := git(repo.Worktree, "merge-base", expectedBase, commit)
-	if err != nil || mergeBase != expectedBase {
-		return nil, fmt.Errorf("%w: candidate is not based on %s", ErrStale, expectedBase)
+	// Enforce the registered target branch.
+	if repo.DefaultBranch == "" || branch != repo.DefaultBranch {
+		return nil, fmt.Errorf(
+			"%w: target branch is not registered",
+			ErrInvalidCandidate,
+		)
 	}
+
+	if _, err := git(repo.Worktree,
+		"check-ref-format", "refs/heads/"+branch,
+	); err != nil {
+		return nil, fmt.Errorf("%w: invalid branch", ErrInvalidCandidate)
+	}
+
+	// Require exact immutable commit identities.
+	for _, revision := range []string{expectedBase, commit} {
+		resolved, err := git(repo.Worktree,
+			"rev-parse", "--verify", revision+"^{commit}",
+		)
+		if err != nil || resolved != revision {
+			return nil, fmt.Errorf(
+				"%w: exact commit identity required",
+				ErrInvalidCandidate,
+			)
+		}
+	}
+
+	// Only retained native candidates may be published.
+	retained, err := git(repo.Worktree,
+		"rev-parse", "--verify",
+		"refs/aift/candidates/"+commit,
+	)
+	if err != nil || retained != commit {
+		return nil, fmt.Errorf(
+			"%w: candidate is not retained",
+			ErrInvalidCandidate,
+		)
+	}
+
+	// Reject merge commits and indirect descendants.
+	parentLine, err := git(repo.Worktree,
+		"rev-list", "--parents", "-n", "1", commit,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	parents := strings.Fields(parentLine)
+
+	if len(parents) != 2 ||
+		parents[0] != commit ||
+		parents[1] != expectedBase {
+		return nil, fmt.Errorf(
+			"%w: candidate parent does not match exact base",
+			ErrStale,
+		)
+	}
+
 	out, err := gitWithOutput(repo.Worktree, "push", "--force-with-lease="+branch+":"+expectedBase, remote, commit+":refs/heads/"+branch)
 	if err != nil {
 		if strings.Contains(out, "stale info") || strings.Contains(out, "rejected") {

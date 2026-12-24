@@ -1143,3 +1143,97 @@ func (s *Store) VerifyAudit() error {
 	}
 	return nil
 }
+
+// authoritySnapshot evaluates standing authority against
+// consistent native state without rewriting persistent
+// state during ordinary successful or denied reads.
+//
+// Security anomalies remain durable. No lease is acquired,
+// renewed, rotated or extended by this operation.
+func (s *Store) authoritySnapshotExclusive(
+	fn func(*State) error,
+) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if err := s.lock(); err != nil {
+		return err
+	}
+	defer s.unlock()
+
+	st, err := s.readState()
+	if err != nil {
+		return err
+	}
+
+	ensureV2(st)
+
+	// Unlike mutate, do not increment MutationSeq before
+	// validating the existing temporal witness.
+	if err := s.alignTemporalLocked(st); err != nil {
+		st.MutationSeq++
+
+		if writeErr := s.writeState(st); writeErr != nil {
+			return writeErr
+		}
+
+		if writeErr := s.writeAnchor(st); writeErr != nil {
+			return writeErr
+		}
+
+		if writeErr := s.writeWitnessIfNotAhead(st); writeErr != nil {
+			return writeErr
+		}
+
+		return err
+	}
+
+	// Ordinary evaluation uses only the in-memory snapshot.
+	// The persisted state, anchor and witness remain unchanged.
+	return fn(st)
+}
+
+// authoritySnapshot permits concurrent standing-authority
+// evaluations while excluding actual policy mutations.
+//
+// Security anomalies are revalidated under exclusive
+// synchronization before any durable transition.
+func (s *Store) authoritySnapshot(
+	fn func(*State) error,
+) error {
+	release, err := s.sharedReadLock()
+	if err != nil {
+		return err
+	}
+
+	st, temporalErr, err := func() (*State, error, error) {
+		defer release()
+
+		st, err := s.readState()
+		if err != nil {
+			return nil, nil, err
+		}
+
+		ensureV2(st)
+
+		if err := s.alignTemporalLocked(st); err != nil {
+			return nil, err, nil
+		}
+
+		return st, nil, nil
+	}()
+
+	if err != nil {
+		return err
+	}
+
+	if temporalErr != nil {
+		// Never upgrade a held shared lock.
+		// Re-read and revalidate the authoritative state.
+		return s.authoritySnapshotExclusive(fn)
+	}
+
+	// Evaluate the private snapshot outside the filesystem
+	// lock. No shared mutable state is exposed.
+	return fn(st)
+}
