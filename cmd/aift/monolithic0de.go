@@ -191,6 +191,32 @@ func runMonolithic0de(args []string) error {
 			}(),
 			"entries": entries,
 		})
+	case "backup":
+		flags, _ := m0Flags(rest)
+		out, err := m0Need(flags, "out")
+		if err != nil {
+			return fmt.Errorf("usage: aift monolithic0de backup --out DIR [--dir DIR]")
+		}
+		s, dir, err := m0Open(rest)
+		if err != nil {
+			return err
+		}
+		m, err := s.Backup(out)
+		if err != nil {
+			return err
+		}
+		return printJSON(map[string]any{"module": "monolithic0de", "version": monolithic0deVersion, "storePath": dir, "backup": out, "manifest": m})
+	case "verify-backup":
+		flags, _ := m0Flags(rest)
+		in, err := m0Need(flags, "backup")
+		if err != nil {
+			return fmt.Errorf("usage: aift monolithic0de verify-backup --backup DIR")
+		}
+		m, err := monolithic0de.VerifyBackup(in, monolithic0de.ServerClock())
+		if err != nil {
+			return err
+		}
+		return printJSON(map[string]any{"module": "monolithic0de", "version": monolithic0deVersion, "backup": in, "verified": true, "manifest": m})
 	case "issuer", "principal", "delegation", "serve", "index", "oauth":
 		return m0ULP002(sub, rest)
 	case "work":
@@ -217,6 +243,8 @@ func m0Usage() error {
 			"lease check --id ID --holder H --fencing N --scope S --revision R",
 			"recover [--dir DIR]",
 			"audit [--limit N] [--dir DIR]",
+			"backup --out DIR [--dir DIR]                      (verified copy of state, anchor and witness; restore by opening the copy in a new directory)",
+			"verify-backup --backup DIR",
 			"lease revoke --id ID --by OPERATOR [--reason R]   (ULP-002 operator revocation, cascades to children)",
 			"issuer init|show                                  (ULP-002 store-local Ed25519 receipt issuer; explicit operator action)",
 			"principal enroll --id kind:name --kind K --by OPERATOR [--public-key B64|--public-key-file F] [--token-file F|--token-sha256 HEX|--oauth-only] [--display-name N]",

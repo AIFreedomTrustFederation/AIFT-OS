@@ -96,9 +96,29 @@ State directory: `--dir DIR` or `AIFT_MONOLITHIC0DE_DIR` (default
 - Lease-aware integration with the VPS sovereign broker/worker (the next
   gateway increment) and enforcement over external systems whose bypass paths
   are not yet restricted.
-- Backup/rollback/restoration drills and offline acceptance suites (next increments).
+- Cross-node backup/restoration drills and offline acceptance suites (next increments). Single-node verified backup and a restore drill exist; see "Verified backup" below.
 
 These are recorded in the ledger; they are not implied as working.
+
+## Verified backup and restore drill
+
+`aift monolithic0de backup --out DIR [--dir DIR]` (`Store.Backup`) copies
+`state.json`, `temporal.json` and the temporal witness into an empty 0700
+directory, under the store lock, as 0600 files, and only when the audit chain
+verifies. `manifest.json` is written last. It holds the schema
+(`aift.monolithic0de.backup.v1`), the mutation sequence, the audit sequence and
+tip, and a SHA-256 per file. `aift monolithic0de verify-backup --backup DIR`
+(`VerifyBackup`) checks the hashes, opens a scratch copy, verifies its audit
+chain, and checks that it matches the manifest and is not restricted.
+
+Restore by opening the backup's own copy in a new directory, after retiring the
+old one. Copying an older backup's state and anchor next to a live witness that
+has moved on is a rollback. The witness check refuses it
+(`ErrTemporalWitnessAhead`, or `ErrTemporalWitnessMatch` when the witness is
+one mutation ahead) and leaves the store restricted.
+`internal/monolithic0de/backup_test.go` exercises the backup, the
+fresh-directory restore, both refusals, tampering, a missing manifest, a
+non-empty destination and a broken audit chain.
 
 ## 1b. Worker lease reconciliation (increment 1b)
 
