@@ -1,0 +1,82 @@
+{
+  "note": "Golden vectors produced by booksmith-ai scripts/isbnative/registry.mjs (PR 47). Public data only.",
+  "lifecycle": [
+    {
+      "entry": {
+        "namespace": "INFINITARIAN",
+        "revision": 13,
+        "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "key-register",
+        "native": "Genesis",
+        "record": {
+          "keyId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAGb9ECWmEzf6FDbhMw7dI8Ai3vmOSOcHUJFH7ukD7Ub0=\n-----END PUBLIC KEY-----\n",
+          "role": "owner",
+          "authorization": {
+            "keyId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "signature": "ignored"
+          },
+          "proof": "ignored",
+          "idempotencyKey": "key-register-bbbb",
+          "note": "Bücher <&> “quoted”"
+        }
+      },
+      "bytes": "[\"aift.isbnative.authority.v1\",\"INFINITARIAN\",13,\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"key-register\",\"{\\\"authorization\\\":{\\\"keyId\\\":\\\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\\\"},\\\"idempotencyKey\\\":\\\"key-register-bbbb\\\",\\\"keyId\\\":\\\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\\",\\\"note\\\":\\\"Bücher <&> “quoted”\\\",\\\"publicKey\\\":\\\"-----BEGIN PUBLIC KEY-----\\\\nMCowBQYDK2VwAyEAGb9ECWmEzf6FDbhMw7dI8Ai3vmOSOcHUJFH7ukD7Ub0=\\\\n-----END PUBLIC KEY-----\\\\n\\\",\\\"role\\\":\\\"owner\\\"}\"]"
+    },
+    {
+      "entry": {
+        "namespace": "INFINITARIAN",
+        "revision": 13,
+        "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "key-register",
+        "native": "Genesis",
+        "record": {
+          "keyId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAGb9ECWmEzf6FDbhMw7dI8Ai3vmOSOcHUJFH7ukD7Ub0=\n-----END PUBLIC KEY-----\n",
+          "role": "root",
+          "authorization": null,
+          "idempotencyKey": "key-register-root"
+        }
+      },
+      "bytes": "[\"aift.isbnative.authority.v1\",\"INFINITARIAN\",13,\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"key-register\",\"{\\\"idempotencyKey\\\":\\\"key-register-root\\\",\\\"keyId\\\":\\\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\\",\\\"publicKey\\\":\\\"-----BEGIN PUBLIC KEY-----\\\\nMCowBQYDK2VwAyEAGb9ECWmEzf6FDbhMw7dI8Ai3vmOSOcHUJFH7ukD7Ub0=\\\\n-----END PUBLIC KEY-----\\\\n\\\",\\\"role\\\":\\\"root\\\"}\"]"
+    }
+  ],
+  "receipt": {
+    "anchor": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "record": {
+      "version": 2,
+      "namespace": "INFINITARIAN",
+      "keyId": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "artifactId": "IP-AETHERION-2026-0001-E01-PDF-A94FC47492586",
+      "sha256": "94fc474925860fb09cc230445a89baff1b234a4be7b118378327e7e31145ffbc",
+      "bytes": 36,
+      "location": "https://aifreedomtrust.com/books/a.pdf?x=1&y=<2>",
+      "issuedAt": 1798102800,
+      "nonce": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "authorization": {
+        "protocol": "ULP-002/1",
+        "type": "authorization",
+        "subject": "a4d8ac1707d9721397378018105a0844",
+        "principal": "service:isbnative-signer",
+        "scope": "isbnative:INFINITARIAN/receipts",
+        "revision": "sha256:94fc474925860fb09cc230445a89baff1b234a4be7b118378327e7e31145ffbc",
+        "fencing": 1,
+        "operations": [
+          "isbnative:other",
+          "isbnative:sign-receipt"
+        ],
+        "operation": "isbnative:sign-receipt",
+        "delegationId": "dlg-7839b0652ff11163",
+        "state": "active",
+        "issuedAt": "2026-12-21T09:00:00Z",
+        "expiresAt": "2026-12-21T09:10:00Z",
+        "auditSeq": 3,
+        "auditHash": "016872bcaef6a4c06f0c2812ca0d47162578ce51fccf377585e3b2a8e08d55ac",
+        "issuer": "ed25519:4443c7d7d09445bd",
+        "signature": "QgHaLGNManV5hs6YFlaCJ/kStt6A5X98Aytxs/iV9Tj6CFJN8OU38v3Fgx53xAy1eXhcpH7+NJbxX+qa5an/CA=="
+      }
+    },
+    "authorizationDigest": "bf89f049184eaa4b631d5b462c3824945629d14f7a0722685d8c7b9fa82738a9",
+    "bytes": "[\"aift.isbnative.receipt.v2\",\"INFINITARIAN\",\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"IP-AETHERION-2026-0001-E01-PDF-A94FC47492586\",\"94fc474925860fb09cc230445a89baff1b234a4be7b118378327e7e31145ffbc\",36,\"https://aifreedomtrust.com/books/a.pdf?x=1&y=<2>\",1798102800,\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"bf89f049184eaa4b631d5b462c3824945629d14f7a0722685d8c7b9fa82738a9\"]"
+  }
+}
