@@ -358,7 +358,21 @@ func Execute(r *Registry, repoID, remote, branch, expectedBase, commit string) (
 	}
 	rb, err := ReadbackRemote(r, repoID, remote, branch, commit)
 	if err != nil {
-		return &Outcome{RepoID: repo.ID, Remote: remote, Branch: branch, ExpectedBase: expectedBase, Commit: commit, State: "unresolved", Message: err.Error(), At: time.Now().UTC()}, err
+		outcome := &Outcome{
+			RepoID:       repo.ID,
+			Remote:       remote,
+			Branch:       branch,
+			ExpectedBase: expectedBase,
+			State:        "unresolved",
+			Message:      err.Error(),
+			At:           time.Now().UTC(),
+		}
+		if rb != nil {
+			outcome.Commit = rb.Commit
+			outcome.Tree = rb.Tree
+			outcome.Digest = rb.Digest
+		}
+		return outcome, err
 	}
 	return &Outcome{
 		RepoID: repo.ID, Remote: remote, Branch: branch, ExpectedBase: expectedBase,
