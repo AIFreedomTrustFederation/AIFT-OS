@@ -171,7 +171,9 @@ type temporalAnchor struct {
 // moved back to active.
 func (s *Store) alignTemporalLocked(st *State, persistedSeq int64, persistedHash string) error {
 	now := s.now()
-	if a, err := readAnchor(s.anchorPath); err == nil {
+	a, err := readAnchor(s.anchorPath)
+	switch {
+	case err == nil:
 		if a.MaxSeenAt.After(st.MaxSeenAt) {
 			st.MaxSeenAt = a.MaxSeenAt
 			st.Epoch = a.Epoch
@@ -180,6 +182,19 @@ func (s *Store) alignTemporalLocked(st *State, persistedSeq int64, persistedHash
 			st.Restricted = true
 			st.RestrictedReason = a.RestrictedReason
 		}
+	case errors.Is(err, os.ErrNotExist):
+		// A new store has no anchor until its first commit; the witness check
+		// below still guards an existing store whose anchor was removed.
+	case !s.initializing && !st.Restricted:
+		// An anchor that exists but cannot be read may hide a higher
+		// high-water mark or a restricted flag, so fail closed. The mutation's
+		// error path then rewrites the anchor with the restricted state, and
+		// ResolveRecovery is the operator's way back.
+		st.Restricted = true
+		st.RestrictedReason = "temporal_anchor_unreadable"
+		st.Epoch++
+		s.auditLocked(st, now, "temporal_restrict", nil, "anchor_unreadable", err.Error())
+		return fmt.Errorf("%w: temporal anchor unreadable: %v", ErrRestricted, err)
 	}
 	if st.Restricted {
 		return ErrRestricted
