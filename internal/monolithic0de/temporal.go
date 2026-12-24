@@ -33,8 +33,17 @@ type temporalWitness struct {
 	Epoch     int64     `json:"epoch"`
 	Seq       int64     `json:"seq"`
 	StateHash string    `json:"stateHash"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	// HashFormat marks a witness whose StateHash is comparable with
+	// stateHash of the state as read back from disk. Witnesses written before
+	// the field existed carry 0 and are not hash-compared, so a store created
+	// by an older build is re-anchored by its next mutation instead of being
+	// restricted by an encoding difference.
+	HashFormat int       `json:"hashFormat,omitempty"`
+	UpdatedAt  time.Time `json:"updatedAt"`
 }
+
+// witnessHashFormat is the current HashFormat.
+const witnessHashFormat = 1
 
 func readWitness(path string) (temporalWitness, error) {
 	var w temporalWitness
@@ -56,12 +65,13 @@ func (s *Store) writeWitness(st *State) error {
 		return err
 	}
 	w := temporalWitness{
-		Version:   1,
-		MaxSeenAt: st.MaxSeenAt,
-		Epoch:     st.Epoch,
-		Seq:       st.MutationSeq,
-		StateHash: stateHash(st),
-		UpdatedAt: s.now(),
+		Version:    1,
+		MaxSeenAt:  st.MaxSeenAt,
+		Epoch:      st.Epoch,
+		Seq:        st.MutationSeq,
+		StateHash:  stateHash(st),
+		HashFormat: witnessHashFormat,
+		UpdatedAt:  s.now(),
 	}
 	data, err := json.MarshalIndent(w, "", "  ")
 	if err != nil {
@@ -100,13 +110,15 @@ func stateHash(st *State) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// checkWitnessLocked compares the independent witness with the authoritative
-// state under the store lock. A witness ahead of the state (or a state that is
-// behind but hash-mismatched) means the state/anchor may have been rolled back;
-// the store enters restricted recovery instead of trusting the older state. A
+// checkWitnessLocked compares the independent witness with the state as it
+// was read from disk, before this mutation incremented MutationSeq:
+// persistedSeq and persistedHash describe that on-disk state. A witness ahead
+// of it means the state/anchor may have been rolled back; a witness at the
+// same sequence whose state hash differs means the state was altered. Either
+// way the store enters restricted recovery instead of trusting the state. A
 // state ahead of the witness is treated as a crash between state and witness
 // commit and is re-anchored by the next successful mutation.
-func (s *Store) checkWitnessLocked(st *State) error {
+func (s *Store) checkWitnessLocked(st *State, persistedSeq int64, persistedHash string) error {
 	if s.initializing {
 		return nil
 	}
@@ -121,16 +133,16 @@ func (s *Store) checkWitnessLocked(st *State) error {
 		s.auditLocked(st, s.now(), "temporal_restrict", nil, "witness_unavailable", err.Error())
 		return fmt.Errorf("%w: %v", ErrWitnessUnavailable, err)
 	}
-	if w.Seq > st.MutationSeq || w.MaxSeenAt.After(st.MaxSeenAt) || w.Epoch > st.Epoch {
+	if w.Seq > persistedSeq || w.MaxSeenAt.After(st.MaxSeenAt) || w.Epoch > st.Epoch {
 		st.Restricted = true
 		st.RestrictedReason = "temporal_witness_ahead"
 		st.Epoch++
 		s.auditLocked(st, s.now(), "temporal_restrict", nil, "witness_ahead",
-			"witness_seq="+fmt.Sprintf("%d", w.Seq)+" state_seq="+fmt.Sprintf("%d", st.MutationSeq))
+			"witness_seq="+fmt.Sprintf("%d", w.Seq)+" state_seq="+fmt.Sprintf("%d", persistedSeq))
 		return fmt.Errorf("%w: witness is ahead of state", ErrTemporalWitnessAhead)
 	}
-	if w.Seq == st.MutationSeq {
-		if w.StateHash != stateHash(st) {
+	if w.Seq == persistedSeq {
+		if w.HashFormat == witnessHashFormat && w.StateHash != persistedHash {
 			st.Restricted = true
 			st.RestrictedReason = "temporal_witness_mismatch"
 			st.Epoch++
@@ -157,7 +169,7 @@ type temporalAnchor struct {
 // skew enters restricted recovery, revokes every active lease and increments
 // the authority epoch. Expired and revoked leases are terminal: they are never
 // moved back to active.
-func (s *Store) alignTemporalLocked(st *State) error {
+func (s *Store) alignTemporalLocked(st *State, persistedSeq int64, persistedHash string) error {
 	now := s.now()
 	if a, err := readAnchor(s.anchorPath); err == nil {
 		if a.MaxSeenAt.After(st.MaxSeenAt) {
@@ -172,7 +184,7 @@ func (s *Store) alignTemporalLocked(st *State) error {
 	if st.Restricted {
 		return ErrRestricted
 	}
-	if err := s.checkWitnessLocked(st); err != nil {
+	if err := s.checkWitnessLocked(st, persistedSeq, persistedHash); err != nil {
 		return err
 	}
 	if st.MaxSeenAt.IsZero() {

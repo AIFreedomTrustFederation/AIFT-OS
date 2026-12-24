@@ -447,8 +447,13 @@ func (s *Store) mutate(fn func(*State) error) error {
 		return err
 	}
 	ensureV2(st)
+	// Hash the state as it was read, before this mutation touches it, so the
+	// witness check compares like with like.
+	persistedSeq := st.MutationSeq
+	persisted := *st
+	persistedHash := stateHash(&persisted)
 	st.MutationSeq++
-	if err := s.alignTemporalLocked(st); err != nil {
+	if err := s.alignTemporalLocked(st, persistedSeq, persistedHash); err != nil {
 		// Persist the restricted/rolled-back terminal state and anchor before
 		// returning, so a restart cannot silently trust the older clock again.
 		if err := s.writeState(st); err != nil {

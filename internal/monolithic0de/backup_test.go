@@ -94,7 +94,7 @@ func TestStaleBackupOverNewerLiveHistoryIsRefused(t *testing.T) {
 		later int
 		want  error
 	}{
-		{"one mutation later", 1, ErrTemporalWitnessMatch},
+		{"one mutation later", 1, ErrTemporalWitnessAhead},
 		{"several mutations later", 3, ErrTemporalWitnessAhead},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

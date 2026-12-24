@@ -124,6 +124,9 @@ func TestTemporalWitnessRepairsStateAheadCrash(t *testing.T) {
 	// advance the local high-water mark directly and leave the witness behind.
 	clock.Advance(time.Minute)
 	st := readStateFile(t, s.statePath)
+	// A real crash at that point leaves the state one mutation ahead of the
+	// witness, so the fixture advances MutationSeq too.
+	st.MutationSeq++
 	st.MaxSeenAt = clock.Now().UTC().Truncate(time.Second)
 	st.Epoch++
 	if err := os.WriteFile(s.statePath, mustJSON(t, st), 0600); err != nil {
