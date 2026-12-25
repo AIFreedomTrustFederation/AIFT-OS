@@ -225,6 +225,19 @@ func unresolvedMutation(a *Attempt) bool {
 	return false
 }
 
+// committedMutation reports whether the attempt applied at least one
+// protected effect. An attempt that committed an effect and then failed must
+// not be retried: a retry gets a new idempotency key and would apply the
+// effect again.
+func committedMutation(a *Attempt) bool {
+	for _, m := range a.Mutations {
+		if m.Allowed && m.Outcome == "committed" {
+			return true
+		}
+	}
+	return false
+}
+
 func leaseScope(m Manifest, occ string) string {
 	if m.Execution.MaxConcurrent == 1 {
 		return "nativesched/" + m.ID
@@ -458,6 +471,11 @@ func (s *Scheduler) RunNext(ctx context.Context, holder, node string) (*Occurren
 			o.Reason = "ambiguous external effect after " + status
 		case status == "completed":
 			o.State = StateEvidencePending
+		case committedMutation(a):
+			// A protected effect was applied before the attempt failed. A retry
+			// would get a new idempotency key and apply it again.
+			o.State = StateQuarantined
+			o.Reason = "protected effect committed before " + status
 		case executedAttempts(o) >= m.Recovery.MaxAttempts:
 			o.State = StateDeadLetter
 			o.Reason = status + ": attempts exhausted"
@@ -555,6 +573,9 @@ func (s *Scheduler) Recover() (RecoveryReport, error) {
 			switch {
 			case unresolvedMutation(a):
 				o.State, o.Reason = StateQuarantined, "ambiguous external effect after orphaned attempt"
+				rep.Quarantined = append(rep.Quarantined, o.ID)
+			case committedMutation(a):
+				o.State, o.Reason = StateQuarantined, "protected effect committed before attempt was orphaned"
 				rep.Quarantined = append(rep.Quarantined, o.ID)
 			case executedAttempts(o) >= m.Recovery.MaxAttempts:
 				o.State, o.Reason = StateDeadLetter, "orphaned: attempts exhausted"

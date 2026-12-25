@@ -22,8 +22,8 @@ Read-only commands (no lease required):
   status --dir DIR         Summarize an occurrence store and verify its journal
 
 Registration, enabling, dispatch and acceptance are library operations that
-require standing delegation and a Monolithic0de lease. They are not exposed
-here until ULP-002 delegation is integrated.
+require ULP-002 standing delegation and a Monolithic0de lease. This command
+does not expose them.
 `
 
 type nativeSchedulerRoles struct {

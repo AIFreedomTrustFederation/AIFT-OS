@@ -157,15 +157,17 @@ exposes the lease id and fencing token so a backend that supports conditional
 writes can reject stale holders itself.
 
 Attempt outcome: an unresolved intent (recorded but no outcome) quarantines the
-run; a completed handler moves it to `evidence_pending`; an error retries with
+run; an attempt that committed a protected effect and then ended in error,
+timeout or lease loss is also quarantined, because a retry would carry a new
+idempotency key and apply the effect again; a completed handler moves it to `evidence_pending`; an error retries with
 backoff (30 seconds doubling, capped at 30 minutes) until `maxAttempts`, then
 `dead_letter`.
 
 ### Recovery
 
 `Recover` finds `claimed` or `executing` runs whose lease has expired, or that
-were never leased for 600 seconds. A run with an unresolved intent is
-quarantined; a clean one is retried or dead-lettered by its attempt count.
+were never leased for 600 seconds. A run with an unresolved intent or a
+committed effect is quarantined; a clean one is retried or dead-lettered by its attempt count.
 Live leases are never touched.
 
 ### Receipts and acceptance

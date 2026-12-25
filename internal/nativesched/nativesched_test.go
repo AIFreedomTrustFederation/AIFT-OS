@@ -593,3 +593,96 @@ func TestEventsAreDurableInNervousOutbox(t *testing.T) {
 		t.Fatalf("drain: %v %d", err, len(published))
 	}
 }
+
+// An attempt that commits a protected effect and then ends unsuccessfully must
+// be quarantined, never retried: a retry would carry a new idempotency key and
+// apply the effect a second time.
+func TestCommittedEffectThenFailureIsQuarantined(t *testing.T) {
+	endings := []struct {
+		name   string
+		status string
+		setup  func(m *Manifest)
+		finish func(r *rig, ctx context.Context) error
+	}{
+		{"error", "error", nil, func(r *rig, ctx context.Context) error { return errors.New("handler failed after commit") }},
+		{"timeout", "timeout", func(m *Manifest) { m.Execution.TimeoutSeconds = 1 }, func(r *rig, ctx context.Context) error {
+			<-ctx.Done()
+			return ctx.Err()
+		}},
+		{"lease lost", "lease_lost", func(m *Manifest) { m.Execution.LeaseSecondsMax = 3 }, func(r *rig, ctx context.Context) error {
+			r.clock.add(601 * time.Second) // the next renewal finds the lease expired
+			<-ctx.Done()
+			return ctx.Err()
+		}},
+	}
+	for _, e := range endings {
+		t.Run(e.name, func(t *testing.T) {
+			commits := 0
+			r := newRig(t, nil)
+			r.s.Handlers = map[string]Handler{"test.handler": HandlerFunc(func(ctx context.Context, j Job, g *Guard) (Result, error) {
+				if err := g.Mutate("module.write", "alpha", func(string) (string, error) { commits++; return "h1", nil }); err != nil {
+					return Result{}, err
+				}
+				return Result{}, e.finish(r, ctx)
+			})}
+			m := baseManifest("writer")
+			m.Risk = "controlled_write"
+			m.Trigger = Trigger{Type: "manual"}
+			m.Recovery.MaxAttempts = 3
+			if e.setup != nil {
+				e.setup(&m)
+			}
+			r.registerEnable(m)
+			if _, err := r.s.RequestRun("writer", "founder-operator", "run-1"); err != nil {
+				t.Fatal(err)
+			}
+			o, err := r.s.RunNext(context.Background(), "worker-a", "node-1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if o.Attempts[0].Status != e.status || o.State != StateQuarantined {
+				t.Fatalf("attempt %s, occurrence %s (%s)", o.Attempts[0].Status, o.State, o.Reason)
+			}
+			r.clock.add(2 * time.Hour)
+			if _, err := r.s.RunNext(context.Background(), "worker-a", "node-1"); !errors.Is(err, ErrNoWork) {
+				t.Fatalf("quarantined occurrence dispatched again: %v", err)
+			}
+			if rep, err := r.s.Recover(); err != nil || len(rep.Requeued) != 0 {
+				t.Fatalf("recover requeued %v (%v)", rep.Requeued, err)
+			}
+			if commits != 1 {
+				t.Fatalf("effect applied %d times", commits)
+			}
+		})
+	}
+}
+
+// A hard-killed attempt that had already committed an effect is quarantined by
+// recovery, not requeued.
+func TestRecoveryQuarantinesOrphanWithCommittedEffect(t *testing.T) {
+	r := newRig(t, map[string]Handler{"test.handler": okHandler()})
+	m := baseManifest("job")
+	m.Trigger = Trigger{Type: "manual"}
+	m.Risk = "controlled_write"
+	r.registerEnable(m)
+	id, err := r.s.RequestRun("job", "founder-operator", "k1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	o, _, n, err := r.s.claim("worker-a", "node-1")
+	if err != nil || o.ID != id {
+		t.Fatalf("claim: %v", err)
+	}
+	idx, err := r.s.recordIntent(id, n, "module.write", "alpha")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.s.recordOutcome(id, n, idx, "committed", "h1"); err != nil {
+		t.Fatal(err)
+	}
+	r.clock.add(601 * time.Second)
+	rep, err := r.s.Recover()
+	if err != nil || len(rep.Quarantined) != 1 || rep.Quarantined[0] != id || len(rep.Requeued) != 0 {
+		t.Fatalf("recover: %+v %v", rep, err)
+	}
+}
