@@ -2,6 +2,8 @@
 
 AIFT-OS generates a truthful execution plan from runtime readiness data. The scheduler is **planning only** — it does not execute jobs.
 
+Recurring native execution under Monolithic0de leases is a separate package, `internal/nativesched`; see [NATIVE-SCHEDULER.md](NATIVE-SCHEDULER.md). This planner does not use it.
+
 ## How It Works
 
 The scheduler consumes:
