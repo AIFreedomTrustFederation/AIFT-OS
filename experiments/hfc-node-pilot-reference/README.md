@@ -4,11 +4,11 @@ This directory preserves the recovered mobile-node pilot as readable, non-execut
 
 ## Provenance and acceptance
 
-The operator supplied the Termux source capsule and both node inventories. All 14 Termux component byte lengths and SHA-256 digests matched the supplied Termux inventory. Five shared components also match the Cloud inventory: bridge-accept, sync, federated-run, compute-pilot and compute-pilot-python. All 13 shell files passed bash syntax checks and the Python file parsed successfully in the review environment.
+The operator supplied the Termux source capsule and both node inventories. All 14 Termux component byte lengths and SHA-256 digests matched the supplied Termux inventory. Five shared components also match the Cloud inventory: bridge-accept, sync, federated-run, compute-pilot and compute-pilot-python. All 15 distinct shell files passed bash syntax checks and the Python file parsed successfully in the review environment.
 
-Thirteen files are byte-for-byte recovered source. The compute-pilot Python source has two deployment-specific public-key fingerprints removed and replaced with explicit node-local environment variables AIFT_TERMUX_FINGERPRINT and AIFT_CLOUD_FINGERPRINT. Unset values do not establish trust. The modified source is syntax-checked but not live-tested. No private keys, OAuth credentials, tokens, raw diagnostic outputs or live fingerprints are included. The original capsule remains private.
+Fourteen of the sixteen distinct reference files are byte-for-byte recovered or reconstructed source. The compute-pilot Python source has two deployment-specific public-key fingerprints removed and replaced with explicit node-local environment variables AIFT_TERMUX_FINGERPRINT and AIFT_CLOUD_FINGERPRINT. Unset values do not establish trust. The compute-pilot derivative is syntax-checked but not live-tested. No private keys, OAuth credentials, tokens, raw diagnostic outputs or live fingerprints are included. The original capsule remains private.
 
-The Cloud inventory lists seven components. Five are represented by the shared recovered implementations (one is parameterized as described above). The differing Cloud identity implementation and Cloud wrapper have not been recovered from the Cloud source archive; their inventory alone is not source code.
+The Cloud inventory lists seven components. Five are represented by the shared recovered implementations (one is parameterized as described above). The two remaining role-specific components were reconstructed from their original commissioning scripts and independently matched both the byte lengths and SHA-256 digests in the Cloud inventory before publication. The cloud wrapper is unchanged; the Cloud identity script replaces its deployment-specific expected Termux fingerprint with AIFT_TERMUX_FINGERPRINT, which must be supplied from authorized local configuration. The latter derivative passed bash syntax checking but has not been live-tested. The Cloud source capsule itself was not supplied. All 21 inventoried instances, representing 16 distinct source versions, are therefore accounted for; these are source-provenance checks, not fresh runtime acceptance.
 
 ## Before integration or activation
 
@@ -21,7 +21,7 @@ The Cloud inventory lists seven components. Five are represented by the shared r
 
 ## Git object provenance
 
-The following Git blob IDs identify the reference files at import (the compute-pilot Python blob is the parameterized derivative):
+The following Git blob IDs identify the reference files at import (the compute-pilot Python and Cloud identity blobs are parameterized derivatives):
 - `bridge-accept.sh`: `cfec8f688af413971626a0a5281459b6bf25eb6c`
 - `sync.sh`: `34b386fa0224c4977547ce4896249f4b651292fa`
 - `federated-run.sh`: `6cefddbb98dd8981f46a52fe7c194462148e08b2`
@@ -36,3 +36,5 @@ The following Git blob IDs identify the reference files at import (the compute-p
 - `memory-retention-v3.sh`: `9e6a7516937a3e38f3ed12d4d5643e1bb477932b`
 - `startup-dispatcher.sh`: `31950f948e27e4f6d6492e7775d7946f60aab286`
 - `supervisor.sh`: `8cff87e4431537e1c9cb9c4f8c260387dfca4248`
+- `identity-cloud.sh`: `4742a76515d2be89efe5d301d0cc58c401dab362`
+- `bridge-cloud.sh`: `136b7e2e13139c0ca06139e56deeff3a5b709fe3`
