@@ -69,13 +69,14 @@ def syntax(data, is_python):
         if is_python:
             ast.parse(data.decode("utf-8"))
             return "pass"
-        if not shutil.which("bash"):
+        bash = shutil.which("bash")
+        if not bash:
             return "unavailable"
         with tempfile.TemporaryFile() as source:
             source.write(data)
             source.seek(0)
             proc = subprocess.run(
-                ["bash", "--noprofile", "--norc", "-n"],
+                [bash, "--noprofile", "--norc", "-n"],
                 stdin=source, stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL, timeout=10,
                 env={"PATH": os.defpath}, check=False,
@@ -131,8 +132,10 @@ def main():
     }
     encoded = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
     private = home / ".aift" / "node-handoff"
+    if private.resolve() != private:
+        raise SystemExit("Unsafe handoff directory")
     private.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if private.resolve() != private or private.stat().st_uid != os.getuid():
+    if private.stat().st_uid != os.getuid():
         raise SystemExit("Unsafe handoff directory")
     private.chmod(0o700)
     downloads = home / "storage" / "downloads"
