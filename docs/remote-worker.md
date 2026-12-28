@@ -1,4 +1,6 @@
-# Authenticated outbound worker (offline implementation, not live)
+# Mysterion Zenith: authenticated outbound worker (offline implementation, not live)
+
+Mysterion Zenith — Federation Automation Studio is the application-facing name for the existing Federation automation worker. GitHub App 5861093 retains its recorded provider identity, AIFT Federation Automation, until its registration is independently verified. The native package, service, queue, credentials and authority contracts are unchanged. This naming change does not establish live execution or production readiness.
 
 This document describes the remote worker protocol added on
 `feat/aift-remote-worker`. It is implemented and covered by offline tests. It is

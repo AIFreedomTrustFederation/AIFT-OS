@@ -1,4 +1,6 @@
-# AIFT Federation Automation: existing App worker
+# Mysterion Zenith: existing Federation automation worker
+
+Mysterion Zenith — Federation Automation Studio is the application-facing name for the existing Federation automation worker. GitHub App 5861093 retains its recorded provider identity, AIFT Federation Automation, until its registration is independently verified. The native package, service, queue, credentials and authority contracts are unchanged. This naming change does not establish live execution or production readiness.
 
 This branch implements a **phone-independent worker foundation** for the already registered **AIFT Federation Automation** GitHub App, ID **5861093**. It does **not** register a new App. This is code on an unmerged branch, **not a deployed or operational 24/7 service**. It complements the separate unmerged AIFT-OS controller PR #73 and preserves the existing read-only federation evidence collector.
 

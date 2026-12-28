@@ -1,4 +1,6 @@
-# OS application and Federation Automation integration
+# Mysterion Zenith: OS application integration
+
+Mysterion Zenith — Federation Automation Studio is the application-facing name for the existing Federation automation worker. GitHub App 5861093 retains its recorded provider identity, AIFT Federation Automation, until its registration is independently verified. The native package, service, queue, credentials and authority contracts are unchanged. This naming change does not establish live execution or production readiness.
 
 The existing Go CLI and Federation Console read the existing Python worker's
 aggregate /healthz contract. They do not create another scheduler or worker.
