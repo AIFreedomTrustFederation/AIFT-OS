@@ -1,11 +1,13 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import Mock, patch
 
 from federation_automation.core import Blocked, Queue
 from federation_automation.hfc_bridge import (
@@ -19,7 +21,8 @@ from federation_automation.hfc_bridge import (
     discover_tasks,
     prepare_redacted_report,
 )
-from federation_automation.receipts import canonical, stamp
+from federation_automation import hfc_bridge
+from federation_automation.receipts import SECRET, canonical, seal, stamp
 
 
 def _make_task(task_id="task-001", node_role="cloud", kind="audit",
@@ -78,7 +81,8 @@ class HfcBridgeTest(unittest.TestCase):
 
         secret_task = _make_task("t-sec", payload={"repo": "AIFreedomTrustFederation/AIFT-OS",
                                                    "note": "ghp_1234567890abcdef1234567890abcdef1234"})
-        self._write_task("04-secret.json", secret_task)
+        # Keep the synthetic credential fixture in memory; store only a clean task.
+        secret_path = self._write_task("04-secret.json", _make_task("t-sec"))
 
         outside = self.root / "outside.json"
         outside.write_text(json.dumps(_make_task("t-sym")), encoding="utf-8")
@@ -86,9 +90,20 @@ class HfcBridgeTest(unittest.TestCase):
 
         (self.inbox / "06-oversized.json").write_bytes(b" " * (MAX_TASK_BYTES + 1))
 
-        res = discover_tasks(self.inbox, queue=self.queue, node_role="cloud")
+        original_read = hfc_bridge._read_regular_utf8
+
+        def read_fixture(path, max_bytes):
+            data = original_read(path, max_bytes)
+            if path == secret_path:
+                return json.dumps(secret_task).encode("utf-8")
+            return data
+
+        with patch.object(hfc_bridge, "_read_regular_utf8", side_effect=read_fixture):
+            res = discover_tasks(self.inbox, queue=self.queue, node_role="cloud")
         self.assertEqual(res["admitted"], [])
         self.assertEqual(len(res["rejected"]), 6)
+        self.assertEqual(self.queue.db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 0)
+        self.assertNotIn(secret_task["payload"]["note"], json.dumps(res))
         reasons = {item["file"]: item["reason"] for item in res["rejected"]}
         self.assertIn("expired", reasons["01-expired.json"].lower())
         self.assertIn("digest", reasons["02-tampered.json"].lower())
@@ -110,7 +125,7 @@ class HfcBridgeTest(unittest.TestCase):
             "summary": "Node check at /home/alice/secret-dir and /data/data/com.termux/files/home/.aift/key",
             "contact": "operator@example.com",
             "leak": "ghp_1234567890abcdef1234567890abcdef1234",
-            "pem": "-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----",
+            "pem": "-----BEGIN PRIVATE KEY-----\nSYNTHETIC-COMPLETE-KEY-BODY\n-----END PRIVATE KEY-----",
             "ok_count": 4,
         }
         report = prepare_redacted_report("cloud", "source-inventory", raw_body)
@@ -121,6 +136,8 @@ class HfcBridgeTest(unittest.TestCase):
         self.assertNotIn("operator@example.com", serialized)
         self.assertNotIn("ghp_", serialized)
         self.assertNotIn("BEGIN PRIVATE KEY", serialized)
+        self.assertNotIn("SYNTHETIC-COMPLETE-KEY-BODY", serialized)
+        self.assertNotIn("END PRIVATE KEY", serialized)
         self.assertEqual(report["body"]["ok_count"], 4)
 
         transport = LocalFolderTransport(self.out)
@@ -161,6 +178,132 @@ class HfcBridgeTest(unittest.TestCase):
         self.assertEqual(len(list(self.out.iterdir())), 1)
         self.assertEqual(DEFAULT_REMOTE, "aift-bridge:AIFT-Federation-Bridge")
 
+
+    def test_report_redacts_structured_and_truncated_credentials(self):
+        token = "ghp_" + "A1" * 18
+        body = {
+            "complete": "before -----BEGIN RSA PRIVATE KEY-----\nCOMPLETE-BODY\n-----END RSA PRIVATE KEY----- after",
+            "truncated": "-----BEGIN PRIVATE KEY-----\nTRUNCATED-BODY",
+            "password": "synthetic-password",
+            "nested": [{"accessToken": "synthetic-access", "refresh_token": ["synthetic-refresh"]}],
+            "tuple": ("operator@example.com", token),
+            "header": "Authorization: Bearer synthetic-bearer-value",
+            "url": "https://user:synthetic-url-password@example.com/path",
+            "assignment": 'password="synthetic quoted password"',
+            token: "dictionary key",
+            "status": "healthy",
+        }
+        self.assertTrue(SECRET.search(token))
+        report = prepare_redacted_report("cloud", "health", body)
+        serialized = json.dumps(report)
+        for value in (
+            "COMPLETE-BODY", "TRUNCATED-BODY", "synthetic-password", "synthetic-access",
+            "synthetic-refresh", "operator@example.com", token, "synthetic-bearer-value",
+            "synthetic-url-password", "synthetic quoted password",
+        ):
+            self.assertNotIn(value, serialized)
+        self.assertEqual(report["body"]["complete"], "before [REDACTED] after")
+        self.assertEqual(report["body"]["status"], "healthy")
+        result = deliver_report(report, state_dir=self.state, transport=LocalFolderTransport(self.out))
+        self.assertEqual(json.loads(Path(result["destination"]).read_text()), report)
+
+    def test_delivery_rechecks_redaction_even_with_recomputed_digest(self):
+        transport = Mock()
+        for field, value in (
+            ("body", {"contact": "operator@example.com"}),
+            ("body", {"password": "synthetic-password"}),
+            ("observed_at", "/home/alice/private"),
+            ("redacted", False),
+            ("extra", "unexpected field"),
+        ):
+            with self.subTest(field=field, value=value):
+                report = prepare_redacted_report("cloud", "health", {"status": "ok"})
+                report[field] = value
+                with self.assertRaises(Blocked):
+                    deliver_report(seal(report), state_dir=self.state, transport=transport)
+        transport.deliver.assert_not_called()
+        with self.assertRaises(Blocked):
+            prepare_redacted_report("cloud", "health", {}, observed_at="operator@example.com")
+        with self.assertRaises(Blocked):
+            prepare_redacted_report("cloud", "health", {"unsupported": {"a", "b"}})
+
+    def test_discovery_isolates_malformed_and_ambiguous_tasks(self):
+        invalid = [
+            json.dumps(dict(_make_task("bad-kind"), kind=[])),
+            json.dumps(dict(_make_task("bad-node"), node_role={})),
+            "[" * 10000 + "]" * 10000,
+            json.dumps(_make_task("duplicate"))[:-1] + ', "kind": "audit"}',
+            json.dumps(_make_task("nonfinite", payload={"note": float("nan")})),
+            json.dumps(_make_task("nested", payload={"note": {"unexpected": "value"}})),
+            json.dumps(dict(_make_task("null-digest"), digest=None)),
+        ]
+        for idx, content in enumerate(invalid):
+            (self.inbox / f"{idx:02d}.json").write_text(content, encoding="utf-8")
+        self._write_task("99-valid.json", _make_task("valid"))
+        result = discover_tasks(self.inbox, queue=self.queue, node_role="cloud")
+        self.assertEqual(len(result["rejected"]), len(invalid))
+        self.assertEqual([item["task_id"] for item in result["admitted"]], ["valid"])
+
+    def test_delivery_creates_private_files_and_refuses_ledger_symlinks(self):
+        report = prepare_redacted_report("cloud", "health", {"status": "ok"})
+        previous = os.umask(0o022)
+        try:
+            original_read = hfc_bridge._read_regular_utf8
+            modes = []
+
+            def check_mode(path, max_bytes):
+                modes.append(path.stat().st_mode & 0o777)
+                return original_read(path, max_bytes)
+
+            with patch.object(hfc_bridge, "_read_regular_utf8", side_effect=check_mode):
+                result = deliver_report(report, state_dir=self.state, transport=LocalFolderTransport(self.out))
+            self.assertEqual(Path(result["destination"]).stat().st_mode & 0o777, 0o600)
+            self.assertTrue(modes)
+            self.assertEqual(set(modes), {0o600})
+            self.assertEqual((self.state / "delivered-digests.json").stat().st_mode & 0o777, 0o600)
+        finally:
+            os.umask(previous)
+
+        victim = self.root / "victim"
+        victim.write_text("unchanged", encoding="utf-8")
+        other = prepare_redacted_report("cloud", "health", {"status": "other"})
+        legacy_tmp = self.state / "delivered-digests.tmp"
+        legacy_tmp.symlink_to(victim)
+        deliver_report(other, state_dir=self.state, transport=LocalFolderTransport(self.out))
+        self.assertEqual(victim.read_text(encoding="utf-8"), "unchanged")
+
+        for idx, target in enumerate((victim, self.root / "missing")):
+            state = self.root / f"unsafe-state-{idx}"
+            state.mkdir()
+            (state / "delivered-digests.json").symlink_to(target)
+            transport = Mock()
+            with self.assertRaises(Blocked):
+                deliver_report(report, state_dir=state, transport=transport)
+            transport.deliver.assert_not_called()
+
+        state = self.root / "unsafe-lock"
+        state.mkdir()
+        (state / "delivery.lock").symlink_to(victim)
+        transport = Mock()
+        with self.assertRaises(Blocked):
+            deliver_report(report, state_dir=state, transport=transport)
+        transport.deliver.assert_not_called()
+        self.assertEqual(victim.read_text(encoding="utf-8"), "unchanged")
+
+    def test_rclone_rejects_parent_traversal_and_preserves_existing_objects(self):
+        payload = b"redacted report"
+        digest = hashlib.sha256(payload).hexdigest()
+        with patch("federation_automation.hfc_bridge.shutil.which", return_value="/usr/bin/rclone"), \
+                patch("federation_automation.hfc_bridge.subprocess.run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = payload
+            for remote in ("aift-bridge:../outside", "aift-bridge:base/../outside"):
+                with self.subTest(remote=remote), self.assertRaises(Blocked):
+                    hfc_bridge.RcloneTransport(remote=remote).deliver("report.json", payload, digest)
+            run.assert_not_called()
+            destination = hfc_bridge.RcloneTransport().deliver("report.json", payload, digest)
+            self.assertEqual(destination, DEFAULT_REMOTE + "/reports/report.json")
+            self.assertIn("--immutable", run.call_args_list[0].args[0])
 
 if __name__ == "__main__":
     unittest.main()

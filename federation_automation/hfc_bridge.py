@@ -8,10 +8,13 @@ credential-bearing inputs.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import fcntl
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -23,7 +26,7 @@ import time
 from typing import Any, Protocol
 
 from .core import Blocked, Queue, doc_ok, repo_ok, source_verify_ok
-from .receipts import SECRET, canonical, epoch, redact, seal, stamp
+from .receipts import SECRET, STAMP, canonical, epoch, redact, seal, stamp
 
 DEFAULT_REMOTE = "aift-bridge:AIFT-Federation-Bridge"
 DEFAULT_REPORT_SUBDIR = "reports"
@@ -46,12 +49,44 @@ FILENAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,180}\Z")
 REMOTE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}:[A-Za-z0-9_./-]{0,200}\Z")
 SUBDIR_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_/-]{0,120}\Z")
 
+_PRIVATE_KEY_RE = re.compile(
+    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?(?:-----)?[\s\S]*?"
+    r"(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|\Z)"
+)
+_URL_USERINFO_RE = re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^\s/?#]+@")
+_AUTH_HEADER_RE = re.compile(
+    r"""(?i)\b((?:proxy-)?authorization["']?\s*[:=]\s*["']?)(?:(?:bearer|basic)\s+)?[^\s,;"']+"""
+)
+_BEARER_RE = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+")
+_ASSIGNMENT_RE = re.compile(
+    r"""(?ix)
+    \b((?:password|passwd|passphrase|client[_-]?secret|access[_-]?token|
+        refresh[_-]?token|id[_-]?token|api[_-]?key|private[_-]?key|secret)
+       ["']?\s*[:=]\s*)
+    (?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;&]+)
+    """
+)
 _EXTRA_REDACT_PATTERNS = (
-    re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
     re.compile(r"/data/data/com\.termux/files/home(?:/[^\s\"\',;)]*)?"),
     re.compile(r"/(?:home|Users)/[A-Za-z0-9._-]+(?:/[^\s\"\',;)]*)?"),
     re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
 )
+_SENSITIVE_FIELDS = frozenset((
+    "password", "passwd", "passphrase", "secret", "token", "authorization",
+    "proxyauthorization", "cookie", "setcookie", "credential", "credentials",
+))
+_SENSITIVE_SUFFIXES = (
+    "password", "passwd", "passphrase", "secret", "privatekey", "apikey",
+    "secretkey", "accesstoken", "refreshtoken", "idtoken", "authtoken",
+    "oauthtoken", "credential", "credentials",
+)
+MAX_REPORT_DEPTH = 64
+
+
+def _sensitive_field(key: str) -> bool:
+    normalized = re.sub(r"[^a-z0-9]", "", key.lower())
+    return (normalized in _SENSITIVE_FIELDS or normalized.endswith(_SENSITIVE_SUFFIXES)
+            or key.lower().endswith(("_token", "-token")))
 
 
 def _walk_strings(value: Any):
@@ -68,21 +103,51 @@ def _walk_strings(value: Any):
 
 def redact_text(text: str) -> str:
     """Apply federation_automation secret redaction plus local-path/email scrubbing."""
-    cleaned = redact(str(text))
+    # Remove complete key material before the generic pattern removes its header.
+    cleaned = _PRIVATE_KEY_RE.sub("[REDACTED]", str(text))
+    cleaned = _URL_USERINFO_RE.sub(r"\1[REDACTED]@", cleaned)
+    cleaned = _AUTH_HEADER_RE.sub(r"\1[REDACTED]", cleaned)
+    cleaned = _BEARER_RE.sub("[REDACTED]", cleaned)
+    cleaned = _ASSIGNMENT_RE.sub(r"\1[REDACTED]", cleaned)
+    cleaned = redact(cleaned)
     for pattern in _EXTRA_REDACT_PATTERNS:
         cleaned = pattern.sub("[REDACTED]", cleaned)
     return cleaned
 
 
-def redact_value(value: Any) -> Any:
-    """Recursively redact strings in a JSON-compatible data structure."""
+def redact_value(value: Any, _depth: int = 0) -> Any:
+    """Recursively redact a JSON-compatible data structure; refuse unsupported values."""
+    if _depth > MAX_REPORT_DEPTH:
+        raise Blocked("Report nesting exceeds limit")
     if isinstance(value, str):
         return redact_text(value)
     if isinstance(value, dict):
-        return {redact_text(str(k)): redact_value(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [redact_value(v) for v in value]
-    return value
+        result = {}
+        for k, v in value.items():
+            key = redact_text(str(k))
+            if key in result:
+                raise Blocked("Report keys collide after redaction")
+            result[key] = "[REDACTED]" if _sensitive_field(str(k)) else redact_value(v, _depth + 1)
+        return result
+    if isinstance(value, (list, tuple)):
+        return [redact_value(v, _depth + 1) for v in value]
+    if value is None or isinstance(value, (bool, int)):
+        return value
+    if isinstance(value, float) and math.isfinite(value):
+        return value
+    raise Blocked("Report contains unsupported or non-finite value")
+
+
+def _write_private_new(path: Path, payload: bytes) -> None:
+    """Create a private file exclusively, without following a final symlink."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            os.fchmod(handle.fileno(), 0o600)
+            handle.write(payload)
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
 
 
 def _read_regular_utf8(path: Path, max_bytes: int) -> bytes:
@@ -127,16 +192,18 @@ def validate_task_request(raw: Any, *, now: float | None = None) -> dict[str, An
     if not isinstance(task_id, str) or not TASK_ID_RE.fullmatch(task_id):
         raise Blocked("Invalid task_id")
     node_role = raw["node_role"]
-    if node_role not in VALID_NODES:
+    if not isinstance(node_role, str) or node_role not in VALID_NODES:
         raise Blocked("Invalid node_role")
     kind = raw["kind"]
-    if kind not in ALLOWED_TASK_KINDS:
+    if not isinstance(kind, str) or kind not in ALLOWED_TASK_KINDS:
         raise Blocked("Task kind not allowed for HFC bridge discovery")
     repo = repo_ok(raw["repository"])
-    if any(SECRET.search(s) for s in _walk_strings(raw)):
+    credential_patterns = (SECRET, _PRIVATE_KEY_RE, _URL_USERINFO_RE,
+                           _AUTH_HEADER_RE, _BEARER_RE, _ASSIGNMENT_RE)
+    if any(pattern.search(s) for s in _walk_strings(raw) for pattern in credential_patterns):
         raise Blocked("Task request contains credential-like material")
     expires_at = raw["expires_at"]
-    if not isinstance(expires_at, str) or not expires_at.endswith("Z"):
+    if not isinstance(expires_at, str) or not STAMP.fullmatch(expires_at):
         raise Blocked("expires_at must be UTC ISO-8601 ending in Z")
     try:
         exp_epoch = epoch(expires_at)
@@ -148,7 +215,7 @@ def validate_task_request(raw: Any, *, now: float | None = None) -> dict[str, An
 
     computed_digest = hashlib.sha256(canonical(raw)).hexdigest()
     provided_digest = raw.get("digest")
-    if provided_digest is not None:
+    if "digest" in raw:
         if not isinstance(provided_digest, str) or not HEX64_RE.fullmatch(provided_digest):
             raise Blocked("Invalid digest format")
         if provided_digest != computed_digest:
@@ -164,10 +231,15 @@ def validate_task_request(raw: Any, *, now: float | None = None) -> dict[str, An
     if kind == "source_verify":
         source_verify_ok(queue_payload)
     elif kind == "doc_format":
+        if set(queue_payload) - {"repo", "path"}:
+            raise Blocked("Unsupported doc_format payload fields")
         doc_ok(queue_payload.get("path"))
     elif kind == "audit":
         if set(queue_payload) - {"repo", "ref", "note"}:
             raise Blocked("Unsupported audit payload fields")
+        for field in ("ref", "note"):
+            if field in queue_payload and not isinstance(queue_payload[field], str):
+                raise Blocked(f"Audit {field} must be a string")
 
     return {
         "task_id": task_id,
@@ -179,6 +251,24 @@ def validate_task_request(raw: Any, *, now: float | None = None) -> dict[str, An
         "digest": computed_digest,
         "queue_id": f"hfc:{task_id}:{computed_digest[:16]}",
     }
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise Blocked("Duplicate JSON field")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value):
+    raise Blocked("Non-finite JSON value")
+
+
+def _parse_json(data: bytes) -> Any:
+    return json.loads(data.decode("utf-8"), object_pairs_hook=_unique_object,
+                      parse_constant=_reject_constant)
 
 
 def discover_tasks(
@@ -231,7 +321,7 @@ def discover_tasks(
     for path in selected:
         try:
             raw_bytes = _read_regular_utf8(path, MAX_TASK_BYTES)
-            raw_obj = json.loads(raw_bytes.decode("utf-8"))
+            raw_obj = _parse_json(raw_bytes)
             task = validate_task_request(raw_obj, now=now)
             if node_role is not None and task["node_role"] != node_role:
                 rejected.append({"file": path.name, "reason": "node_role mismatch"})
@@ -254,8 +344,10 @@ def discover_tasks(
                 "queue_id": qid,
                 "digest": task["digest"],
             })
-        except (Blocked, json.JSONDecodeError, UnicodeError) as exc:
+        except (Blocked, ValueError, UnicodeError) as exc:
             rejected.append({"file": path.name, "reason": redact_text(str(exc))[:200]})
+        except RecursionError:
+            rejected.append({"file": path.name, "reason": "Task nesting exceeds limit"})
 
     return {
         "schema": "aift.hfc.task-discovery/v1",
@@ -268,6 +360,21 @@ def discover_tasks(
     }
 
 
+def _validate_report_metadata(node_role: Any, report_kind: Any, observed_at: Any) -> None:
+    if not isinstance(node_role, str) or node_role not in VALID_NODES:
+        raise Blocked("Invalid node_role")
+    if not isinstance(report_kind, str) or not TASK_ID_RE.fullmatch(report_kind):
+        raise Blocked("Invalid report_kind")
+    if redact_text(report_kind) != report_kind:
+        raise Blocked("Report kind contains sensitive material")
+    if not isinstance(observed_at, str) or not STAMP.fullmatch(observed_at):
+        raise Blocked("observed_at must be UTC ISO-8601 ending in Z")
+    try:
+        epoch(observed_at)
+    except (ValueError, IndexError):
+        raise Blocked("Invalid observed_at timestamp") from None
+
+
 def prepare_redacted_report(
     node_role: str,
     report_kind: str,
@@ -276,14 +383,11 @@ def prepare_redacted_report(
     observed_at: str | None = None,
 ) -> dict[str, Any]:
     """Build, recursively redact, and SHA-256-seal a public-safe HFC report."""
-    if node_role not in VALID_NODES:
-        raise Blocked("Invalid node_role")
-    if not isinstance(report_kind, str) or not TASK_ID_RE.fullmatch(report_kind):
-        raise Blocked("Invalid report_kind")
+    ts = stamp(time.time()) if observed_at is None else observed_at
+    _validate_report_metadata(node_role, report_kind, ts)
     if not isinstance(body, dict):
         raise Blocked("Report body must be an object")
 
-    ts = observed_at or stamp(time.time())
     envelope = {
         "schema": REPORT_SCHEMA,
         "node_role": node_role,
@@ -292,8 +396,11 @@ def prepare_redacted_report(
         "redacted": True,
         "body": redact_value(body),
     }
-    sealed = seal(envelope)
-    encoded = (json.dumps(sealed, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    try:
+        sealed = seal(envelope)
+        encoded = (json.dumps(sealed, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+    except (TypeError, ValueError, UnicodeError, RecursionError):
+        raise Blocked("Report is not valid JSON") from None
     if len(encoded) > MAX_REPORT_BYTES:
         raise Blocked("Redacted report exceeds size limit")
     if any(SECRET.search(s) for s in _walk_strings(sealed)):
@@ -322,9 +429,7 @@ class LocalFolderTransport:
             raise Blocked("Target directory cannot be a symlink")
         target.mkdir(mode=0o700, parents=True, exist_ok=True)
         dest = target / filename
-        with dest.open("xb") as handle:
-            handle.write(payload)
-        os.chmod(dest, 0o600)
+        _write_private_new(dest, payload)
         readback = _read_regular_utf8(dest, MAX_REPORT_BYTES)
         actual = hashlib.sha256(readback).hexdigest()
         if actual != expected_sha256:
@@ -343,9 +448,11 @@ class RcloneTransport:
     def deliver(self, filename: str, payload: bytes, expected_sha256: str) -> str:
         if not FILENAME_RE.fullmatch(filename):
             raise Blocked("Invalid report filename")
-        if not REMOTE_RE.fullmatch(self.remote) or ".." in self.remote.split("/"):
+        if (not isinstance(self.remote, str) or not REMOTE_RE.fullmatch(self.remote)
+                or ".." in self.remote.split(":", 1)[1].split("/")):
             raise Blocked("Invalid rclone remote specification")
-        if self.subdir and (not SUBDIR_RE.fullmatch(self.subdir) or ".." in self.subdir.split("/")):
+        if not isinstance(self.subdir, str) or (self.subdir and (
+                not SUBDIR_RE.fullmatch(self.subdir) or ".." in self.subdir.split("/"))):
             raise Blocked("Invalid report subdirectory")
         binary = shutil.which(self.rclone_bin)
         if not binary:
@@ -356,11 +463,9 @@ class RcloneTransport:
         with tempfile.TemporaryDirectory(prefix="aift-hfc-deliver-") as tmp:
             os.chmod(tmp, 0o700)
             local_file = Path(tmp) / filename
-            with local_file.open("xb") as handle:
-                handle.write(payload)
-            os.chmod(local_file, 0o600)
+            _write_private_new(local_file, payload)
             copy_proc = subprocess.run(
-                [binary, "copyto", "--", str(local_file), remote_target],
+                [binary, "copyto", "--immutable", "--", str(local_file), remote_target],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.PIPE,
                 timeout=RCLONE_TIMEOUT_SECONDS,
@@ -384,23 +489,55 @@ class RcloneTransport:
 
 
 def _load_delivered_digests(ledger_path: Path) -> set[str]:
-    if not ledger_path.exists():
+    try:
+        ledger_path.lstat()
+    except FileNotFoundError:
         return set()
     data = _read_regular_utf8(ledger_path, MAX_REPORT_BYTES)
-    obj = json.loads(data.decode("utf-8"))
+    try:
+        obj = _parse_json(data)
+    except (ValueError, UnicodeError, RecursionError):
+        raise Blocked("Corrupt delivery ledger") from None
     if not isinstance(obj, dict) or not isinstance(obj.get("digests"), list):
         raise Blocked("Corrupt delivery ledger")
-    return {str(item) for item in obj["digests"] if isinstance(item, str)}
+    if any(not isinstance(item, str) or not HEX64_RE.fullmatch(item) for item in obj["digests"]):
+        raise Blocked("Corrupt delivery ledger")
+    return set(obj["digests"])
 
 
 def _save_delivered_digests(ledger_path: Path, digests: set[str]) -> None:
     ledger_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    tmp = ledger_path.with_suffix(".tmp")
     payload = (json.dumps({"digests": sorted(digests)}, indent=2) + "\n").encode("utf-8")
-    with tmp.open("wb") as handle:
-        handle.write(payload)
-    os.chmod(tmp, 0o600)
-    os.replace(tmp, ledger_path)
+    if len(payload) > MAX_REPORT_BYTES:
+        raise Blocked("Delivery ledger exceeds size limit")
+    fd, name = tempfile.mkstemp(prefix=".delivered-digests-", suffix=".tmp", dir=ledger_path.parent)
+    tmp = Path(name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            os.fchmod(handle.fileno(), 0o600)
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, ledger_path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+@contextmanager
+def _delivery_lock(state: Path):
+    path = state / "delivery.lock"
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    except OSError as exc:
+        raise Blocked(f"Unsafe delivery lock: {exc.strerror or exc}") from None
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise Blocked("Unsafe delivery lock")
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
 
 
 def deliver_report(
@@ -416,15 +553,44 @@ def deliver_report(
     digest = report.get("digest")
     if not isinstance(digest, str) or not HEX64_RE.fullmatch(digest):
         raise Blocked("Missing or invalid report digest")
-    if hashlib.sha256(canonical(report)).hexdigest() != digest:
+    # Freeze the caller's object before checking and delivering it.
+    try:
+        encoded = (json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+        if len(encoded) > MAX_REPORT_BYTES:
+            raise Blocked("Encoded report exceeds size limit")
+        report = _parse_json(encoded)
+        actual_digest = hashlib.sha256(canonical(report)).hexdigest()
+    except (TypeError, ValueError, UnicodeError, RecursionError):
+        raise Blocked("Report is not valid JSON") from None
+    if actual_digest != digest:
         raise Blocked("Report digest mismatch")
+    expected_fields = {"schema", "node_role", "report_kind", "observed_at", "redacted", "body", "digest"}
+    if set(report) != expected_fields or report.get("redacted") is not True:
+        raise Blocked("Expected sealed redacted HFC report")
+    _validate_report_metadata(report["node_role"], report["report_kind"], report["observed_at"])
+    if not isinstance(report["body"], dict):
+        raise Blocked("Report body must be an object")
     if any(SECRET.search(s) for s in _walk_strings(report)):
         raise Blocked("Report contains credential-like material")
+    if redact_value(report["body"]) != report["body"]:
+        raise Blocked("Report contains unredacted sensitive material")
 
     state = Path(state_dir)
     if state.is_symlink():
         raise Blocked("State directory cannot be a symlink")
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with _delivery_lock(state):
+        return _deliver_locked(report, digest, encoded, state, transport, tag)
+
+
+def _deliver_locked(
+    report: dict[str, Any],
+    digest: str,
+    encoded: bytes,
+    state: Path,
+    transport: ReportTransport,
+    tag: str | None,
+) -> dict[str, Any]:
     ledger_path = state / "delivered-digests.json"
     delivered = _load_delivered_digests(ledger_path)
     if digest in delivered:
@@ -439,9 +605,6 @@ def deliver_report(
     filename = f"AIFT-HFC-REPORT-{report['node_role']}-{stamp_tag}-{digest[:12]}.json"
     if not FILENAME_RE.fullmatch(filename):
         raise Blocked("Generated report filename invalid")
-    encoded = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    if len(encoded) > MAX_REPORT_BYTES:
-        raise Blocked("Encoded report exceeds size limit")
     file_sha256 = hashlib.sha256(encoded).hexdigest()
 
     destination = transport.deliver(filename, encoded, file_sha256)
