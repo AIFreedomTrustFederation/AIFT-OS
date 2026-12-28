@@ -144,11 +144,14 @@ def classify(path: Path) -> str:
 
 
 def _git(repo: Path, *args: str) -> str | None:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_TERMINAL_PROMPT"] = "0"
     try:
         result = subprocess.check_output(
-            ["git", "-C", str(repo), *args],
+            ["git", "--no-replace-objects", "-C", str(repo), *args],
             stderr=subprocess.DEVNULL, text=True, errors="surrogateescape", timeout=20,
-            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+            env=env,
         )
         return result if "-z" in args else result.strip()
     except (OSError, subprocess.SubprocessError):
