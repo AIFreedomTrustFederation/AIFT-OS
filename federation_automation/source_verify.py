@@ -29,7 +29,8 @@ def size_ok(value):
 
 def verify(api, payload):
     """Resolve commit -> root tree -> regular blob, then compare exact bytes."""
-    p = validate(payload)
+    # Bind the whole read operation to one validated request snapshot.
+    p = validate(dict(payload) if isinstance(payload, dict) else payload)
     root = "/repos/" + p["repo"] + "/git/"
     commit = api.request("GET", root + "commits/" + p["head"])
     if not isinstance(commit, dict) or commit.get("sha") != p["head"]:
