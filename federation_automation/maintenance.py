@@ -321,13 +321,24 @@ def _validate_manifest(manifest: Any) -> dict:
             or not isinstance(expires, (int, float)) or isinstance(expires, bool)
             or expires <= created or expires > created + 86400):
         raise MaintenanceError("invalid manifest validity window")
-    return manifest
+    snapshot = dict(manifest)
+    snapshot["dependencies"] = list(deps)
+    snapshot["rollback_to"] = dict(rollback)
+    return snapshot
+
+
+def _clean_git_env() -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    return env
 
 
 def _git(source_root: Path, *args: str) -> str:
     try:
-        return subprocess.run(["git", "-C", str(source_root), *args], check=True,
-                             capture_output=True, text=True, timeout=10).stdout.strip()
+        return subprocess.run(["git", "--no-replace-objects", "-C", str(source_root), *args], check=True,
+                             capture_output=True, text=True, timeout=10,
+                             env=_clean_git_env()).stdout.strip()
     except (OSError, subprocess.SubprocessError) as exc:
         raise MaintenanceError("git verification unavailable") from exc
 

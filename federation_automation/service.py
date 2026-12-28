@@ -234,9 +234,30 @@ def enqueue_graph_audits(queue, observation):
     admitted = coalesced = 0
     with queue.db:
         queue.db.execute("BEGIN IMMEDIATE")
-        pending = {p["repo"] for row in queue.db.execute(
-            "SELECT payload FROM jobs WHERE kind='audit' AND state IN ('queued','retry','running')")
-            if (p := json.loads(row["payload"])).get("pr_number") is None}
+        pending = set()
+        for row in queue.db.execute(
+            "SELECT payload FROM jobs WHERE kind='audit' AND state IN ('queued','retry','running')"
+        ):
+            try:
+                parsed = json.loads(row["payload"])
+            except (TypeError, ValueError):
+                continue
+            if isinstance(parsed, dict) and parsed.get("pr_number") is None and isinstance(parsed.get("repo"), str):
+                pending.add(parsed["repo"])
+        existing_ids = {
+            row[0] for row in queue.db.execute(
+                "SELECT id FROM jobs WHERE id LIKE ?", (f"graph-audit:{epoch}:%",)
+            )
+        }
+        to_admit = [
+            repo for repo in repos
+            if repo not in pending and f"graph-audit:{epoch}:{repo}" not in existing_ids
+        ]
+        active = queue.db.execute(
+            "SELECT COUNT(*) FROM jobs WHERE state IN ('queued','retry','running')"
+        ).fetchone()[0]
+        if active + len(to_admit) > 300:
+            raise Blocked("Queue limit reached")
         for repo in repos:
             if repo in pending:
                 coalesced += 1

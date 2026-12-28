@@ -256,6 +256,15 @@ class App:
         return self.factory(result["token"])
 
 
+def _safe_payload(raw):
+    """Parse a stored job payload without letting a corrupt row block unrelated admission."""
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
 class Queue:
     def __init__(self, path, clock=time.time, check_same_thread=True):
         self.clock = clock
@@ -306,7 +315,8 @@ class Queue:
             doc_ok(payload.get("path"))
             pending = self.db.execute("SELECT payload FROM jobs WHERE kind='doc_format'"
                                       " AND state IN ('queued','retry','running')").fetchall()
-            if any((p := json.loads(row["payload"]))["repo"] == payload["repo"] and
+            if any((p := _safe_payload(row["payload"])) is not None and
+                   p.get("repo") == payload["repo"] and
                    p.get("path") == payload["path"] for row in pending):
                 return False
         if kind == "inference":
@@ -318,7 +328,8 @@ class Queue:
             pending = self.db.execute(
                 "SELECT payload FROM jobs WHERE kind='audit' AND id LIKE 'periodic:%'"
                 " AND state IN ('queued','retry','running')").fetchall()
-            if any(json.loads(row["payload"])["repo"] == payload["repo"] for row in pending):
+            if any((p := _safe_payload(row["payload"])) is not None and
+                   p.get("repo") == payload["repo"] for row in pending):
                 return False
         active = self.db.execute(
             "SELECT COUNT(*) FROM jobs WHERE state IN ('queued','retry','running')").fetchone()[0]

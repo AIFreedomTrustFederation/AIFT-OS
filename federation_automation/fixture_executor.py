@@ -27,8 +27,11 @@ from . import ulp_gate
 
 
 def _git(workspace: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-    result = subprocess.run(["git", "-C", str(workspace), *args],
-                           capture_output=True, text=True, timeout=60)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    result = subprocess.run(["git", "--no-replace-objects", "-C", str(workspace), *args],
+                           capture_output=True, text=True, timeout=60, env=env)
     if check and result.returncode != 0:
         raise Blocked("git " + " ".join(args) + " failed: " +
                       (result.stderr or result.stdout)[:300])
