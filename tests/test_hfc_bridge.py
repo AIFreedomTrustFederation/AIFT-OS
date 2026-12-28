@@ -163,7 +163,7 @@ class HfcBridgeTest(unittest.TestCase):
         env = {"PATH": "/usr/bin:/bin", "HOME": str(self.root)}
         proc = subprocess.run(
             [
-                sys.executable, str(script),
+                sys.executable, "-B", str(script),
                 "--node", "cloud",
                 "--discover-tasks", str(self.inbox),
                 "--queue-db", str(self.root / "cli-queue.db"),
