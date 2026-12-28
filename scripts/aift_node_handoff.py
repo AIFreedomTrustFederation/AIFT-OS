@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Read-only installed HFC source inventory; optional private source handoff.
+"""Read-only installed HFC source inventory; optional private source handoff,
+bounded task discovery, and redacted report delivery.
 
-Never runs installed scripts, reads credentials, or uploads source. This is an
-inventory, not a live acceptance test. No external Python dependencies.
+Never runs installed scripts, reads credentials, or uploads unreviewed source.
+Reuses federation_automation.core.Queue and federation_automation.hfc_bridge
+when bounded task discovery or redacted report delivery is requested.
 """
 import argparse
 import ast
@@ -14,10 +16,15 @@ from pathlib import Path
 import shutil
 import stat
 import subprocess
+import sys
 import tarfile
 import tempfile
 import uuid
 from datetime import datetime, timezone
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 MAX_SOURCE = 512 * 1024
 COMMON = {
@@ -117,6 +124,20 @@ def main():
     parser.add_argument("--node", choices=["termux", "cloud"], required=True)
     parser.add_argument("--stage-source", action="store_true",
                         help="Stage UNREVIEWED source locally, never upload it")
+    parser.add_argument("--discover-tasks", metavar="INBOX_DIR",
+                        help="Bounded task discovery from a local bridge inbox directory")
+    parser.add_argument("--queue-db", metavar="SQLITE_PATH",
+                        help="Existing federation_automation SQLite queue path for task admission")
+    parser.add_argument("--task-limit", type=int, default=20,
+                        help="Maximum task files to inspect per run (capped at 20)")
+    parser.add_argument("--deliver-report", action="store_true",
+                        help="Deliver a sealed, redacted report via the configured bridge transport")
+    parser.add_argument("--report-target", metavar="DIR",
+                        help="Local target folder for redacted report delivery")
+    parser.add_argument("--rclone-remote", metavar="REMOTE",
+                        help="Existing rclone remote (e.g. aift-bridge:AIFT-Federation-Bridge)")
+    parser.add_argument("--report-subdir", default="reports",
+                        help="Subdirectory under the rclone remote for redacted reports")
     args = parser.parse_args()
     os.umask(0o077)
     home = Path.home().resolve()
@@ -150,6 +171,48 @@ def main():
         private_capsule(capsule, sources, encoded)
         print(f"PRIVATE_CAPSULE={capsule.name}")
         print("PRIVATE_CAPSULE_UPLOAD=DISABLED")
+
+    discovery = None
+    if args.discover_tasks:
+        from federation_automation.core import Queue
+        from federation_automation.hfc_bridge import discover_tasks
+        queue = Queue(args.queue_db) if args.queue_db else None
+        discovery = discover_tasks(
+            Path(args.discover_tasks),
+            queue=queue,
+            node_role=args.node,
+            limit=args.task_limit,
+        )
+        print(f"TASKS_ADMITTED={len(discovery['admitted'])}")
+        print(f"TASKS_DUPLICATES={len(discovery['duplicates'])}")
+        print(f"TASKS_REJECTED={len(discovery['rejected'])}")
+        print(f"TASKS_TRUNCATED={'1' if discovery['truncated'] else '0'}")
+
+    if args.deliver_report:
+        from federation_automation.hfc_bridge import (
+            DEFAULT_REMOTE,
+            LocalFolderTransport,
+            RcloneTransport,
+            deliver_report,
+            prepare_redacted_report,
+        )
+        body = {"inventory": report}
+        if discovery is not None:
+            body["task_discovery"] = discovery
+        sealed = prepare_redacted_report(args.node, "node-handoff", body)
+        if args.report_target:
+            transport = LocalFolderTransport(Path(args.report_target))
+        else:
+            transport = RcloneTransport(
+                remote=args.rclone_remote or DEFAULT_REMOTE,
+                subdir=args.report_subdir,
+            )
+        delivery = deliver_report(sealed, state_dir=private / "bridge-state", transport=transport, tag=tag)
+        print(f"REPORT_DELIVERY_STATUS={delivery['status']}")
+        print(f"REPORT_DIGEST={delivery['digest']}")
+        if delivery.get("filename"):
+            print(f"REPORT_DELIVERED_FILE={delivery['filename']}")
+
     if args.node == "cloud" and shutil.which("cloudshell"):
         try:
             rc = subprocess.run(["cloudshell", "download", str(target)],

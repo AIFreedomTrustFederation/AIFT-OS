@@ -56,3 +56,10 @@ Each repository can adopt the applicable pieces independently. Do not disable ex
 No account changes, IAM changes, paid resources, new always-on workers, automatic deployment, enrollment, credential transfer or public raw report upload are performed by this standard or inventory tool.
 
 Related existing contracts: [remote worker](remote-worker.md), [Nervous System](FEDERATION-NERVOUS-SYSTEM.md), [cloud development controller](cloud-development-controller.md), [native MCP](HFS-10-native-mcp-execution.md), [transaction authority](V61-TRANSACTION-AUTHORITY.md).
+
+## Bounded task discovery and redacted report delivery
+
+`federation_automation/hfc_bridge.py` extends `scripts/aift_node_handoff.py` without creating a second queue or scheduler:
+
+- **Task discovery (`--discover-tasks`):** inspects at most 20 regular, non-symlink JSON envelopes (`aift.hfc.task-request/v1`, <= 64 KiB each), verifies UTC expiry, optional SHA-256 digest, allowed job kind (`audit`, `doc_format`, `source_verify`), repository scope, and absence of credential patterns via `federation_automation.receipts.SECRET`, then admits unique jobs into `federation_automation.core.Queue`. Discovered files are never executed.
+- **Redacted report delivery (`--deliver-report`):** recursively scrubs credentials (`federation_automation.receipts.redact`), local home/Termux paths, private key blocks, and email addresses, seals the report (`aift.hfc.redacted-report/v1`) with canonical SHA-256 `digest`, verifies readback SHA-256 after writing to either a local folder (`--report-target`) or the existing rclone Drive bridge (`aift-bridge:AIFT-Federation-Bridge/reports`), and suppresses duplicate deliveries by digest. Unreviewed private source capsules remain local-only (`PRIVATE_CAPSULE_UPLOAD=DISABLED`).
