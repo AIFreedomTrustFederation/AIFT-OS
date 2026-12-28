@@ -1,1 +1,1 @@
-"""AIFT Federation Automation: existing GitHub App worker implementation."""
+"""Mysterion Zenith: existing GitHub App worker implementation."""

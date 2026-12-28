@@ -1,5 +1,5 @@
 [Unit]
-Description=AIFT Federation Automation worker (existing GitHub App 5861093)
+Description=Mysterion Zenith worker (existing GitHub App 5861093)
 Wants=network-online.target
 After=network-online.target
 
