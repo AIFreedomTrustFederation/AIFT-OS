@@ -45,9 +45,9 @@ catalog:
   "@replit/vite-plugin-dev-banner": ^0.1.1
   "@replit/vite-plugin-runtime-error-modal": ^0.0.6
   "@tailwindcss/vite": ^4.3.5
-  "@tanstack/react-query": ^5.108.4
+  "@tanstack/react-query": ^5.108.9
   "@types/node": ^25.3.3
-  "@types/react": ^19.3.3
+  "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
   "@vitejs/plugin-react": ^5.0.4
   class-variance-authority: ^0.7.1
@@ -61,7 +61,7 @@ catalog:
   react-dom: 19.3.1
   tailwind-merge: ^3.7.3
   tailwindcss: ^4.3.5
-  tsx: ^4.23.15
+  tsx: ^4.23.16
   vite: ^7.3.8
   wouter: ^3.13.0
   zod: ^3.25.76
