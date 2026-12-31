@@ -3,6 +3,7 @@ import base64
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import sqlite3
@@ -271,6 +272,8 @@ class Queue:
           CREATE TABLE IF NOT EXISTS deliveries(id TEXT PRIMARY KEY,received REAL NOT NULL);
           CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,
             ts REAL NOT NULL,event TEXT NOT NULL,subject TEXT NOT NULL,detail TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS job_contracts(
+            id TEXT PRIMARY KEY,expires REAL,digest TEXT);
         """)
 
     def log(self, event, subject, detail=""):
@@ -290,10 +293,35 @@ class Queue:
     def paused(self):
         return self.get("paused", "1") != "0"
 
-    def enqueue(self, ident, kind, payload):
+    def enqueue(self, ident, kind, payload, *, expires_at=None, digest=None):
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
-            return self._enqueue(ident, kind, payload)
+            now = self.clock()
+            if expires_at is not None:
+                if (isinstance(expires_at, bool) or not isinstance(expires_at, (int, float))
+                        or not math.isfinite(expires_at)):
+                    raise Blocked("Invalid task expiry")
+                if expires_at <= now:
+                    raise Blocked("Task request expired")
+            if digest is not None:
+                if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}\Z", digest):
+                    raise Blocked("Invalid task digest")
+                existing = self.db.execute(
+                    "SELECT digest FROM job_contracts WHERE id=?", (ident,)
+                ).fetchone()
+                if existing is not None:
+                    if existing["digest"] == digest:
+                        return False
+                    raise Blocked("Task identity conflict: task_id already bound to different digest")
+                if self.db.execute("SELECT 1 FROM jobs WHERE id=?", (ident,)).fetchone():
+                    raise Blocked("Task identity conflict: task_id already exists without matching digest")
+            inserted = self._enqueue(ident, kind, payload)
+            if inserted and (expires_at is not None or digest is not None):
+                self.db.execute(
+                    "INSERT INTO job_contracts(id,expires,digest) VALUES(?,?,?)",
+                    (ident, float(expires_at) if expires_at is not None else None, digest),
+                )
+            return inserted
 
     def _enqueue(self, ident, kind, payload):
         """Admit a job inside the caller's serialized transaction."""
@@ -389,6 +417,20 @@ class Queue:
         for row in self.db.execute(
                 "SELECT * FROM jobs WHERE state IN ('queued','retry') AND due<=?"
                 " ORDER BY due,id", (now,)).fetchall():
+            contract = self.db.execute(
+                "SELECT expires FROM job_contracts WHERE id=?", (row["id"],)
+            ).fetchone()
+            if contract is not None and contract["expires"] is not None and contract["expires"] <= now:
+                self.db.execute(
+                    "UPDATE jobs SET state='dead',lease=0,due=?,updated=?,result=? WHERE id=?",
+                    (now, now, json.dumps({"error_type": "TaskExpired", "expires": contract["expires"]}),
+                     row["id"]),
+                )
+                self.db.execute(
+                    "INSERT INTO audit(ts,event,subject,detail) VALUES(?,?,?,?)",
+                    (now, "dead", row["id"], "TaskExpired"),
+                )
+                continue
             if kinds and row["kind"] not in kinds:
                 continue
             if repos:
