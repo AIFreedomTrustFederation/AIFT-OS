@@ -29,14 +29,24 @@ from .core import Blocked, Queue, doc_ok, repo_ok, source_verify_ok
 from .receipts import SECRET, STAMP, canonical, epoch, redact, seal, stamp
 
 DEFAULT_REMOTE = "aift-bridge:AIFT-Federation-Bridge"
-DEFAULT_REPORT_SUBDIR = "reports"
+DEFAULT_REPORT_SUBDIR = "reports/published"
 DEFAULT_TASK_SUBDIR = "inbox"
 
 TASK_SCHEMA = "aift.hfc.task-request/v1"
 REPORT_SCHEMA = "aift.hfc.redacted-report/v1"
 
 VALID_NODES = frozenset(("termux", "cloud"))
-ALLOWED_TASK_KINDS = frozenset(("audit", "doc_format", "source_verify"))
+READ_ONLY_TASK_KINDS = frozenset(("audit", "source_verify"))
+WRITE_CAPABLE_TASK_KINDS = frozenset(("doc_format",))
+ALLOWED_TASK_KINDS = READ_ONLY_TASK_KINDS | WRITE_CAPABLE_TASK_KINDS
+SOURCE_TRUST_LEVELS = frozenset(("untrusted_remote", "operator_local"))
+
+
+def default_report_subdir(node_role: str) -> str:
+    """Return the canonical published-reader report subdir for a node role."""
+    if not isinstance(node_role, str) or node_role not in VALID_NODES:
+        raise Blocked("Invalid node_role")
+    return f"{DEFAULT_REPORT_SUBDIR}/{node_role}"
 
 MAX_TASK_FILES = 20
 MAX_TASK_BYTES = 64 * 1024
@@ -215,11 +225,15 @@ def validate_task_request(raw: Any, *, now: float | None = None) -> dict[str, An
 
     computed_digest = hashlib.sha256(canonical(raw)).hexdigest()
     provided_digest = raw.get("digest")
+    has_verified_digest = False
     if "digest" in raw:
         if not isinstance(provided_digest, str) or not HEX64_RE.fullmatch(provided_digest):
             raise Blocked("Invalid digest format")
         if provided_digest != computed_digest:
             raise Blocked("Task digest mismatch")
+        has_verified_digest = True
+    elif kind in WRITE_CAPABLE_TASK_KINDS:
+        raise Blocked("Write-capable task requires verified digest and authenticated native authorization")
 
     payload = raw["payload"]
     if not isinstance(payload, dict):
@@ -248,8 +262,11 @@ def validate_task_request(raw: Any, *, now: float | None = None) -> dict[str, An
         "repository": repo,
         "payload": queue_payload,
         "expires_at": expires_at,
+        "expires_epoch": exp_epoch,
         "digest": computed_digest,
-        "queue_id": f"hfc:{task_id}:{computed_digest[:16]}",
+        "digest_provided": has_verified_digest,
+        "write_capable": kind in WRITE_CAPABLE_TASK_KINDS,
+        "queue_id": f"hfc:{task_id}",
     }
 
 
@@ -278,14 +295,26 @@ def discover_tasks(
     node_role: str | None = None,
     limit: int = MAX_TASK_FILES,
     now: float | None = None,
+    source_trust: str = "untrusted_remote",
+    write_authorizer: Any | None = None,
 ) -> dict[str, Any]:
     """Bounded, read-only discovery of HFC task requests with optional Queue admission.
 
     Never executes discovered files. Reuses federation_automation.core.Queue
-    for durable admission and deduplication when queue is supplied.
+    for durable admission, task-identity binding, expiry enforcement, and
+    deduplication when queue is supplied.
+
+    Untrusted remote transport artifacts are restricted to read-only advisory
+    kinds. Write-capable tasks (doc_format) require both an operator-trusted
+    local inbox (source_trust="operator_local") and an explicit authenticated
+    native write_authorizer callback that returns True.
     """
     if node_role is not None and node_role not in VALID_NODES:
         raise Blocked("Invalid node_role filter")
+    if source_trust not in SOURCE_TRUST_LEVELS:
+        raise Blocked("Invalid source_trust level")
+    if write_authorizer is not None and not callable(write_authorizer):
+        raise Blocked("write_authorizer must be callable")
     if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
         raise Blocked("limit must be a positive integer")
     bounded_limit = min(limit, MAX_TASK_FILES)
@@ -297,8 +326,11 @@ def discover_tasks(
         return {
             "schema": "aift.hfc.task-discovery/v1",
             "inbox_exists": False,
+            "queue_attached": queue is not None,
+            "source_trust": source_trust,
             "limit": bounded_limit,
             "truncated": False,
+            "validated": [],
             "admitted": [],
             "duplicates": [],
             "rejected": [],
@@ -313,10 +345,11 @@ def discover_tasks(
     truncated = len(candidates) > bounded_limit
     selected = candidates[:bounded_limit]
 
+    validated: list[dict[str, Any]] = []
     admitted: list[dict[str, Any]] = []
     duplicates: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
-    seen_ids: set[str] = set()
+    seen_digests: dict[str, str] = {}
 
     for path in selected:
         try:
@@ -326,24 +359,58 @@ def discover_tasks(
             if node_role is not None and task["node_role"] != node_role:
                 rejected.append({"file": path.name, "reason": "node_role mismatch"})
                 continue
-            qid = task["queue_id"]
-            if qid in seen_ids:
-                duplicates.append({"file": path.name, "task_id": task["task_id"], "queue_id": qid})
-                continue
-            seen_ids.add(qid)
-            if queue is not None:
-                inserted = queue.enqueue(qid, task["kind"], task["payload"])
-                if not inserted:
-                    duplicates.append({"file": path.name, "task_id": task["task_id"], "queue_id": qid})
+            if task["write_capable"]:
+                if source_trust != "operator_local":
+                    rejected.append({
+                        "file": path.name,
+                        "task_id": task["task_id"],
+                        "reason": "Write-capable task refused from untrusted remote transport",
+                    })
                     continue
-            admitted.append({
+                if write_authorizer is None or write_authorizer(task) is not True:
+                    rejected.append({
+                        "file": path.name,
+                        "task_id": task["task_id"],
+                        "reason": "Write-capable task requires authenticated native authorization",
+                    })
+                    continue
+            qid = task["queue_id"]
+            prior_digest = seen_digests.get(qid)
+            if prior_digest is not None:
+                if prior_digest == task["digest"]:
+                    duplicates.append({"file": path.name, "task_id": task["task_id"], "queue_id": qid})
+                else:
+                    rejected.append({
+                        "file": path.name,
+                        "task_id": task["task_id"],
+                        "reason": "Task identity conflict: task_id reused with different digest",
+                    })
+                continue
+            seen_digests[qid] = task["digest"]
+            entry = {
                 "file": path.name,
                 "task_id": task["task_id"],
                 "kind": task["kind"],
                 "repository": task["repository"],
                 "queue_id": qid,
                 "digest": task["digest"],
-            })
+                "expires_at": task["expires_at"],
+            }
+            if queue is not None:
+                inserted = queue.enqueue(
+                    qid,
+                    task["kind"],
+                    task["payload"],
+                    expires_at=task["expires_epoch"],
+                    digest=task["digest"],
+                )
+                if not inserted:
+                    duplicates.append({"file": path.name, "task_id": task["task_id"], "queue_id": qid})
+                    continue
+                validated.append(entry)
+                admitted.append(entry)
+            else:
+                validated.append(entry)
         except (Blocked, ValueError, UnicodeError) as exc:
             rejected.append({"file": path.name, "reason": redact_text(str(exc))[:200]})
         except RecursionError:
@@ -352,8 +419,11 @@ def discover_tasks(
     return {
         "schema": "aift.hfc.task-discovery/v1",
         "inbox_exists": True,
+        "queue_attached": queue is not None,
+        "source_trust": source_trust,
         "limit": bounded_limit,
         "truncated": truncated,
+        "validated": validated,
         "admitted": admitted,
         "duplicates": duplicates,
         "rejected": rejected,
@@ -442,8 +512,23 @@ class RcloneTransport:
     """Deliver redacted reports to an existing rclone remote folder (e.g. Drive bridge)."""
 
     remote: str = DEFAULT_REMOTE
-    subdir: str = DEFAULT_REPORT_SUBDIR
+    subdir: str | None = None
+    node_role: str | None = None
     rclone_bin: str = "rclone"
+
+    def resolved_subdir(self) -> str:
+        if self.subdir is not None:
+            if not isinstance(self.subdir, str):
+                raise Blocked("Invalid report subdirectory")
+            cleaned = self.subdir.strip("/")
+            if cleaned and (not SUBDIR_RE.fullmatch(cleaned)
+                            or ".." in cleaned.split("/")
+                            or "" in cleaned.split("/")):
+                raise Blocked("Invalid report subdirectory")
+            return cleaned
+        if self.node_role is not None:
+            return default_report_subdir(self.node_role)
+        return DEFAULT_REPORT_SUBDIR
 
     def deliver(self, filename: str, payload: bytes, expected_sha256: str) -> str:
         if not FILENAME_RE.fullmatch(filename):
@@ -451,14 +536,17 @@ class RcloneTransport:
         if (not isinstance(self.remote, str) or not REMOTE_RE.fullmatch(self.remote)
                 or ".." in self.remote.split(":", 1)[1].split("/")):
             raise Blocked("Invalid rclone remote specification")
-        if not isinstance(self.subdir, str) or (self.subdir and (
-                not SUBDIR_RE.fullmatch(self.subdir) or ".." in self.subdir.split("/"))):
-            raise Blocked("Invalid report subdirectory")
+        subdir = self.resolved_subdir()
         binary = shutil.which(self.rclone_bin)
         if not binary:
             raise Blocked("rclone binary not available")
         base = self.remote.rstrip("/")
-        remote_target = f"{base}/{self.subdir}/{filename}" if self.subdir else f"{base}/{filename}"
+        if subdir and base.endswith("/" + subdir):
+            remote_target = f"{base}/{filename}"
+        elif subdir:
+            remote_target = f"{base}/{subdir}/{filename}"
+        else:
+            remote_target = f"{base}/{filename}"
 
         with tempfile.TemporaryDirectory(prefix="aift-hfc-deliver-") as tmp:
             os.chmod(tmp, 0o700)
@@ -473,16 +561,31 @@ class RcloneTransport:
             )
             if copy_proc.returncode != 0:
                 raise Blocked("rclone copyto failed")
-            cat_proc = subprocess.run(
+            cat_proc = subprocess.Popen(
                 [binary, "cat", "--", remote_target],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                timeout=RCLONE_TIMEOUT_SECONDS,
-                check=False,
             )
-            if cat_proc.returncode != 0:
+            try:
+                assert cat_proc.stdout is not None
+                readback = cat_proc.stdout.read(MAX_REPORT_BYTES + 1)
+                if len(readback) > MAX_REPORT_BYTES:
+                    cat_proc.kill()
+                    cat_proc.wait(timeout=5)
+                    raise Blocked("Remote readback exceeds size limit")
+                returncode = cat_proc.wait(timeout=RCLONE_TIMEOUT_SECONDS)
+            except subprocess.TimeoutExpired:
+                cat_proc.kill()
+                cat_proc.wait(timeout=5)
+                raise Blocked("rclone readback timed out") from None
+            finally:
+                if cat_proc.stdout is not None:
+                    cat_proc.stdout.close()
+                if cat_proc.stderr is not None:
+                    cat_proc.stderr.close()
+            if returncode != 0:
                 raise Blocked("rclone readback failed")
-            actual = hashlib.sha256(cat_proc.stdout).hexdigest()
+            actual = hashlib.sha256(readback).hexdigest()
             if actual != expected_sha256:
                 raise Blocked("Remote readback SHA-256 mismatch")
         return remote_target
@@ -607,7 +710,17 @@ def _deliver_locked(
         raise Blocked("Generated report filename invalid")
     file_sha256 = hashlib.sha256(encoded).hexdigest()
 
-    destination = transport.deliver(filename, encoded, file_sha256)
+    effective_transport = transport
+    if (isinstance(transport, RcloneTransport)
+            and transport.subdir is None
+            and transport.node_role is None):
+        effective_transport = RcloneTransport(
+            remote=transport.remote,
+            subdir=None,
+            node_role=report["node_role"],
+            rclone_bin=transport.rclone_bin,
+        )
+    destination = effective_transport.deliver(filename, encoded, file_sha256)
     delivered.add(digest)
     _save_delivered_digests(ledger_path, delivered)
 

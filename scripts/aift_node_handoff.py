@@ -136,8 +136,11 @@ def main():
                         help="Local target folder for redacted report delivery")
     parser.add_argument("--rclone-remote", metavar="REMOTE",
                         help="Existing rclone remote (e.g. aift-bridge:AIFT-Federation-Bridge)")
-    parser.add_argument("--report-subdir", default="reports",
-                        help="Subdirectory under the rclone remote for redacted reports")
+    parser.add_argument("--inbox-trust", choices=["untrusted_remote", "operator_local"],
+                        default="untrusted_remote",
+                        help="Trust boundary of --discover-tasks inbox (default: untrusted_remote)")
+    parser.add_argument("--report-subdir", default=None,
+                        help="Override subdirectory under the rclone remote (default: reports/published/<node>)")
     args = parser.parse_args()
     os.umask(0o077)
     home = Path.home().resolve()
@@ -177,12 +180,18 @@ def main():
         from federation_automation.core import Queue
         from federation_automation.hfc_bridge import discover_tasks
         queue = Queue(args.queue_db) if args.queue_db else None
-        discovery = discover_tasks(
-            Path(args.discover_tasks),
-            queue=queue,
-            node_role=args.node,
-            limit=args.task_limit,
-        )
+        try:
+            discovery = discover_tasks(
+                Path(args.discover_tasks),
+                queue=queue,
+                node_role=args.node,
+                limit=args.task_limit,
+                source_trust=args.inbox_trust,
+            )
+        finally:
+            if queue is not None:
+                queue.db.close()
+        print(f"TASKS_VALIDATED={len(discovery['validated'])}")
         print(f"TASKS_ADMITTED={len(discovery['admitted'])}")
         print(f"TASKS_DUPLICATES={len(discovery['duplicates'])}")
         print(f"TASKS_REJECTED={len(discovery['rejected'])}")
@@ -206,6 +215,7 @@ def main():
             transport = RcloneTransport(
                 remote=args.rclone_remote or DEFAULT_REMOTE,
                 subdir=args.report_subdir,
+                node_role=args.node,
             )
         delivery = deliver_report(sealed, state_dir=private / "bridge-state", transport=transport, tag=tag)
         print(f"REPORT_DELIVERY_STATUS={delivery['status']}")

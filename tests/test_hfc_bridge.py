@@ -52,6 +52,7 @@ class HfcBridgeTest(unittest.TestCase):
         self.state = self.root / "state"
         self.out = self.root / "reports"
         self.queue = Queue(str(self.root / "queue.db"))
+        self.addCleanup(self.queue.db.close)
 
     def _write_task(self, name, obj):
         path = self.inbox / name
@@ -290,20 +291,200 @@ class HfcBridgeTest(unittest.TestCase):
         transport.deliver.assert_not_called()
         self.assertEqual(victim.read_text(encoding="utf-8"), "unchanged")
 
+    def _mock_cat_popen(self, data: bytes, returncode: int = 0):
+        import io
+        proc = Mock()
+        proc.stdout = io.BytesIO(data)
+        proc.stderr = io.BytesIO(b"")
+        proc.wait.return_value = returncode
+        return proc
+
     def test_rclone_rejects_parent_traversal_and_preserves_existing_objects(self):
         payload = b"redacted report"
         digest = hashlib.sha256(payload).hexdigest()
         with patch("federation_automation.hfc_bridge.shutil.which", return_value="/usr/bin/rclone"), \
-                patch("federation_automation.hfc_bridge.subprocess.run") as run:
+                patch("federation_automation.hfc_bridge.subprocess.run") as run, \
+                patch("federation_automation.hfc_bridge.subprocess.Popen",
+                      side_effect=lambda *a, **kw: self._mock_cat_popen(payload)):
             run.return_value.returncode = 0
-            run.return_value.stdout = payload
             for remote in ("aift-bridge:../outside", "aift-bridge:base/../outside"):
                 with self.subTest(remote=remote), self.assertRaises(Blocked):
                     hfc_bridge.RcloneTransport(remote=remote).deliver("report.json", payload, digest)
             run.assert_not_called()
-            destination = hfc_bridge.RcloneTransport().deliver("report.json", payload, digest)
-            self.assertEqual(destination, DEFAULT_REMOTE + "/reports/report.json")
+            destination = hfc_bridge.RcloneTransport(node_role="cloud").deliver("report.json", payload, digest)
+            self.assertEqual(destination, DEFAULT_REMOTE + "/reports/published/cloud/report.json")
             self.assertIn("--immutable", run.call_args_list[0].args[0])
+
+    def test_same_task_id_conflict_rejected_within_batch_and_across_restart(self):
+        self._write_task("01-a.json", _make_task("same-id", payload={"repo": "AIFreedomTrustFederation/AIFT-OS", "note": "first"}))
+        self._write_task("02-b.json", _make_task("same-id", payload={"repo": "AIFreedomTrustFederation/AIFT-OS", "note": "second"}))
+        first = discover_tasks(self.inbox, queue=self.queue, node_role="cloud")
+        self.assertEqual(len(first["admitted"]), 1)
+        self.assertEqual(len(first["rejected"]), 1)
+        self.assertIn("conflict", first["rejected"][0]["reason"].lower())
+        self.assertEqual(self.queue.db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 1)
+
+        # Simulate restart by opening a fresh Queue handle on the same SQLite DB
+        restarted = Queue(str(self.root / "queue.db"))
+        self.addCleanup(restarted.db.close)
+        (self.inbox / "02-b.json").unlink()
+        self._write_task("03-c.json", _make_task("same-id", payload={"repo": "AIFreedomTrustFederation/AIFT-OS", "note": "third"}))
+        second = discover_tasks(self.inbox, queue=restarted, node_role="cloud")
+        self.assertEqual(second["admitted"], [])
+        self.assertEqual(len(second["duplicates"]), 1)
+        self.assertEqual(len(second["rejected"]), 1)
+        self.assertIn("conflict", second["rejected"][0]["reason"].lower())
+        self.assertEqual(restarted.db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 1)
+
+    def test_expiry_preserved_and_revalidated_on_claim_and_retry(self):
+        now = [1_700_000_000.0]
+        q = Queue(str(self.root / "clock-queue.db"), clock=lambda: now[0])
+        self.addCleanup(q.db.close)
+        q.set("paused", "0")
+
+        # 1) Admitted with 3s TTL; expires before claim
+        t1 = {
+            "schema": TASK_SCHEMA,
+            "task_id": "exp-claim",
+            "node_role": "cloud",
+            "kind": "audit",
+            "repository": "AIFreedomTrustFederation/AIFT-OS",
+            "payload": {"repo": "AIFreedomTrustFederation/AIFT-OS", "note": "short"},
+            "expires_at": stamp(now[0] + 3),
+        }
+        t1["digest"] = hashlib.sha256(canonical(t1)).hexdigest()
+        self._write_task("01-exp.json", t1)
+        res = discover_tasks(self.inbox, queue=q, node_role="cloud", now=now[0])
+        self.assertEqual(len(res["admitted"]), 1)
+        now[0] += 10.0
+        self.assertIsNone(q.claim())
+        row = q.db.execute("SELECT state, result FROM jobs WHERE id='hfc:exp-claim'").fetchone()
+        self.assertEqual(row["state"], "dead")
+        self.assertIn("TaskExpired", row["result"])
+
+        # 2) Admitted with 300s TTL; claimed, interrupted to retry, then expired before retry claim
+        (self.inbox / "01-exp.json").unlink()
+        t2 = {
+            "schema": TASK_SCHEMA,
+            "task_id": "exp-retry",
+            "node_role": "cloud",
+            "kind": "audit",
+            "repository": "AIFreedomTrustFederation/AIFT-OS",
+            "payload": {"repo": "AIFreedomTrustFederation/AIFT-OS", "note": "retry-exp"},
+            "expires_at": stamp(now[0] + 300),
+        }
+        t2["digest"] = hashlib.sha256(canonical(t2)).hexdigest()
+        self._write_task("02-retry.json", t2)
+        res2 = discover_tasks(self.inbox, queue=q, node_role="cloud", now=now[0])
+        self.assertEqual(len(res2["admitted"]), 1)
+        claimed = q.claim()
+        self.assertIsNotNone(claimed)
+        self.assertEqual(claimed["id"], "hfc:exp-retry")
+        # Advance past both 240s lease and 300s task expiry
+        now[0] += 350.0
+        self.assertIsNone(q.claim())
+        row2 = q.db.execute("SELECT state, result FROM jobs WHERE id='hfc:exp-retry'").fetchone()
+        self.assertEqual(row2["state"], "dead")
+        self.assertIn("TaskExpired", row2["result"])
+
+    def test_write_capable_doc_format_authorization_boundary(self):
+        doc_payload = {"repo": "AIFreedomTrustFederation/AIFT-OS", "path": "docs/guide.md"}
+        # Digest-less doc_format must be rejected even with operator_local + authorizer
+        self._write_task("01-nodigest.json", _make_task("doc-nodigest", kind="doc_format",
+                                                        payload=doc_payload, with_digest=False))
+        self._write_task("02-digested.json", _make_task("doc-digested", kind="doc_format",
+                                                        payload=doc_payload, with_digest=True))
+
+        # Default untrusted_remote rejects both even if a write_authorizer is supplied
+        untrusted = discover_tasks(self.inbox, queue=self.queue, node_role="cloud",
+                                   write_authorizer=lambda _t: True)
+        self.assertEqual(untrusted["admitted"], [])
+        self.assertEqual(len(untrusted["rejected"]), 2)
+
+        # operator_local without write_authorizer rejects both
+        no_auth = discover_tasks(self.inbox, queue=self.queue, node_role="cloud",
+                                 source_trust="operator_local")
+        self.assertEqual(no_auth["admitted"], [])
+        self.assertEqual(len(no_auth["rejected"]), 2)
+
+        # operator_local with denying write_authorizer rejects both
+        denied = discover_tasks(self.inbox, queue=self.queue, node_role="cloud",
+                                source_trust="operator_local", write_authorizer=lambda _t: False)
+        self.assertEqual(denied["admitted"], [])
+        self.assertEqual(len(denied["rejected"]), 2)
+
+        # operator_local with approving native write_authorizer admits only the digested task
+        approved = discover_tasks(self.inbox, queue=self.queue, node_role="cloud",
+                                  source_trust="operator_local", write_authorizer=lambda _t: True)
+        self.assertEqual([item["task_id"] for item in approved["admitted"]], ["doc-digested"])
+        self.assertEqual(len(approved["rejected"]), 1)
+
+    def test_dry_run_without_queue_reports_validated_not_admitted(self):
+        for i in range(3):
+            self._write_task(f"0{i}.json", _make_task(f"dry-{i}", node_role="cloud"))
+        res = discover_tasks(self.inbox, queue=None, node_role="cloud")
+        self.assertFalse(res["queue_attached"])
+        self.assertEqual(len(res["validated"]), 3)
+        self.assertEqual(res["admitted"], [])
+        self.assertEqual(self.queue.db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 0)
+
+        script = Path(__file__).resolve().parents[1] / "scripts/aift_node_handoff.py"
+        env = {"PATH": "/usr/bin:/bin", "HOME": str(self.root)}
+        proc = subprocess.run(
+            [sys.executable, "-B", str(script), "--node", "cloud", "--discover-tasks", str(self.inbox)],
+            env=env, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("TASKS_VALIDATED=3", proc.stdout)
+        self.assertIn("TASKS_ADMITTED=0", proc.stdout)
+
+    def test_rclone_published_role_paths_override_no_duplicates_and_bounded_readback(self):
+        for role in ("termux", "cloud"):
+            report = prepare_redacted_report(role, "health", {"status": "ok"})
+            encoded = (json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+            with patch("federation_automation.hfc_bridge.shutil.which", return_value="/usr/bin/rclone"), \
+                    patch("federation_automation.hfc_bridge.subprocess.run") as run, \
+                    patch("federation_automation.hfc_bridge.subprocess.Popen",
+                          side_effect=lambda *a, **kw: self._mock_cat_popen(encoded)):
+                run.return_value.returncode = 0
+                result = deliver_report(
+                    report,
+                    state_dir=self.root / f"state-{role}",
+                    transport=hfc_bridge.RcloneTransport(),
+                    tag="20261231T080000Z",
+                )
+                self.assertTrue(result["destination"].startswith(
+                    f"{DEFAULT_REMOTE}/reports/published/{role}/AIFT-HFC-REPORT-{role}-"
+                ))
+
+        # Explicit override and no duplicate folders when remote already includes subdir
+        payload = b"ok-report"
+        digest = hashlib.sha256(payload).hexdigest()
+        with patch("federation_automation.hfc_bridge.shutil.which", return_value="/usr/bin/rclone"), \
+                patch("federation_automation.hfc_bridge.subprocess.run") as run, \
+                patch("federation_automation.hfc_bridge.subprocess.Popen",
+                      side_effect=lambda *a, **kw: self._mock_cat_popen(payload)):
+            run.return_value.returncode = 0
+            override_dest = hfc_bridge.RcloneTransport(
+                subdir="/custom/override/", node_role="cloud"
+            ).deliver("r.json", payload, digest)
+            self.assertEqual(override_dest, f"{DEFAULT_REMOTE}/custom/override/r.json")
+
+            nodup_dest = hfc_bridge.RcloneTransport(
+                remote=f"{DEFAULT_REMOTE}/reports/published/cloud", node_role="cloud"
+            ).deliver("r.json", payload, digest)
+            self.assertEqual(nodup_dest, f"{DEFAULT_REMOTE}/reports/published/cloud/r.json")
+
+        # Oversized readback must be rejected before hashing
+        oversized = b"x" * (hfc_bridge.MAX_REPORT_BYTES + 10)
+        cat_proc = self._mock_cat_popen(oversized)
+        with patch("federation_automation.hfc_bridge.shutil.which", return_value="/usr/bin/rclone"), \
+                patch("federation_automation.hfc_bridge.subprocess.run") as run, \
+                patch("federation_automation.hfc_bridge.subprocess.Popen", return_value=cat_proc):
+            run.return_value.returncode = 0
+            with self.assertRaisesRegex(Blocked, "size limit"):
+                hfc_bridge.RcloneTransport(node_role="cloud").deliver("r.json", payload, digest)
+            cat_proc.kill.assert_called_once()
 
 if __name__ == "__main__":
     unittest.main()
