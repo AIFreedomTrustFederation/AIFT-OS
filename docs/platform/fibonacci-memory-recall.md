@@ -1,0 +1,7 @@
+# Fibonacci memory first retrieval slice
+
+Extends the canonical [aift.memory.fibonacci.v1](fibonacci-intelligence-memory-training.md) contract. This implementation is a bounded, deterministic local session recall command, not a complete token-budget planner, embedding index, summary tree or training engine.
+
+Use `/recall search words` within an existing authorized UXI session. The existing durable session store remains the only source of truth. Results contain exact excerpts and source turn IDs, grouped by Fibonacci age band, ranked by distinct matched terms and recency (not trust). Search scans at most 4096 recent turns, up to the first 8192 Unicode code points of each eligible turn, and displays at most five excerpts of 256 code points each. Omitted scan ranges and long-turn limits are disclosed. Prior recall commands and generated recall transcripts are excluded. The user can still inspect original session history. No cross-session access, new database, model call, training, network or automatic insertion of historical instructions into a model prompt.
+
+Tests exercise a 100-turn store across reopen, earliest/latest source retrieval, session separation and output bounds. Full MEMORY-01 crash/corruption recovery and RETRIEVE-01 evaluation, tokenizer-aware budgeting with actual per-slot capacity, summaries with lineage, explicit deletion/export policy and encrypted storage review remain separate gates. No context tier promotion or production change.
